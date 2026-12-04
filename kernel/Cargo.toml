@@ -1,0 +1,23 @@
+[package]
+name = "astra-kernel"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+description = "The astra engine's hot path: aero terms, integrator, events, batch runner (docs/ENGINE_PROPOSAL.md)."
+publish = false
+
+[lib]
+# cdylib is the .wasm the app loads; rlib lets `cargo test` run natively.
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[profile.dev]
+panic = "abort"
+
+[dependencies]
+libm = "0.2"

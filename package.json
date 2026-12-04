@@ -1,0 +1,13 @@
+{
+  "name": "astrarocket-engine-astra",
+  "private": true,
+  "type": "module",
+  "description": "Named entry points for the astra kernel's build. The kernel is a Rust crate (kernel/) built with the toolchain pinned in rust-toolchain.toml; this file carries NO dependencies and needs no install.",
+  "author": "thZero.com",
+  "license": "GPL-3.0",
+  "scripts": {
+    "build": "node build-kernel.mjs",
+    "check": "node build-kernel.mjs --check",
+    "layout": "node build-kernel.mjs --layout"
+  }
+}

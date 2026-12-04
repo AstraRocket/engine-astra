@@ -1,0 +1,7 @@
+# Pinned so every machine and CI build the same kernel bytes. rustup installs this toolchain and the WASM
+# target on first use in this folder.
+[toolchain]
+channel = "1.99.0"
+targets = ["wasm32-unknown-unknown"]
+components = ["clippy", "rustfmt"]
+profile = "minimal"
