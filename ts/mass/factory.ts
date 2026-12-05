@@ -15,6 +15,7 @@ import {
   StructuralComponent,
 } from './component';
 import { equals } from './math';
+import { javaDouble } from '../javaText';
 import { BodyTube, NoseCone, SHAPES, type Shape, SymmetricComponent, Transition } from './body';
 import { LaunchLug, RailButton } from './external';
 import { EllipticalFinSet, FinSet, FreeformFinSet, TrapezoidFinSet, TubeFinSet, type CrossSection } from './finSet';
@@ -98,18 +99,38 @@ function raw(node: Node, key: string): unknown {
   return v;
 }
 
-function wrongType(key: string, v: unknown, want: string): Error {
-  return new Error(`JSON: '${key}' should be ${want}, got ${typeof v}`);
+/**
+ * getClass().getSimpleName() of the value JsonLite parsed the JSON text of `v` into ('null' for JSON's null, which
+ * JSON.stringify writes for a non-finite number and for undefined in a list).
+ */
+function javaClass(v: unknown): string {
+  if (v === undefined || v === null || (typeof v === 'number' && !Number.isFinite(v))) return 'null';
+  if (typeof v === 'number') return 'Double';
+  if (typeof v === 'boolean') return 'Boolean';
+  if (typeof v === 'string') return 'String';
+  return Array.isArray(v) ? 'ArrayList' : 'LinkedHashMap';
 }
 
+/** JsonLite.wrongType. */
+function wrongType(key: string, v: unknown, want: string): Error {
+  return new Error(`JSON: key '${key}' should be ${want}, got ${javaClass(v)}`);
+}
+
+/** JsonLite.dbl: a number or the fallback, unchecked. */
+function jsonDbl(node: Node, key: string, fallback: number): number {
+  const v = raw(node, key);
+  if (v === undefined) return fallback;
+  if (typeof v !== 'number') throw wrongType(key, v, 'a number');
+  return v;
+}
+
+/** ComponentFactory.dbl: JsonLite.dbl within MAX_MAGNITUDE, and not negative for a size. */
 function dbl(node: Node, key: string, fallback: number): number {
-  const v0 = raw(node, key);
-  if (v0 !== undefined && typeof v0 !== 'number') throw wrongType(key, v0, 'a number');
-  const v = v0 === undefined ? fallback : v0;
+  const v = jsonDbl(node, key, fallback);
   if (Math.abs(v) > MAX_MAGNITUDE) {
-    throw new Error(`'${key}' is out of range (got ${v}; the limit is ${MAX_MAGNITUDE})`);
+    throw new Error(`'${key}' is out of range (got ${javaDouble(v)}; the limit is ${javaDouble(MAX_MAGNITUDE)})`);
   }
-  if (v < 0 && NON_NEGATIVE.has(key)) throw new Error(`'${key}' must not be negative (got ${v})`);
+  if (v < 0 && NON_NEGATIVE.has(key)) throw new Error(`'${key}' must not be negative (got ${javaDouble(v)})`);
   return v;
 }
 
@@ -132,7 +153,7 @@ function str(node: Node, key: string, fallback: string | null = null): string | 
 function count(node: Node, key: string, fallback: number, max: number, min = 1): number {
   const v = dbl(node, key, fallback);
   if (Number.isNaN(v) || v !== Math.floor(v) || v < min || v > max) {
-    throw new Error(`'${key}' must be a whole number in ${min}..${max} (got ${v})`);
+    throw new Error(`'${key}' must be a whole number in ${min}..${max} (got ${javaDouble(v)})`);
   }
   return v;
 }
@@ -142,37 +163,136 @@ function obj(node: Node, key: string): Node | null {
   return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Node) : null;
 }
 
+/** JsonLite.objList of 'children'. */
 function children(node: Node): Node[] {
   const v = raw(node, 'children');
   if (v === undefined) return [];
   if (!Array.isArray(v)) throw wrongType('children', v, 'a list');
   return v.map((o: unknown) => {
     if (typeof o !== 'object' || o === null || Array.isArray(o)) {
-      throw new Error(`JSON: every entry of 'children' should be an object, got ${o === null ? 'null' : typeof o}`);
+      throw new Error(`JSON: every entry of 'children' should be an object, got ${javaClass(o)}`);
     }
     return o as Node;
   });
 }
 
+// ---- ComponentFactory.checkSize ----
+
+const MAX_COMPONENTS = 1000;
+const MAX_TOTAL_INSTANCES = 20000;
+const MAX_AUTO_RADIUS_RUN = 16;
+
+/** The running totals: parts, instances, and the current run of automatic radii. */
+interface SizeTotals {
+  parts: number;
+  instances: number;
+  run: number;
+}
+
+/** ComponentFactory.checkSize: refuses a tree too large to build in reasonable time, before any part is built. */
+function checkSize(root: Node): void {
+  sizeOf(root, 1, { parts: 0, instances: 0, run: 0 });
+}
+
+function sizeOf(node: Node, copies: number, totals: SizeTotals): void {
+  for (const kid of children(node)) {
+    if (++totals.parts > MAX_COMPONENTS) throw new Error(`The design has more than ${MAX_COMPONENTS} parts`);
+    const here = copies * instancesOf(kid);
+    totals.instances += here;
+    if (totals.instances > MAX_TOTAL_INSTANCES) {
+      throw new Error(
+        `The design has more than ${MAX_TOTAL_INSTANCES} parts once pod, cluster, fin and instance counts are ` +
+          'multiplied out',
+      );
+    }
+    const auto = autoRadiusOf(kid);
+    if (auto !== null) totals.run = auto ? totals.run + 1 : 0;
+    if (totals.run > MAX_AUTO_RADIUS_RUN) {
+      throw new Error(`The design has more than ${MAX_AUTO_RADIUS_RUN} automatic-radius parts in a row`);
+    }
+    // A pod's run continues the main line's count, and nothing inside it resets that count.
+    const mainRun = totals.run;
+    sizeOf(kid, here, totals);
+    if (isAssembly(kid)) totals.run = mainRun;
+  }
+}
+
+function isAssembly(node: Node): boolean {
+  const type = str(node, 'type', '');
+  return type === 'podset' || type === 'parallelstage';
+}
+
+/** Null for a part with no radius of its own to size; the flags `create` reads. */
+function autoRadiusOf(node: Node): boolean | null {
+  switch (str(node, 'type', '')) {
+    case 'nosecone':
+      return bool(node, 'aftRadiusAuto', false);
+    case 'bodytube':
+      return bool(node, 'outerRadiusAuto', false);
+    case 'transition':
+      return (
+        bool(node, 'foreRadiusAuto', false) ||
+        bool(node, 'aftRadiusAuto', false) ||
+        Number.isNaN(jsonDbl(node, 'foreRadius', Number.NaN)) ||
+        Number.isNaN(jsonDbl(node, 'aftRadius', Number.NaN))
+      );
+    default:
+      return null;
+  }
+}
+
+/** How many copies the kernel places of this node, and so of everything inside it. */
+function instancesOf(node: Node): number {
+  switch (str(node, 'type', '')) {
+    case 'podset':
+    case 'parallelstage':
+      return count(node, 'instanceCount', 2, MAX_INSTANCE_COUNT);
+    case 'launchlug':
+    case 'railbutton':
+    case 'centeringring':
+    case 'bulkhead':
+    case 'engineblock':
+      return count(node, 'instanceCount', 1, MAX_INSTANCE_COUNT);
+    case 'trapezoidfinset':
+    case 'ellipticalfinset':
+    case 'freeformfinset':
+      return count(node, 'finCount', 3, MAX_FIN_COUNT);
+    case 'tubefinset':
+      return count(node, 'finCount', 6, MAX_FIN_COUNT);
+    case 'innertube': {
+      // An unknown name is refused when the tube is built.
+      const cluster = str(node, 'cluster');
+      const points = cluster !== null && Object.hasOwn(CLUSTERS, cluster) ? CLUSTERS[cluster] : undefined;
+      return points === undefined ? 1 : points.length / 2;
+    }
+    default:
+      return 1;
+  }
+}
+
 /** ComponentFactory.enumKey: desktop writes `lower_stage_separation`. */
 const enumKey = (name: string): string => name.toLowerCase().replaceAll('_', '');
 
+/** ComponentFactory's refusal of an unknown enum name, with the names it lists. */
+const unknownName = (what: string, name: string, expected: string): Error =>
+  new Error(`Unknown ${what}: '${name}' (expected one of ${expected})`);
+
 function shapeOf(name: string): Shape {
   const shape = (SHAPES as Record<string, Shape | undefined>)[enumKey(name)];
-  if (!shape) throw new Error(`Unknown nose or transition shape: '${name}'`);
+  if (!shape) throw unknownName('nose or transition shape', name, 'conical, ogive, ellipsoid, power, parabolic, haack');
   return shape;
 }
 
 function axialMethodOf(name: string): AxialMethod {
   const k = enumKey(name);
   if (k === 'top' || k === 'middle' || k === 'bottom' || k === 'absolute' || k === 'after') return k;
-  throw new Error(`Unknown position method: '${name}'`);
+  throw unknownName('position method', name, 'top, middle, bottom, absolute, after');
 }
 
 function crossSectionOf(name: string): CrossSection {
   const k = enumKey(name);
   if (k === 'square' || k === 'rounded' || k === 'airfoil') return k;
-  throw new Error(`Unknown fin cross-section: '${name}'`);
+  throw unknownName('fin cross-section', name, 'square, rounded, airfoil');
 }
 
 const IGNITION_EVENTS = new Set(['automatic', 'launch', 'ejectioncharge', 'burnout', 'never']);
@@ -220,8 +340,8 @@ const SEPARATION_EVENTS = new Set([
   'never',
 ]);
 
-function checkEnum(value: string | null, known: Set<string>, what: string): void {
-  if (value !== null && !known.has(enumKey(value))) throw new Error(`Unknown ${what}: '${value}'`);
+function checkEnum(value: string | null, known: Set<string>, what: string, expected: string): void {
+  if (value !== null && !known.has(enumKey(value))) throw unknownName(what, value, expected);
 }
 
 const newMaterial = (type: MaterialType, name: string, density: number): Material => new Material(type, name, density);
@@ -229,7 +349,7 @@ const newMaterial = (type: MaterialType, name: string, density: number): Materia
 /** ComponentFactory.applyDeployment: the default deployment configuration, deployAltitude in m above the site. */
 function applyDeployment(device: RecoveryDevice, node: Node): void {
   const event = str(node, 'deployEvent');
-  checkEnum(event, DEPLOY_EVENTS, 'deploy event');
+  checkEnum(event, DEPLOY_EVENTS, 'deploy event', 'launch, ejection, apogee, altitude, lower_stage_separation, never');
   if (event !== null) device.deployEvent = enumKey(event) as DeployEvent;
   const altitude = dbl(node, 'deployAltitude', Number.NaN);
   if (!Number.isNaN(altitude)) device.setDeployAltitude(altitude);
@@ -474,7 +594,12 @@ function create(node: Node): RocketComponent {
       m.setComponentMass(dbl(node, 'mass', 0));
       m.setLength(dbl(node, 'length', 0.025));
       m.setRadius(dbl(node, 'radius', 0.0125));
-      checkEnum(str(node, 'massComponentType', 'masscomponent'), MASS_COMPONENT_TYPES, 'mass component type');
+      checkEnum(
+        str(node, 'massComponentType', 'masscomponent'),
+        MASS_COMPONENT_TYPES,
+        'mass component type',
+        'masscomponent, altimeter, flightcomputer, deploymentcharge, tracker, payload, recoveryhardware, battery',
+      );
       c = m;
       break;
     }
@@ -496,6 +621,7 @@ function create(node: Node): RocketComponent {
       fins.setCantAngle(dbl(node, 'cant', 0));
       fins.setCrossSection(crossSectionOf(str(node, 'crossSection', 'square')));
       const rawPoints = node['points'];
+      // JSON carries a non-finite number as null, which is no Double.
       if (Array.isArray(rawPoints)) {
         fins.setPoints(finPointsOf(rawPoints));
         // The kernel silently rolls a self-intersecting outline back to the default fin.
@@ -556,9 +682,17 @@ function create(node: Node): RocketComponent {
     if (c instanceof ExternalComponent) c.setMaterial(m);
     else if (c instanceof StructuralComponent) c.setMaterial(m);
   }
+  // Read on every part, but only an external part's is used, and so checked.
   const finish = str(node, 'finish');
-  checkEnum(finish, FINISHES, 'surface finish');
-  if (finish !== null && c instanceof ExternalComponent) c.roughness = FINISH_ROUGHNESS[enumKey(finish)]!;
+  if (finish !== null && c instanceof ExternalComponent) {
+    checkEnum(
+      finish,
+      FINISHES,
+      'surface finish',
+      'rough, roughunfinished, unfinished, normal, smooth, polished, finishpolished, optimum, mirror',
+    );
+    c.roughness = FINISH_ROUGHNESS[enumKey(finish)]!;
+  }
   str(node, 'comment');
   if (c instanceof FinSet) {
     const rot = dbl(node, 'rotation', 0);
@@ -682,13 +816,13 @@ function finPointsOf(list: unknown[]): { x: number; y: number }[] {
     throw new Error(`freeformfinset has ${list.length} points; the limit is ${MAX_FIN_POINTS}`);
   }
   const pts = list.map((row, i) => {
-    if (!Array.isArray(row) || row.length < 2 || typeof row[0] !== 'number' || typeof row[1] !== 'number') {
+    if (!Array.isArray(row) || row.length < 2 || !Number.isFinite(row[0]) || !Number.isFinite(row[1])) {
       throw new Error('freeformfinset points must be [[x,y],...] numbers');
     }
-    const x = row[0];
-    const y = row[1];
+    const x = row[0] as number;
+    const y = row[1] as number;
     if (Math.abs(x) > MAX_MAGNITUDE || Math.abs(y) > MAX_MAGNITUDE) {
-      throw new Error(`freeformfinset point ${i} is out of range (the limit is ${MAX_MAGNITUDE})`);
+      throw new Error(`freeformfinset point ${i} is out of range (the limit is ${javaDouble(MAX_MAGNITUDE)})`);
     }
     return { x, y };
   });
@@ -699,13 +833,13 @@ function finPointsOf(list: unknown[]): { x: number; y: number }[] {
 function radiusMethodOf(name: string): RadiusMethod {
   const k = enumKey(name);
   if (k === 'free' || k === 'surface' || k === 'coaxial' || k === 'relative') return k;
-  throw new Error(`Unknown radius method: '${name}'`);
+  throw unknownName('radius method', name, 'relative, free, surface, coaxial');
 }
 
 function angleMethodOf(name: string): AngleMethod {
   const k = enumKey(name);
   if (k === 'relative' || k === 'fixed' || k === 'mirrorxy') return k;
-  throw new Error(`Unknown angle method: '${name}'`);
+  throw unknownName('angle method', name, 'relative, fixed, mirror_xy');
 }
 
 /** Post-attach: setTabHeight clamps against the parent body radius. */
@@ -763,14 +897,14 @@ function settleAutoRadii(rocket: Rocket): void {
 
 /**
  * OpenRocketEngine.applySeparationConfig: the nozzle exit diameter, and the stage's StageSeparationConfiguration
- * (its setters ignore a value within MathUtil.equals of the current one).
+ * (its setters ignore a value within MathUtil.equals of the current one). JsonLite's readers: no range checks.
  */
 function checkSeparation(stage: AxialStage, stageNode: Node): void {
-  const nozzleExitDiameter = dbl(stageNode, 'nozzleExitDiameter', Number.NaN);
+  const nozzleExitDiameter = jsonDbl(stageNode, 'nozzleExitDiameter', Number.NaN);
   if (!Number.isNaN(nozzleExitDiameter) && nozzleExitDiameter > 0) stage.nozzleExitDiameter = nozzleExitDiameter;
   const event = str(stageNode, 'separationEvent');
-  const delay = dbl(stageNode, 'separationDelay', Number.NaN);
-  const altitude = dbl(stageNode, 'separationAltitude', Number.NaN);
+  const delay = jsonDbl(stageNode, 'separationDelay', Number.NaN);
+  const altitude = jsonDbl(stageNode, 'separationAltitude', Number.NaN);
   if (!Number.isNaN(delay) && !Number.isFinite(delay)) {
     throw new Error(`separationDelay must be finite (got ${delay})`);
   }
@@ -792,10 +926,12 @@ export function buildRocket(tree: RocketTree): BuiltRocket {
   const rocket = new Rocket();
   const name = str(treeNode, 'name');
   if (name !== null) rocket.setName(name);
-  const comps = treeNode['components'];
-  if (comps !== undefined && comps !== null && !Array.isArray(comps)) {
-    throw new Error(`'components' must be a list, got ${typeof comps}`);
+  const comps = raw(treeNode, 'components');
+  if (comps !== undefined && !Array.isArray(comps)) {
+    throw new Error(`'components' must be a list, got ${javaClass(comps)}`);
   }
+  // Before any part is built: the size check is what keeps a crafted file from stalling the build.
+  checkSize({ children: comps });
   const topLevel = children({ children: comps });
   const staged = topLevel.some((o) => o['type'] === 'stage');
   const ids = new Map<string, RocketComponent>();

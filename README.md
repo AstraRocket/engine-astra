@@ -121,8 +121,8 @@ cargo test --test flight_golden     # one suite
 ```
 
 - **Unit tests** in `src/` check terms, models, the environment (the JDK's first `Random` draws for seed 42), motors, the expression folds and the summary windows against the Java's behavior.
-- **`flight_golden.rs`**: each recorded flight in `tests/flights` (a model buffer and an options buffer the front end compiled) flown natively; its whole answer hashed (FNV-1a, the wall-clock computation time left out) and held line for line to `tests/flights/golden.txt`. `web/tests/engine/astraFlight.kernel.test.ts` flies the same buffers on the WASM build and must print the same lines: the math is deterministic, so native and WASM agree to the bit.
-- **`batch_golden.rs`**: every recorded flight as a one-sample batch gives its flight's summary to the bit, and each recorded batch in `tests/batches` is held to `tests/batches/golden.txt`; `web/tests/engine/astraBatch.kernel.test.ts` checks the WASM build against the same lines.
+- **`flight_golden.rs`**: each recorded flight in `tests/flights` (a model buffer and an options buffer the front end compiled) flown natively; its whole answer hashed (FNV-1a, the wall-clock computation time left out, and in an answer that flew the failure weight, which only a failure sets) and held line for line to `tests/flights/golden.txt`. `web/tests/engine/astraFlight.kernel.test.ts` flies the same buffers on the WASM build and must print the same lines: the math is deterministic, so native and WASM agree to the bit.
+- **`batch_golden.rs`**: every recorded flight as a one-sample batch gives its flight's summary to the bit, and each recorded batch in `tests/batches` is held to `tests/batches/golden.txt` (its answer hashed the same way, each row that flew without its failure weight); `web/tests/engine/astraBatch.kernel.test.ts` checks the WASM build against the same lines.
 - **`malformed_input.rs`**: every recorded buffer cut short at many lengths and with each count field set to 0, 1, a large count and `u32::MAX`, handed to every entry point. Each must answer with a status and never panic: in WASM a panic is a trap, which takes the kernel instance down.
 
 ### Re-recording fixtures and goldens
@@ -178,9 +178,29 @@ npm run test -- tests/engine/astra tests/contract
 
 `ASTRA_FLIGHT_NUDGE=1` makes `astraFlight.kernel.test.ts` fly each case again with the wind direction one ulp off (`ASTRA_FLIGHT_NUDGE=windAverage`: the wind's average) and print how far astra's own flight moves; that is how the bands for last-bit effects in `DIVERGENCE.md` were measured.
 
+### Fuzzing against OpenRocket
+
+`web/tests/engine/astraFuzz.kernel.test.ts` draws random valid designs and flight options (`web/tests/engine/fuzz/generate.ts`), runs every contract read on astra and on or-js, and holds each to the bands astra is held to everywhere else (`web/tests/contract/astraBands.ts`). A read past them is classified as the compare run classifies it (shifted, within or-wasm's bands, within astra's own last-bit spread); one that is none of these is shrunk to the smallest design that keeps it outside and written to `web/test-results/fuzz/<read>-<seed>-<index>.json`. It runs only on purpose, never in the unit suite. From `web/`, in PowerShell:
+
+```powershell
+npm run fuzz:astra -- --seed 7 --count 200                  # cases 0..199 of seed 7
+npm run fuzz:astra -- --seed 7 --start 200 --count 50       # cases 200..249
+npm run fuzz:astra -- --seed 7 --count 50 --no-shrink       # report, do not shrink
+npm run fuzz:astra -- --seed 7 --count 200 --jobs 4         # four Vitest runs side by side, tallies summed
+npm run fuzz:astra -- --case tests/engine/fuzz-cases/<file>.json   # replay one saved case
+```
+
+`--budget` is each run's seconds (150 by default): a case not started by then is counted as not reached. With `--jobs`, each run logs to `web/test-results/fuzz/log-*.txt`. A find worth keeping goes in `web/tests/engine/fuzz-cases/`, and its fix gets its own test (`astraFlightMessages.kernel.test.ts` holds the refusals and failures found this way).
+
 ## Before a change counts as done
 
-CI (`.github/workflows/gates.yml`) runs no `cargo` command, the compare run or the bench; its unit job runs the web tests against the committed `.wasm`. So a kernel or front end change is checked by hand:
+CI (`.github/workflows/gates.yml`) checks on every pull request:
+
+- the `astra` job (Linux), from `kernel/`: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, then `npm run check` (`cargo test`: the unit tests, the layout check, the goldens and `malformed_input.rs`);
+- the `astra-wasm` job (Windows): a clean `cargo build --release` for `wasm32-unknown-unknown`, compared byte for byte with `web/public/engine/astra-kernel.wasm`. It fails when the vendored kernel is not the build of the source; run `npm run build` here and include the rebuilt `.wasm`. The build is reproducible across machines and checkout paths, but each panic location in the `.wasm` holds its source file's path with the host's separator, so a build on Linux or macOS differs from the Windows one: vendor the kernel from Windows. Moving lines in a source file moves those locations, so an edit that only adds a comment also needs `npm run build`;
+- the `unit` job: every web test against the vendored `.wasm` (the astra kernel tests, the scorecard floors and the contract suite).
+
+The contract run with or-wasm, the compare run, `npm run score:astra` (which rewrites `validation/`) and the bench stay manual, so a kernel or front end change is checked by hand:
 
 1. **Kernel** (from `engine-astra/kernel/`): `cargo test`, `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check`.
 2. **Layout and build** (from `engine-astra/`): `npm run check` passes (layout current), and `npm run build` has vendored the `.wasm` the web tests read.

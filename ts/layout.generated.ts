@@ -14,7 +14,7 @@ export interface StructLayout<F extends string> {
   readonly fields: Readonly<Record<F, FieldLayout>>;
 }
 
-export const LAYOUT_VERSION = 15;
+export const LAYOUT_VERSION = 16;
 
 export const MODEL_MAGIC = 1381258049;
 
@@ -166,6 +166,12 @@ export const FAIL_NAN_ACCELERATION = 9;
 export const FAIL_NAN_ANGULAR_ACCELERATION = 10;
 export const FAIL_NAN_VELOCITY = 11;
 export const FAIL_NAN_ROTATION = 12;
+export const FAIL_NAN_STRUCTURE_CG = 13;
+export const FAIL_NAN_STRUCTURE_LONGITUDINAL_INERTIA = 14;
+export const FAIL_NAN_STRUCTURE_ROTATIONAL_INERTIA = 15;
+export const FAIL_NAN_MOTOR_CG = 16;
+export const FAIL_NAN_MOTOR_LONGITUDINAL_INERTIA = 17;
+export const FAIL_NAN_MOTOR_ROTATIONAL_INERTIA = 18;
 export const STORED_DATA = 1;
 export const STORED_CORIOLIS = 2;
 export const STORED_ACCELERATION = 4;
@@ -1154,8 +1160,9 @@ export const FlightHeader: StructLayout<
   | 'failureX'
   | 'failureY'
   | 'failureZ'
+  | 'failureW'
 > = {
-  size: 160,
+  size: 168,
   align: 8,
   fields: {
     status: { offset: 0, type: 'u32' },
@@ -1183,6 +1190,7 @@ export const FlightHeader: StructLayout<
     failureX: { offset: 136, type: 'f64' },
     failureY: { offset: 144, type: 'f64' },
     failureZ: { offset: 152, type: 'f64' },
+    failureW: { offset: 160, type: 'f64' },
   },
 };
 
@@ -1417,6 +1425,7 @@ export const BatchResultRow: StructLayout<
   | 'failureX'
   | 'failureY'
   | 'failureZ'
+  | 'failureW'
   | 'maxAltitude'
   | 'maxVelocity'
   | 'maxAcceleration'
@@ -1428,7 +1437,7 @@ export const BatchResultRow: StructLayout<
   | 'deploymentVelocity'
   | 'optimumDelay'
 > = {
-  size: 120,
+  size: 128,
   align: 8,
   fields: {
     status: { offset: 0, type: 'u32' },
@@ -1438,16 +1447,17 @@ export const BatchResultRow: StructLayout<
     failureX: { offset: 16, type: 'f64' },
     failureY: { offset: 24, type: 'f64' },
     failureZ: { offset: 32, type: 'f64' },
-    maxAltitude: { offset: 40, type: 'f64' },
-    maxVelocity: { offset: 48, type: 'f64' },
-    maxAcceleration: { offset: 56, type: 'f64' },
-    maxMach: { offset: 64, type: 'f64' },
-    timeToApogee: { offset: 72, type: 'f64' },
-    flightTime: { offset: 80, type: 'f64' },
-    groundHitVelocity: { offset: 88, type: 'f64' },
-    launchRodVelocity: { offset: 96, type: 'f64' },
-    deploymentVelocity: { offset: 104, type: 'f64' },
-    optimumDelay: { offset: 112, type: 'f64' },
+    failureW: { offset: 40, type: 'f64' },
+    maxAltitude: { offset: 48, type: 'f64' },
+    maxVelocity: { offset: 56, type: 'f64' },
+    maxAcceleration: { offset: 64, type: 'f64' },
+    maxMach: { offset: 72, type: 'f64' },
+    timeToApogee: { offset: 80, type: 'f64' },
+    flightTime: { offset: 88, type: 'f64' },
+    groundHitVelocity: { offset: 96, type: 'f64' },
+    launchRodVelocity: { offset: 104, type: 'f64' },
+    deploymentVelocity: { offset: 112, type: 'f64' },
+    optimumDelay: { offset: 120, type: 'f64' },
   },
 };
 

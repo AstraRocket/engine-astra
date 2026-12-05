@@ -10,9 +10,13 @@ use crate::aero::math::{EPSILON, hypot, pow2};
 use crate::aero::{DragTotals, NonAxial, PartForces, non_axial_into, rocket_drag_into};
 use crate::layout::{
     ABORT_ACTIVE_MASS_ZERO, FAIL_NAN_ACCELERATION, FAIL_NAN_ANGULAR_ACCELERATION,
-    FAIL_NAN_PRESSURE, FAIL_NAN_ROTATION, FAIL_NAN_TEMPERATURE, FAIL_NAN_THRUST, FAIL_NAN_VELOCITY,
-    FAIL_NAN_WIND, KIND_ASSEMBLY, WARN_LISTED, WARNING_GEOMETRY, WARNING_SUPERSONIC,
+    FAIL_NAN_MOTOR_CG, FAIL_NAN_MOTOR_LONGITUDINAL_INERTIA, FAIL_NAN_MOTOR_ROTATIONAL_INERTIA,
+    FAIL_NAN_PRESSURE, FAIL_NAN_ROTATION, FAIL_NAN_STRUCTURE_CG,
+    FAIL_NAN_STRUCTURE_LONGITUDINAL_INERTIA, FAIL_NAN_STRUCTURE_ROTATIONAL_INERTIA,
+    FAIL_NAN_TEMPERATURE, FAIL_NAN_THRUST, FAIL_NAN_VELOCITY, FAIL_NAN_WIND, KIND_ASSEMBLY,
+    WARN_LISTED, WARNING_GEOMETRY, WARNING_SUPERSONIC,
 };
+use crate::sim::mass::RigidBody;
 use crate::sim::vector::{Rotation2D, Vec3, hypot_xy};
 
 /// PITCH_YAW_RANDOM: the random nudge added to the pitch and yaw moments.
@@ -22,7 +26,7 @@ const PITCH_YAW_RANDOM: f64 = 0.0005;
 const SUPERSONIC_MACH: f64 = 1.1;
 
 /// Math.toDegrees as java.lang.Math defines it.
-const RADIANS_TO_DEGREES: f64 = 57.29577951308232;
+pub(super) const RADIANS_TO_DEGREES: f64 = 57.29577951308232;
 
 /// The aerodynamic forces a step uses (AerodynamicForces after getAerodynamicForces and calculateForces).
 #[derive(Clone, Copy, Debug, Default)]
@@ -197,9 +201,47 @@ impl Flight<'_> {
         f
     }
 
+    /// calculateStructureMass' checks: checkNaN of the structure's CG (its x, y, z or mass), then of its longitudinal
+    /// (Iyy) and rotational (Ixx) inertias. The CG's failure carries the stage set flown in its x: the message prints
+    /// the CG, which the front end compiled for that set.
+    pub(super) fn check_structure(&self) -> Result<(), Failed> {
+        let s = &self.motors.structure;
+        if s.cm.x.is_nan() || s.cm.y.is_nan() || s.cm.z.is_nan() || s.cm.w.is_nan() {
+            let set = Vec3::new(self.branch.set as f64, f64::NAN, f64::NAN);
+            return Err(Failed::with(FAIL_NAN_STRUCTURE_CG, set));
+        }
+        if s.iyy.is_nan() {
+            return Err(Failed::at(FAIL_NAN_STRUCTURE_LONGITUDINAL_INERTIA));
+        }
+        if s.ixx.is_nan() {
+            return Err(Failed::at(FAIL_NAN_STRUCTURE_ROTATIONAL_INERTIA));
+        }
+        Ok(())
+    }
+
+    /// calculateMotorMass' checks, made right after calculateStructureMass' on the motors' mass: checkNaN of its CG
+    /// (its x, y, z or mass; the message prints the CG with the mass as its weight), then of its longitudinal (Iyy) and
+    /// rotational (Ixx) inertias.
+    pub(super) fn check_motor(motor: &RigidBody) -> Result<(), Failed> {
+        let cm = motor.cm;
+        if cm.x.is_nan() || cm.y.is_nan() || cm.z.is_nan() || cm.w.is_nan() {
+            let at = Vec3::new(cm.x, cm.y, cm.z);
+            return Err(Failed::weighted(FAIL_NAN_MOTOR_CG, at, cm.w));
+        }
+        if motor.iyy.is_nan() {
+            return Err(Failed::at(FAIL_NAN_MOTOR_LONGITUDINAL_INERTIA));
+        }
+        if motor.ixx.is_nan() {
+            return Err(Failed::at(FAIL_NAN_MOTOR_ROTATIONAL_INERTIA));
+        }
+        Ok(())
+    }
+
     /// computeAcceleration at a point: the forces into the store, the accelerations out.
     pub(super) fn acceleration(&mut self, k: &Kinematics) -> Result<Derivatives, Failed> {
+        self.check_structure()?;
         let (rocket, motor) = self.motors.rocket_mass(k.time);
+        Self::check_motor(&motor)?;
         self.stores[RK].motor_mass = Some(motor);
         self.stores[RK].rocket_mass = Some(rocket);
         if rocket.cm.w < EPSILON {
@@ -305,8 +347,111 @@ impl Flight<'_> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::entry::fly;
+    use super::super::recorded;
     use super::*;
+    use crate::layout::{MassBody, MotorEntry};
     use core::f64::consts::PI;
+
+    /// A recorded flight with its launch set's structure changed: the check that stops it and what it printed.
+    fn structure_failure(name: &str, change: impl Fn(&mut MassBody)) -> Option<(u32, Vec3)> {
+        let (mut sets, options) = recorded(name);
+        change(&mut sets[0].tables.mass_bodies[0]);
+        fly(&sets, &options)
+            .err()
+            .and_then(|r| r.failure)
+            .map(|f| (f.code, f.value))
+    }
+
+    #[test]
+    fn a_nan_in_the_structure_fails_as_calculate_structure_mass_checks_it() {
+        let name = "a-simple-model-rocket";
+        assert!(structure_failure(name, |_| {}).is_none());
+        // The CG first (any coordinate or the mass), then the longitudinal inertia, then the rotational one.
+        for change in [
+            |b: &mut MassBody| b.x = f64::NAN,
+            |b: &mut MassBody| b.y = f64::NAN,
+            |b: &mut MassBody| b.z = f64::NAN,
+            |b: &mut MassBody| b.mass = f64::NAN,
+            |b: &mut MassBody| {
+                b.x = f64::NAN;
+                b.iyy = f64::NAN;
+            },
+        ] {
+            let (code, value) = structure_failure(name, change).expect("a failure");
+            assert_eq!(code, FAIL_NAN_STRUCTURE_CG);
+            // The stage set flown, the launch configuration's.
+            assert_eq!(value.x, 0.0);
+        }
+        let code = |change: fn(&mut MassBody)| structure_failure(name, change).map(|f| f.0);
+        assert_eq!(
+            code(|b| {
+                b.iyy = f64::NAN;
+                b.ixx = f64::NAN;
+            }),
+            Some(FAIL_NAN_STRUCTURE_LONGITUDINAL_INERTIA)
+        );
+        assert_eq!(
+            code(|b| b.ixx = f64::NAN),
+            Some(FAIL_NAN_STRUCTURE_ROTATIONAL_INERTIA)
+        );
+        // Izz is not checked.
+        let structure = [
+            FAIL_NAN_STRUCTURE_CG,
+            FAIL_NAN_STRUCTURE_LONGITUDINAL_INERTIA,
+            FAIL_NAN_STRUCTURE_ROTATIONAL_INERTIA,
+        ];
+        assert!(!code(|b| b.izz = f64::NAN).is_some_and(|c| structure.contains(&c)));
+    }
+
+    /// A recorded flight with its launch set's first motor changed: the check that stops it, what it printed and the
+    /// printed weight.
+    fn motor_failure(name: &str, change: impl Fn(&mut MotorEntry)) -> Option<(u32, Vec3, f64)> {
+        let (mut sets, options) = recorded(name);
+        change(&mut sets[0].tables.motors[0]);
+        fly(&sets, &options)
+            .err()
+            .and_then(|r| r.failure)
+            .map(|f| (f.code, f.value, f.weight))
+    }
+
+    #[test]
+    fn a_nan_in_the_motors_fails_as_calculate_motor_mass_checks_it() {
+        let name = "a-simple-model-rocket";
+        assert!(motor_failure(name, |_| {}).is_none());
+        // The CG first, printed with the motors' mass as its weight.
+        let (code, value, weight) = motor_failure(name, |m| {
+            m.mount_x = f64::NAN;
+            m.unit_longitudinal_inertia = f64::NAN;
+        })
+        .expect("a failure");
+        assert_eq!(code, FAIL_NAN_MOTOR_CG);
+        // The placement's rotation carries the NaN into every coordinate.
+        assert!(value.x.is_nan() && value.y.is_nan() && value.z.is_nan());
+        assert!(weight > 0.0);
+        // Then the longitudinal inertia, then the rotational one.
+        let code = |change: fn(&mut MotorEntry)| motor_failure(name, change).map(|f| f.0);
+        assert_eq!(
+            code(|m| {
+                m.unit_longitudinal_inertia = f64::NAN;
+                m.unit_rotational_inertia = f64::NAN;
+            }),
+            Some(FAIL_NAN_MOTOR_LONGITUDINAL_INERTIA)
+        );
+        assert_eq!(
+            code(|m| m.unit_rotational_inertia = f64::NAN),
+            Some(FAIL_NAN_MOTOR_ROTATIONAL_INERTIA)
+        );
+        // The structure's checks come first.
+        let (mut sets, options) = recorded(name);
+        sets[0].tables.mass_bodies[0].iyy = f64::NAN;
+        sets[0].tables.motors[0].mount_x = f64::NAN;
+        let failure = fly(&sets, &options).err().and_then(|r| r.failure);
+        assert_eq!(
+            failure.map(|f| f.code),
+            Some(FAIL_NAN_STRUCTURE_LONGITUDINAL_INERTIA)
+        );
+    }
 
     #[test]
     fn a_lookup_table_keeps_the_axial_drag_positive_at_ninety_degrees() {

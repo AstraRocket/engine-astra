@@ -16,10 +16,20 @@ use astra_kernel::layout::{
 use astra_kernel::sim::expressions::reduce;
 use std::path::PathBuf;
 
-/// FNV-1a, 64 bits, over every byte of the answer.
-fn fnv1a(bytes: &[u8]) -> u64 {
+/// FNV-1a, 64 bits, over every byte of the answer but the failure weight of each of its `count` rows that flew: only a
+/// failed sample sets it, and the lines hold every other byte.
+fn fnv1a(bytes: &[u8], count: usize) -> u64 {
+    let row = size_of::<BatchResultRow>();
+    let at = core::mem::offset_of!(BatchResultRow, failure_w);
+    let weight = at..at + size_of::<f64>();
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for b in bytes {
+    for (i, b) in bytes.iter().enumerate() {
+        if i < count * row
+            && weight.contains(&(i % row))
+            && read::<BatchResultRow>(bytes, i / row * row).status == STATUS_OK
+        {
+            continue;
+        }
         h ^= u64::from(*b);
         h = h.wrapping_mul(0x0100_0000_01b3);
     }
@@ -235,7 +245,7 @@ fn line(name: &str, count: usize, out: &[u8]) -> String {
         rows.len(),
         statuses.join(","),
         rows.iter().filter(|r| r.flown_again != 0).count(),
-        fnv1a(out)
+        fnv1a(out, count)
     )
 }
 

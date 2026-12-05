@@ -19,6 +19,7 @@ import { degreeText, velocityText } from '../aero/units';
 import { compileExpressions } from '../expressions/expressions';
 import { lookupTable, type LookupTable } from './lookup';
 import { javaDouble } from '../javaText';
+import type { MassBodyValues } from './motors';
 import {
   writeStruct,
   type FlightBranchOutput,
@@ -46,9 +47,15 @@ import {
   FAIL_BACKWARDS,
   FAIL_NAN_ACCELERATION,
   FAIL_NAN_ANGULAR_ACCELERATION,
+  FAIL_NAN_MOTOR_CG,
+  FAIL_NAN_MOTOR_LONGITUDINAL_INERTIA,
+  FAIL_NAN_MOTOR_ROTATIONAL_INERTIA,
   FAIL_NAN_PRESSURE,
   FAIL_NAN_RESULT,
   FAIL_NAN_ROTATION,
+  FAIL_NAN_STRUCTURE_CG,
+  FAIL_NAN_STRUCTURE_LONGITUDINAL_INERTIA,
+  FAIL_NAN_STRUCTURE_ROTATIONAL_INERTIA,
   FAIL_NAN_TEMPERATURE,
   FAIL_NAN_THRUST,
   FAIL_NAN_TIME_STEP,
@@ -356,13 +363,26 @@ function javaFixed5(v: number): string {
   return `${negative ? '-' : ''}${text.slice(0, -5)}.${text.slice(-5)}`;
 }
 
-/** The message of the exception OpenRocket's flight throws where the kernel stopped it (FAIL_*). */
-export function failureMessage(failure: number, [x, y, z]: readonly [number, number, number]): string {
-  // String.format("(%.5f,%.5f,%.5f)") of a vector the check printed.
+/**
+ * The message of the exception OpenRocket's flight throws where the kernel stopped it (FAIL_*), from the value or
+ * vector the kernel printed and the weight of a coordinate it printed. `structures` is each stage set's structure as
+ * compiled, in the flight model's set order: a NaN in the structure's CG prints the CG of the set the kernel names.
+ */
+export function failureMessage(
+  failure: number,
+  [x, y, z, w = Number.NaN]: readonly [number, number, number, number?],
+  structures: readonly (MassBodyValues | undefined)[] = [],
+): string {
+  // Coordinate.toString of a vector the check printed: String.format("(%.5f,%.5f,%.5f)"), with ",w=%.5f" before the
+  // parenthesis when the weight is above zero.
   const fixed = javaFixed5;
-  const nan = (what: string, vector: boolean) =>
-    `Simulation resulted in not-a-number (NaN) value for ${what}, please report a bug` +
-    (vector ? `, c=(${fixed(x)},${fixed(y)},${fixed(z)})` : '.');
+  const coordinate = (cx: number, cy: number, cz: number, w = 0) =>
+    `(${fixed(cx)},${fixed(cy)},${fixed(cz)}${w > 0 ? `,w=${fixed(w)}` : ''})`;
+  // AbstractSimulationStepper.checkNaN throws a BugException, whose message starts "BUG: ".
+  const nan = (what: string, vector: string | null) =>
+    `BUG: Simulation resulted in not-a-number (NaN) value for ${what}, please report a bug` +
+    (vector === null ? '.' : `, c=${vector}`);
+  const xyz = coordinate(x, y, z);
   switch (failure) {
     case FAIL_NAN_RESULT:
       return tr('BasicEventSimulationEngine.error.NaNResult');
@@ -371,23 +391,40 @@ export function failureMessage(failure: number, [x, y, z]: readonly [number, num
     case FAIL_BACKWARDS:
       return `Stepping backwards in time, timestep=${javaDouble(x)}`;
     case FAIL_NAN_PRESSURE:
-      return nan('conditions.getPressure()', false);
+      return nan('conditions.getPressure()', null);
     case FAIL_NAN_TEMPERATURE:
-      return nan('conditions.getTemperature()', false);
+      return nan('conditions.getTemperature()', null);
     case FAIL_NAN_THRUST:
-      return nan('thrust', false);
+      return nan('thrust', null);
     case FAIL_NAN_TIME_STEP:
-      return nan('store.timeStep', false);
+      return nan('store.timeStep', null);
     case FAIL_NAN_WIND:
-      return nan('wind', true);
+      return nan('wind', xyz);
     case FAIL_NAN_ACCELERATION:
-      return nan('params.a', true);
+      return nan('params.a', xyz);
     case FAIL_NAN_ANGULAR_ACCELERATION:
-      return nan('params.ra', true);
+      return nan('params.ra', xyz);
     case FAIL_NAN_VELOCITY:
-      return nan('params.v', true);
+      return nan('params.v', xyz);
     case FAIL_NAN_ROTATION:
-      return nan('params.rv', true);
+      return nan('params.rv', xyz);
+    case FAIL_NAN_STRUCTURE_CG: {
+      // The kernel names the stage set in x; its structure's CG is a Coordinate weighted by the mass.
+      const s = structures[x];
+      const cg = s === undefined ? xyz : coordinate(s.x, s.y, s.z, s.mass);
+      return nan('structureMass.getCenterOfMass()', cg);
+    }
+    case FAIL_NAN_STRUCTURE_LONGITUDINAL_INERTIA:
+      return nan('structureMass.getLongitudinalInertia()', null);
+    case FAIL_NAN_STRUCTURE_ROTATIONAL_INERTIA:
+      return nan('structureMass.getRotationalInertia()', null);
+    case FAIL_NAN_MOTOR_CG:
+      // The motors' CG, a Coordinate weighted by their mass.
+      return nan('motorMass.getCenterOfMass()', coordinate(x, y, z, w));
+    case FAIL_NAN_MOTOR_LONGITUDINAL_INERTIA:
+      return nan('motorMass.getLongitudinalInertia()', null);
+    case FAIL_NAN_MOTOR_ROTATIONAL_INERTIA:
+      return nan('motorMass.getRotationalInertia()', null);
     default:
       return `astra kernel stopped the flight (failure ${failure})`;
   }

@@ -28,6 +28,7 @@ import {
   STATUS_OK,
 } from '../layout.generated';
 import { failureMessage } from './flight';
+import type { MassBodyValues } from './motors';
 import { javaTrim } from '../expressions/formula';
 
 const REDUCTIONS: Record<ExpressionReduction, number> = {
@@ -142,17 +143,18 @@ export function batchBuffers(
 /**
  * One sample's answer as batchBySimulating gives it: the asked figures (null where not finite), or the error, and when
  * the batch has expressions, each requested one's figure from `figures` (the kernel's, in the program's order) by its
- * place among them (`places`, -1 for none).
+ * place among them (`places`, -1 for none). `structures` is the sample's model's stage set structures, for the error.
  */
 export function batchSummary(
   row: BatchResultRowValues,
   metrics: readonly BatchMetric[],
   figures: readonly number[] = [],
   places: readonly number[] | null = null,
+  structures: readonly (MassBodyValues | undefined)[] = [],
 ): BatchSummary {
   if (row.status === STATUS_FLIGHT_FAILED) {
     return {
-      error: failureMessage(row.failure, [row.failureX, row.failureY, row.failureZ]),
+      error: failureMessage(row.failure, [row.failureX, row.failureY, row.failureZ, row.failureW], structures),
     };
   }
   if (row.status !== STATUS_OK) return { error: new KernelRefused('the flight', row.status).message };

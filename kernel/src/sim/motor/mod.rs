@@ -17,7 +17,7 @@
 //! | `MotorSet::on_*`              | handleEvents' IGNITION, BURNOUT and EJECTION_CHARGE cases         |
 //! | `MotorSet::thrust_force`      | AbstractRKSimulationStepper.calculateThrust                       |
 //! | `MotorSet::motor_mass`        | MassCalculation.calculateMotors and calculateMountData            |
-//! | `MotorSet::rocket_mass`       | calculateStructureMass, then RigidBody.add                        |
+//! | `MotorSet::rocket_mass`       | calculateStructureMass and calculateMotorMass, then RigidBody.add |
 //! | `MotorSet::jet_damping`       | AbstractSimulationStepper.computeJetDampingCoefficient            |
 //! | `run_timeline`                | the motor events alone, from launch                               |
 mod curve;

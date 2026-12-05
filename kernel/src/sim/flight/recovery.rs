@@ -275,7 +275,7 @@ mod tests {
         unsafe { core::slice::from_raw_parts(v.as_ptr().cast::<u8>(), core::mem::size_of_val(v)) }
     }
 
-    fn failure_bits(f: &Result<(), Failed>) -> Option<(u32, [u64; 3])> {
+    fn failure_bits(f: &Result<(), Failed>) -> Option<(u32, [u64; 4])> {
         f.err().map(|f| {
             (
                 f.code,
@@ -283,6 +283,7 @@ mod tests {
                     f.value.x.to_bits(),
                     f.value.y.to_bits(),
                     f.value.z.to_bits(),
+                    f.weight.to_bits(),
                 ],
             )
         })

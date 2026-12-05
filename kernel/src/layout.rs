@@ -24,7 +24,7 @@
 //! order, then each sample's expression figures: an `f64` per expression, sample by sample.
 
 /// Bumped on any change to a struct below; the kernel refuses a buffer written for another version.
-pub const LAYOUT_VERSION: u32 = 15;
+pub const LAYOUT_VERSION: u32 = 16;
 
 /// `ASTR`, little-endian, at the front of every model buffer.
 pub const MODEL_MAGIC: u32 = u32::from_le_bytes(*b"ASTR");
@@ -1054,6 +1054,8 @@ pub struct FlightHeader {
     pub failure_x: f64,
     pub failure_y: f64,
     pub failure_z: f64,
+    /// The weight of the coordinate a failed check printed (FAIL_NAN_MOTOR_CG: the motors' mass), NaN for the others.
+    pub failure_w: f64,
 }
 
 /// BasicEventSimulationEngine.checkNaN: a NaN in the rocket's state after a step.
@@ -1074,6 +1076,16 @@ pub const FAIL_NAN_ACCELERATION: u32 = 9;
 pub const FAIL_NAN_ANGULAR_ACCELERATION: u32 = 10;
 pub const FAIL_NAN_VELOCITY: u32 = 11;
 pub const FAIL_NAN_ROTATION: u32 = 12;
+/// calculateStructureMass' checkNaN of the structure's CG (printed: the stage set flown is in the failure's x, so the
+/// front end prints the CG it compiled for that set), then of its longitudinal and rotational inertias.
+pub const FAIL_NAN_STRUCTURE_CG: u32 = 13;
+pub const FAIL_NAN_STRUCTURE_LONGITUDINAL_INERTIA: u32 = 14;
+pub const FAIL_NAN_STRUCTURE_ROTATIONAL_INERTIA: u32 = 15;
+/// calculateMotorMass' checkNaN of the motors' CG (printed: x, y, z and the weight in the failure's w), then of their
+/// longitudinal and rotational inertias.
+pub const FAIL_NAN_MOTOR_CG: u32 = 16;
+pub const FAIL_NAN_MOTOR_LONGITUDINAL_INERTIA: u32 = 17;
+pub const FAIL_NAN_MOTOR_ROTATIONAL_INERTIA: u32 = 18;
 
 /// One branch of a flight (a FlightDataBranch): the stage it is named for, how it ended, and its counts. Its rows and
 /// events follow the previous branch's.
@@ -1360,6 +1372,7 @@ pub struct BatchResultRow {
     pub failure_x: f64,
     pub failure_y: f64,
     pub failure_z: f64,
+    pub failure_w: f64,
     pub max_altitude: f64,
     pub max_velocity: f64,
     pub max_acceleration: f64,
@@ -1553,6 +1566,24 @@ pub const CONSTANTS: &[(&str, u32)] = &[
     ),
     ("FAIL_NAN_VELOCITY", FAIL_NAN_VELOCITY),
     ("FAIL_NAN_ROTATION", FAIL_NAN_ROTATION),
+    ("FAIL_NAN_STRUCTURE_CG", FAIL_NAN_STRUCTURE_CG),
+    (
+        "FAIL_NAN_STRUCTURE_LONGITUDINAL_INERTIA",
+        FAIL_NAN_STRUCTURE_LONGITUDINAL_INERTIA,
+    ),
+    (
+        "FAIL_NAN_STRUCTURE_ROTATIONAL_INERTIA",
+        FAIL_NAN_STRUCTURE_ROTATIONAL_INERTIA,
+    ),
+    ("FAIL_NAN_MOTOR_CG", FAIL_NAN_MOTOR_CG),
+    (
+        "FAIL_NAN_MOTOR_LONGITUDINAL_INERTIA",
+        FAIL_NAN_MOTOR_LONGITUDINAL_INERTIA,
+    ),
+    (
+        "FAIL_NAN_MOTOR_ROTATIONAL_INERTIA",
+        FAIL_NAN_MOTOR_ROTATIONAL_INERTIA,
+    ),
     ("STORED_DATA", STORED_DATA),
     ("STORED_CORIOLIS", STORED_CORIOLIS),
     ("STORED_ACCELERATION", STORED_ACCELERATION),
@@ -2090,6 +2121,7 @@ mod generate {
                 failure_x: f64,
                 failure_y: f64,
                 failure_z: f64,
+                failure_w: f64,
             }),
             describe!(FlightRow {
                 time: f64,
@@ -2211,6 +2243,7 @@ mod generate {
                 failure_x: f64,
                 failure_y: f64,
                 failure_z: f64,
+                failure_w: f64,
                 max_altitude: f64,
                 max_velocity: f64,
                 max_acceleration: f64,

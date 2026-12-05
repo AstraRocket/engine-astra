@@ -26,6 +26,7 @@ pub fn refused(r: &Refused) -> BatchResultRow {
         failure_x: h.failure_x,
         failure_y: h.failure_y,
         failure_z: h.failure_z,
+        failure_w: h.failure_w,
         ..figures(&FlightHeader::default(), 0)
     }
 }
@@ -41,6 +42,7 @@ fn figures(h: &FlightHeader, metrics: u32) -> BatchResultRow {
         failure_x: f64::NAN,
         failure_y: f64::NAN,
         failure_z: f64::NAN,
+        failure_w: f64::NAN,
         max_altitude: pick(BATCH_MAX_ALTITUDE, h.max_altitude),
         max_velocity: pick(BATCH_MAX_VELOCITY, h.max_velocity),
         max_acceleration: pick(BATCH_MAX_ACCELERATION, h.max_acceleration),

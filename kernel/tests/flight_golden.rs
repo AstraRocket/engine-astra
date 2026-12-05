@@ -3,14 +3,17 @@
 //! held to the line in tests/flights/golden.txt. The web test flies the same buffers on the WASM build and must print
 //! the same lines: the kernel's math is deterministic, so the two builds agree to the bit.
 //!
-//! Every point's computation time is left out of the hash: it is a wall-clock reading, which no two runs agree on.
+//! Every point's computation time is left out of the hash: it is a wall-clock reading, which no two runs agree on. So is
+//! the header's failure weight in an answer that flew: only a failed answer sets it, and the lines hold every other
+//! byte.
 //!
 //! `ASTRA_WRITE_GOLDEN=1 cargo test --test flight_golden` rewrites golden.txt after a deliberate change.
 use astra_kernel::layout::{FlightBranchRow, FlightHeader, FlightRow, STATUS_OK};
 use core::mem::offset_of;
 use std::path::PathBuf;
 
-/// FNV-1a, 64 bits, over every byte of the answer but each point's computation time.
+/// FNV-1a, 64 bits, over every byte of the answer but each point's computation time and, when it flew, the header's
+/// failure weight.
 fn fnv1a(bytes: &[u8], header: &FlightHeader) -> u64 {
     let rows =
         size_of::<FlightHeader>() + header.branch_count as usize * size_of::<FlightBranchRow>();
@@ -18,11 +21,13 @@ fn fnv1a(bytes: &[u8], header: &FlightHeader) -> u64 {
     let end = rows + header.row_count as usize * row;
     let at = offset_of!(FlightRow, computation_time);
     let clock = at..at + size_of::<f64>();
+    let weight = offset_of!(FlightHeader, failure_w);
+    let weight = weight..weight + size_of::<f64>();
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for (i, b) in bytes.iter().enumerate() {
         if header.status == STATUS_OK
-            && (rows..end).contains(&i)
-            && clock.contains(&((i - rows) % row))
+            && (weight.contains(&i)
+                || ((rows..end).contains(&i) && clock.contains(&((i - rows) % row))))
         {
             continue;
         }

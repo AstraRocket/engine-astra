@@ -29,7 +29,7 @@ import { aeroSweep, finiteArg, toDegrees, toRadians } from '../aero/sweep';
 import { aoaGrid, machGrid } from '../aero/table';
 import { FlightWarningList, warningPriority, warningText } from '../aero/warnings';
 import { FlightFailed, type AstraKernel, type FlightOutput } from '../kernel';
-import type { CompiledMotors } from '../sim/motors';
+import type { CompiledMotors, MassBodyValues } from '../sim/motors';
 import { failureMessage, flightSetup, shapeFlight, type AstraFlight, type FlightSetup } from '../sim/flight';
 import { batchBuffers, batchReductions, batchSummary, type BatchFlight } from '../sim/batch';
 import { STATUS_OK } from '../layout.generated';
@@ -475,6 +475,8 @@ class Design implements AstraDesign {
       motors: must(launch.motors, 'compiled motors'),
       recovery: launch.recovery,
       listed,
+      // Each set's structure, which a failed structure check prints.
+      structures: compiled.map((c) => c.motors?.structure),
     };
   }
 
@@ -490,7 +492,7 @@ class Design implements AstraDesign {
 
   flight(options: SimulationOptions = {}): AstraFlight {
     const kernel = this.kernel('flight');
-    const { setup, model, motors, recovery, listed } = this.flightInput(options);
+    const { setup, model, motors, recovery, listed, structures } = this.flightInput(options);
     const source = (c: RocketComponent) => {
       const id = this.appIds.get(c);
       return id === undefined ? { name: c.getName() } : { name: c.getName(), id };
@@ -501,7 +503,7 @@ class Design implements AstraDesign {
       try {
         return kernel.flight(model, options);
       } catch (e) {
-        if (e instanceof FlightFailed) throw new Error(failureMessage(e.failure, e.value), { cause: e });
+        if (e instanceof FlightFailed) throw new Error(failureMessage(e.failure, e.value, structures), { cause: e });
         throw e;
       }
     };
@@ -541,6 +543,8 @@ class Design implements AstraDesign {
     const flown: number[] = [];
     const flights: BatchFlight[] = [];
     const models: Uint8Array[] = [];
+    // Each model's stage sets' structures, which a failed structure check prints.
+    const structures: (MassBodyValues | undefined)[][] = [];
     const modelOf = new Map<string, number | { failed: unknown }>();
     // The batch's expressions fly in every sample, and no others (batchSampleOptions in web/src/engine/batch.ts).
     const list = request.expressions ?? [];
@@ -560,7 +564,9 @@ class Design implements AstraDesign {
         let model = modelOf.get(key);
         if (model === undefined) {
           try {
-            models.push(this.flightModel(setup.tables).model);
+            const compiled = this.flightModel(setup.tables);
+            models.push(compiled.model);
+            structures.push(compiled.structures);
             model = models.length - 1;
           } catch (e) {
             model = { failed: e };
@@ -577,7 +583,7 @@ class Design implements AstraDesign {
       }
     });
     const reductions = list.length > 0 ? batchReductions(list, symbols) : null;
-    return { out, flown, flights, models, reductions };
+    return { out, flown, flights, models, structures, reductions };
   }
 
   batch(request: BatchRequest): BatchSummary[] {
@@ -587,14 +593,20 @@ class Design implements AstraDesign {
     } catch (e) {
       return request.samples.map(() => ({ error: errorText(e) }));
     }
-    const { out, flown, flights, models, reductions } = this.batchPlan(request);
+    const { out, flown, flights, models, structures, reductions } = this.batchPlan(request);
     if (flights.length > 0) {
       const codes = reductions?.codes ?? [];
       const buffers = batchBuffers(models, flights, request.metrics, codes);
       const { rows, figures } = kernel.batch(buffers.models, buffers.samples, flights.length, codes.length);
       rows.forEach(
         (row, k) =>
-          (out[flown[k]!] = batchSummary(row, request.metrics, figures[k], reductions?.places ?? null)),
+          (out[flown[k]!] = batchSummary(
+            row,
+            request.metrics,
+            figures[k],
+            reductions?.places ?? null,
+            structures[flights[k]!.model],
+          )),
       );
     }
     return out;

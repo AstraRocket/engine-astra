@@ -29,23 +29,30 @@ pub struct FlightRecord {
 }
 
 /// A flight that failed: a NaN or a value out of range, as SimulationCalculationException and BugException report;
-/// the FAIL_* check, and the value or vector its message prints.
+/// the FAIL_* check, and the value or vector its message prints, with the weight of a coordinate it prints.
 #[derive(Clone, Copy, Debug)]
 pub struct Failed {
     pub code: u32,
     pub value: Vec3,
+    /// The printed coordinate's weight (FAIL_NAN_MOTOR_CG), NaN for the others.
+    pub weight: f64,
 }
 
 impl Failed {
     pub(super) fn at(code: u32) -> Self {
-        Self {
-            code,
-            value: Vec3::new(f64::NAN, f64::NAN, f64::NAN),
-        }
+        Self::with(code, Vec3::new(f64::NAN, f64::NAN, f64::NAN))
     }
 
     pub(super) fn with(code: u32, value: Vec3) -> Self {
-        Self { code, value }
+        Self::weighted(code, value, f64::NAN)
+    }
+
+    pub(super) fn weighted(code: u32, value: Vec3, weight: f64) -> Self {
+        Self {
+            code,
+            value,
+            weight,
+        }
     }
 }
 
@@ -177,6 +184,7 @@ impl Refused {
             h.failure_x = f.value.x;
             h.failure_y = f.value.y;
             h.failure_z = f.value.z;
+            h.failure_w = f.weight;
         }
         h
     }

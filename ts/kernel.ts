@@ -174,11 +174,14 @@ export class KernelRefused extends Error {
   }
 }
 
-/** A flight the kernel stopped (STATUS_FLIGHT_FAILED): which check (FAIL_*), and the value or vector it printed. */
+/**
+ * A flight the kernel stopped (STATUS_FLIGHT_FAILED): which check (FAIL_*), and the value or vector it printed with the
+ * weight of a coordinate it printed.
+ */
 export class FlightFailed extends Error {
   constructor(
     readonly failure: number,
-    readonly value: readonly [number, number, number],
+    readonly value: readonly [number, number, number, number],
   ) {
     super(`astra kernel stopped the flight (failure ${failure})`);
     this.name = 'FlightFailed';
@@ -636,7 +639,12 @@ export async function loadKernel(source: KernelSource, options: LoadKernelOption
           return withAnswer(out, (size) => {
             const header = read(k.memory, out, FlightHeader);
             if (header.status === STATUS_FLIGHT_FAILED) {
-              throw new FlightFailed(header.failure, [header.failureX, header.failureY, header.failureZ]);
+              throw new FlightFailed(header.failure, [
+                header.failureX,
+                header.failureY,
+                header.failureZ,
+                header.failureW,
+              ]);
             }
             if (header.status !== STATUS_OK) throw new KernelRefused('the flight', header.status);
             const bytes = new Uint8Array(k.memory.buffer, out, size).slice();

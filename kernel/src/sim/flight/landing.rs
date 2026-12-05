@@ -25,7 +25,9 @@ impl Flight<'_> {
         c.set_roll_rate(0.0);
         c.set_pitch_rate(0.0);
         c.set_yaw_rate(0.0);
+        self.check_structure()?;
         let (rocket, motor) = self.motors.rocket_mass(self.branch.time);
+        Self::check_motor(&motor)?;
         let gravity = self
             .settings
             .gravity
@@ -72,7 +74,7 @@ impl Flight<'_> {
 
     /// AbstractEulerStepper.calculateAcceleration at the status: drag against the air velocity, gravity and
     /// Coriolis, into the Euler store; the linear acceleration out.
-    fn euler_acceleration(&mut self, c: &Conditions) -> Vec3 {
+    fn euler_acceleration(&mut self, c: &Conditions) -> Result<Vec3, Failed> {
         let cd = self.euler_cd();
         let forces = Forces::fresh(cd, cd, 0.0, cd, 0.0);
         let store = &mut self.stores[self.slot()];
@@ -83,7 +85,9 @@ impl Flight<'_> {
         let cda = cd * self.model.header.reference_area;
         store.drag_force = 0.5 * cda * c.atmosphere.density() * air.length2();
         let drag = store.drag_force;
+        self.check_structure()?;
         let (rocket, motor) = self.motors.rocket_mass(self.branch.time);
+        Self::check_motor(&motor)?;
         let store = &mut self.stores[self.slot()];
         store.motor_mass = Some(motor);
         store.rocket_mass = Some(rocket);
@@ -109,7 +113,7 @@ impl Flight<'_> {
         store.gravity = gravity;
         store.coriolis = Some(coriolis);
         store.acceleration = Some((linear, Vec3::ZERO, self.branch.orientation));
-        linear
+        Ok(linear)
     }
 
     /// AbstractEulerStepper.step: a step at the status' acceleration, at most half a second and 1/|a|, shortened to
@@ -124,7 +128,7 @@ impl Flight<'_> {
         c.set_pitch_rate(f64::NAN);
         c.set_yaw_rate(f64::NAN);
         self.stores[self.slot()].conditions = Some(c);
-        let linear = self.euler_acceleration(&c);
+        let linear = self.euler_acceleration(&c)?;
         if max_time_step.is_nan() {
             self.stores[self.slot()].time_step = f64::NAN;
             self.store_data();
