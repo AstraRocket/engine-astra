@@ -3,7 +3,7 @@
 //! every branch has landed or stopped.
 use super::listeners::{effective_rod_length, guide_offset};
 use super::record::{BranchRecord, Failed};
-use super::{Flight, SEED_RANDOMIZATION, Stepper};
+use super::{Flight, Lap, SEED_RANDOMIZATION, Stepper};
 use crate::aero::math::{EPSILON, mmax};
 use crate::layout::{
     ABORT_NO_ACTIVE_STAGES, ABORT_NO_MOTORS_DEFINED, FAIL_NAN_RESULT, FlightRow, FlightWarningRow,
@@ -29,7 +29,8 @@ impl Flight<'_> {
         } else if h.flags & MODEL_DROGUE_WITHOUT_MAIN != 0 {
             self.warn(WARN_DROGUE_WITHOUT_MAIN);
         }
-        self.queue
+        self.branch
+            .queue
             .add(Event::new(Kind::Launch, 0.0, Source::Rocket, -1));
         loop {
             self.simulate_loop()?;
@@ -47,45 +48,36 @@ impl Flight<'_> {
     /// The branch just flown, recorded; an empty one warns (FlightData's set, with no event).
     fn finish_branch(&mut self) {
         if self.finished.is_empty() {
-            self.first_optimum = self.time_to_optimum;
-            if let Some(s) = self.summary.as_mut()
-                && let Some(last) = self.rows.last()
-            {
-                s.point(last);
-                if let Some(reducer) = self.reducer.as_mut() {
-                    let n = self.expression_count;
-                    let at = (self.rows.len() - 1) * n;
-                    reducer.point(last, &self.values[at..at + n]);
-                }
-            }
+            self.first_optimum = self.branch.time_to_optimum;
         }
-        if self.rows.is_empty() {
+        self.point_final();
+        if self.branch.rows.is_empty() {
             self.warnings.push(FlightWarningRow {
                 kind: WARN_EMPTY_BRANCH,
-                source: self.branch_stage,
+                source: self.branch.stage,
                 value: f64::NAN,
             });
         }
         self.finished.push(BranchRecord {
-            stage: self.branch_stage,
-            rows: core::mem::take(&mut self.rows),
-            values: core::mem::take(&mut self.values),
-            expressions: self.expressions,
-            events: core::mem::take(&mut self.events),
-            end: self.end,
-            abort_cause: self.abort_cause,
-            end_time: self.time,
+            stage: self.branch.stage,
+            rows: core::mem::take(&mut self.branch.rows),
+            values: core::mem::take(&mut self.branch.values),
+            expressions: self.branch.expressions,
+            events: core::mem::take(&mut self.branch.events),
+            end: self.branch.end,
+            abort_cause: self.branch.abort_cause,
+            end_time: self.branch.time,
         });
     }
 
     /// simulateLoop for the branch being flown: the stepper its state calls for (RK4 reseeds its random draws as
     /// RK4SimulationStepper.initialize does), checkGeometry, then events and steps until the branch ends.
     fn simulate_loop(&mut self) -> Result<(), Failed> {
-        self.stepper = if self.landed {
+        self.stepper = if self.branch.landed {
             Stepper::Ground
-        } else if self.tumbling {
+        } else if self.branch.tumbling {
             Stepper::Tumble
-        } else if !self.deployed.is_empty() {
+        } else if !self.branch.deployed.is_empty() {
             Stepper::Landing
         } else {
             Stepper::Flight
@@ -97,96 +89,133 @@ impl Flight<'_> {
         // startSimulationBranch: GuideClearanceListener measures each branch from where it starts, against its own
         // configuration's guides; RailSpeedProbe measures from where the first branch started.
         if self.settings.guide_aware {
-            self.guide_origin = self.position;
+            self.guide_origin = self.branch.position;
             self.guide_length = effective_rod_length(&self.model.header, self.settings.rod_length);
         }
-        if let Some(p) = self.probe.as_mut()
+        if let Some(p) = self.branch.probe.as_mut()
             && p.origin.is_none()
         {
-            p.origin = Some(self.position);
+            p.origin = Some(self.branch.position);
             if self.settings.guide_aware {
                 p.offset = guide_offset(&self.model.header);
             }
         }
-        let mut previous_time = self.time;
-        let origin = self.position;
-        let origin_velocity = self.velocity;
+        self.lap = Lap {
+            previous_time: self.branch.time,
+            origin: self.branch.position,
+            origin_velocity: self.branch.velocity,
+            go: true,
+        };
         self.check_geometry();
+        self.laps(false)
+    }
+
+    /// simulateLoop's loop: events handled, a step taken and the loop's events queued, until the branch ends. A coast
+    /// flight forked in the middle of a handleEvents (`resumed`) first handles the rest of the events at its instant.
+    pub(super) fn laps(&mut self, mut resumed: bool) -> Result<(), Failed> {
         loop {
-            if !self.handle_events()? {
+            let go = if resumed {
+                resumed = false;
+                self.more_events()?
+            } else {
+                self.handle_events()?
+            };
+            if !go {
                 return Ok(());
             }
-            let old_alt = self.position.z;
+            let old_alt = self.branch.position.z;
             let mut max_step = f64::MAX;
-            if let Some(next) = self.queue.peek() {
-                max_step = mmax(next.time - self.time, 0.001);
-            } else if self.landed {
+            if let Some(next) = self.branch.queue.peek() {
+                max_step = mmax(next.time - self.branch.time, 0.001);
+            } else if self.branch.landed {
                 max_step = 0.0;
             }
             if max_step > EPSILON {
                 self.step(max_step)?;
             }
             self.post_step();
-            if self.time.is_nan()
-                || self.position.is_nan()
-                || self.velocity.is_nan()
-                || self.orientation.is_nan()
-                || self.rotation.is_nan()
+            if self.branch.time.is_nan()
+                || self.branch.position.is_nan()
+                || self.branch.velocity.is_nan()
+                || self.branch.orientation.is_nan()
+                || self.branch.rotation.is_nan()
             {
                 return Err(Failed::at(FAIL_NAN_RESULT));
             }
-            if !self.landed {
-                let mut e = Event::new(Kind::Altitude, self.time, Source::Rocket, -1);
-                e.altitudes = Some((old_alt, self.position.z));
-                self.queue.add(e);
+            if !self.branch.landed {
+                let mut e = Event::new(Kind::Altitude, self.branch.time, Source::Rocket, -1);
+                e.altitudes = Some((old_alt, self.branch.position.z));
+                self.branch.queue.add(e);
             }
-            if self.position.z > self.max_alt {
-                self.max_alt = self.position.z;
+            if self.branch.position.z > self.branch.max_alt {
+                self.branch.max_alt = self.branch.position.z;
             }
-            let mut relative = self.position.minus(origin);
-            if !self.liftoff {
+            let mut relative = self.branch.position.minus(self.lap.origin);
+            if !self.branch.liftoff {
                 if relative.z < 0.0 {
-                    self.position = origin;
+                    self.branch.position = self.lap.origin;
                     relative = Vec3::ZERO;
-                    self.velocity = origin_velocity;
+                    self.branch.velocity = self.lap.origin_velocity;
                 }
                 if relative.z > 0.02 {
-                    self.queue.add(Event::bare(Kind::Liftoff, self.time));
+                    self.branch
+                        .queue
+                        .add(Event::bare(Kind::Liftoff, self.branch.time));
                 }
-            } else if self.position.z < EPSILON && !self.landed {
-                self.queue.add(Event::bare(Kind::GroundHit, self.time));
+            } else if self.branch.position.z < EPSILON && !self.branch.landed {
+                self.branch
+                    .queue
+                    .add(Event::bare(Kind::GroundHit, self.branch.time));
             }
-            if self.liftoff && !self.rod_cleared && relative.length() > self.settings.rod_length {
-                self.queue.add(Event::bare(Kind::LaunchRod, self.time));
+            if self.branch.liftoff
+                && !self.branch.rod_cleared
+                && relative.length() > self.settings.rod_length
+            {
+                self.branch
+                    .queue
+                    .add(Event::bare(Kind::LaunchRod, self.branch.time));
             }
-            if !self.apogee_reached && self.position.z < self.max_alt - 0.01 {
-                self.max_alt_time = previous_time;
-                self.queue
-                    .add(Event::new(Kind::Apogee, previous_time, Source::Rocket, -1));
+            if !self.branch.apogee_reached && self.branch.position.z < self.branch.max_alt - 0.01 {
+                self.branch.max_alt_time = self.lap.previous_time;
+                self.branch.queue.add(Event::new(
+                    Kind::Apogee,
+                    self.lap.previous_time,
+                    Source::Rocket,
+                    -1,
+                ));
             }
-            if !self.tumbling && self.deployed.is_empty() && !self.landed {
-                let last = self.rows.last().copied().unwrap_or_else(FlightRow::nan);
-                let tumbling = self.tumble.update(
-                    self.time,
-                    self.rod_cleared,
+            if !self.branch.tumbling && self.branch.deployed.is_empty() && !self.branch.landed {
+                let last = self
+                    .branch
+                    .rows
+                    .last()
+                    .copied()
+                    .unwrap_or_else(FlightRow::nan);
+                let tumbling = self.branch.tumble.update(
+                    self.branch.time,
+                    self.branch.rod_cleared,
                     last.aoa,
                     last.mach_number * last.speed_of_sound,
                     last.air_density,
                     last.natural_frequency,
                 );
                 if tumbling {
-                    self.queue.add(Event::bare(Kind::Tumble, self.time));
+                    self.branch
+                        .queue
+                        .add(Event::bare(Kind::Tumble, self.branch.time));
                 } else if last.aoa > self.settings.stall_angle
-                    && !self.separated
-                    && self.record_warnings(self.time, self.velocity.z)
+                    && !self.branch.separated
+                    && self.record_warnings(self.branch.time, self.branch.velocity.z)
                 {
-                    self.add_warning(WARN_LARGE_AOA, 0, last.aoa, self.time);
+                    self.add_warning(WARN_LARGE_AOA, 0, last.aoa, self.branch.time);
                 }
             }
-            if self.landed && self.queue.is_empty() {
-                self.queue.add(Event::bare(Kind::SimulationEnd, self.time));
+            if self.branch.landed && self.branch.queue.is_empty() {
+                self.branch
+                    .queue
+                    .add(Event::bare(Kind::SimulationEnd, self.branch.time));
             }
-            previous_time = self.time;
+            self.lap.previous_time = self.branch.time;
         }
     }
 }

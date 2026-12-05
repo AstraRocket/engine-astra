@@ -243,7 +243,7 @@ pub fn wing_incidence_factor(
     if !rectangular || !(mach > 1.0) || !(aspect_ratio > EPSILON) {
         return slender;
     }
-    let beta = libm::sqrt(pow2(mach) - 1.0);
+    let beta = f64::sqrt(pow2(mach) - 1.0);
     let beta_aspect_ratio = beta * aspect_ratio;
     if !(beta_aspect_ratio > CHART_3_MINIMUM_BETA_ASPECT_RATIO) {
         return slender;
@@ -437,7 +437,7 @@ fn planar_pressure_kernel(beta: f64, m: f64, beta_m: f64, eta: f64, xi: f64) -> 
         return libm::acos(clamp(argument, -1.0, 1.0));
     }
     let argument = (xi / beta - eta) / (eta + m * xi);
-    libm::sqrt(jmax(0.0, argument))
+    f64::sqrt(jmax(0.0, argument))
 }
 
 impl Naca1307 {
@@ -465,7 +465,7 @@ impl Naca1307 {
         for i in 0..GAUSS_NODES.len() {
             let offset = scale * (GAUSS_NODES[i] + 1.0);
             let eta = self.body_radius + offset;
-            let circulation = libm::sqrt(jmax(0.0, 1.0 - pow2(offset / self.exposed_span)));
+            let circulation = f64::sqrt(jmax(0.0, 1.0 - pow2(offset / self.exposed_span)));
             let weight = GAUSS_WEIGHTS[i] * circulation / pow2(eta);
             total_weight += weight;
             weighted_offset += weight * offset;
@@ -505,7 +505,7 @@ impl Naca1307 {
 
     fn subsonic_body_result(&self, mach: f64, fin_factor: f64) -> BodyResult {
         let factor = slender_body_in_fin_factor(self.radius_semispan_ratio(), fin_factor);
-        let beta = libm::sqrt(jmax(0.0, 1.0 - pow2(mach)));
+        let beta = f64::sqrt(jmax(0.0, 1.0 - pow2(mach)));
         let chart_weight = self.chart16(beta * self.aspect_ratio, self.radius_semispan_ratio());
         let slender_cp = self.slender_body_cp();
         let lifting_line_cp = self.lifting_line_body_cp();
@@ -596,7 +596,7 @@ impl Naca1307 {
             let edge_factor = if beta_m.is_infinite() {
                 1.0
             } else {
-                beta_m / libm::sqrt(pow2(beta_m) - 1.0)
+                beta_m / f64::sqrt(pow2(beta_m) - 1.0)
             };
             8.0 * edge_factor * integral.lift / (PI * beta * exposed_wing_area * slope)
         } else {
@@ -643,7 +643,7 @@ impl Naca1307 {
         if !(mach > 1.0) || !(slope > EPSILON) {
             return slender;
         }
-        let beta = libm::sqrt(pow2(mach) - 1.0);
+        let beta = f64::sqrt(pow2(mach) - 1.0);
         let criterion = self.planar_criterion(beta);
         let low_aspect = self.low_aspect_supersonic_body_result(beta, slope, slender_factor);
         if criterion <= PLANAR_CRITERION {
@@ -720,7 +720,7 @@ mod tests {
         assert_eq!(wing_incidence_factor(0.3, 0.5, 3.0, true), mid);
         assert_eq!(
             wing_incidence_factor(0.3, 3.0, 3.0, true),
-            interpolate_chart_three(libm::sqrt(8.0) * 3.0, 0.3)
+            interpolate_chart_three(f64::sqrt(8.0) * 3.0, 0.3)
         );
     }
 
@@ -754,7 +754,7 @@ mod tests {
             body_end: 0.2,
             ..model()
         };
-        assert!(wide.planar_criterion(libm::sqrt(8.0)) > PLANAR_CRITERION);
+        assert!(wide.planar_criterion(f64::sqrt(8.0)) > PLANAR_CRITERION);
         let r = wide.calculate(3.0, 1.0);
         assert!(r.body_factor > 0.0 && r.body_cp > 0.0);
     }

@@ -161,7 +161,10 @@ mod tests {
             lugs: vec![],
             buttons: vec![],
             pool: vec![],
+            roughness_limits: vec![],
+            end: 0,
         }
+        .with_roughness_limits()
     }
 
     #[test]
@@ -201,6 +204,7 @@ mod tests {
         // A mirror finish, so the friction follows the Reynolds number rather than the roughness limit.
         let mut m = cone();
         m.parts[0].roughness = 0.0;
+        let m = m.with_roughness_limits();
         let (t, _) = sweep(&m, &[low, high], SweepAngles::default());
         assert!(t[1].off_friction > t[0].off_friction);
     }

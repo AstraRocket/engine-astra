@@ -40,10 +40,11 @@ pub mod sweep;
 pub mod table;
 pub mod tube_fin;
 
+use crate::bytes::read_table;
 use crate::layout::{
     AeroInstance, AeroPart, AeroResult, BodyAero, ButtonAero, FinAero, KIND_ASSEMBLY, KIND_BODY,
-    KIND_BUTTON, KIND_FIN, KIND_LUG, KIND_TUBE_FIN, LugAero, ModelHeader, STATUS_BAD_INDEX,
-    STATUS_OK, TubeFinAero,
+    KIND_BUTTON, KIND_FIN, KIND_LUG, KIND_TUBE_FIN, LugAero, ModelHeader, SHAPE_NONE,
+    STATUS_BAD_INDEX, STATUS_OK, TubeFinAero,
 };
 use body_drag::NoseTable;
 use conditions::Conditions;
@@ -74,25 +75,27 @@ pub struct Model {
     pub lugs: Vec<LugAero>,
     pub buttons: Vec<ButtonAero>,
     pub pool: Vec<f64>,
-}
-
-pub(crate) fn read_table<T: Copy>(bytes: &[u8], at: &mut usize, count: u32) -> Option<Vec<T>> {
-    let size = core::mem::size_of::<T>();
-    let total = size.checked_mul(count as usize)?;
-    if bytes.len() < at.checked_add(total)? {
-        return None;
-    }
-    let out = (0..count as usize)
-        // SAFETY: the bounds were checked above; read_unaligned needs no alignment; T is repr(C) plain data.
-        .map(|i| unsafe {
-            core::ptr::read_unaligned(bytes.as_ptr().add(*at + i * size).cast::<T>())
-        })
-        .collect();
-    *at += total;
-    Some(out)
+    /// Each part's roughness-limited skin friction coefficient before its Mach correction, `0.032 (roughness /
+    /// length)^0.2` (calculateFrictionCD): fixed for the model, so worked out once (with_roughness_limits) rather than
+    /// at every drag evaluation.
+    pub roughness_limits: Vec<f64>,
+    /// The byte offset where the aero tables and the pool end in the model buffer, where its motor tables
+    /// (`MotorModel::read`) begin.
+    pub end: usize,
 }
 
 impl Model {
+    /// The model with `roughness_limits` worked out from its header and parts; again after changing either.
+    pub fn with_roughness_limits(mut self) -> Self {
+        let length = self.header.length_aerodynamic;
+        self.roughness_limits = self
+            .parts
+            .iter()
+            .map(|p| 0.032 * libm::pow(p.roughness / length, 0.2))
+            .collect();
+        self
+    }
+
     /// The tables after a header `check_model` accepted; None when the buffer is too short for the counts.
     pub fn read(header: ModelHeader, bytes: &[u8]) -> Option<Self> {
         let mut at = core::mem::size_of::<ModelHeader>();
@@ -107,19 +110,24 @@ impl Model {
         let lugs = read_table(bytes, &mut at, header.lug_count)?;
         let buttons = read_table(bytes, &mut at, header.button_count)?;
         let pool = read_table(bytes, &mut at, header.pool_count)?;
-        Some(Self {
-            header,
-            models: ModelSet::from_ids(&model_ids).unwrap_or_default(),
-            model_ids,
-            parts,
-            instances,
-            bodies,
-            fins,
-            tube_fins,
-            lugs,
-            buttons,
-            pool,
-        })
+        Some(
+            Self {
+                header,
+                models: ModelSet::from_ids(&model_ids).unwrap_or_default(),
+                model_ids,
+                parts,
+                instances,
+                bodies,
+                fins,
+                tube_fins,
+                lugs,
+                buttons,
+                pool,
+                roughness_limits: Vec::new(),
+                end: at,
+            }
+            .with_roughness_limits(),
+        )
     }
 
     /// Every index a calculation follows exists.
@@ -150,8 +158,13 @@ impl Model {
         let buttons_ok = self.buttons.iter().all(|b| {
             (b.position_offset as usize).saturating_add(b.instance_count as usize) <= pool
         });
+        // A body tube (SHAPE_NONE) has equal radii; any other body has a transition shape, whose nose table the
+        // pressure drag reads.
+        let bodies_ok = self.bodies.iter().all(|b| {
+            b.shape < SHAPE_NONE || (b.shape == SHAPE_NONE && equals(b.fore_radius, b.aft_radius))
+        });
         let models_ok = ModelSet::from_ids(&self.model_ids).is_some();
-        parts_ok && instances_ok && fins_ok && buttons_ok && models_ok
+        parts_ok && instances_ok && fins_ok && buttons_ok && bodies_ok && models_ok
     }
 
     pub fn chords(&self, f: &FinAero) -> &[f64] {
@@ -271,12 +284,26 @@ pub fn non_axial_into(model: &Model, c: &Conditions, parts: &mut [PartForces]) -
     while i < model.instances.len() {
         let component = model.instances[i].component;
         let mut part = PartForces::default();
+        // A fin set's terms that do not depend on the fin's roll angle, computed for its first fin and kept for the
+        // rest: by fin row, which every instance of the part shares.
+        let mut fin_set: Option<(u32, Option<fin::FinSetTerms>)> = None;
         while i < model.instances.len() && model.instances[i].component == component {
             let inst = &model.instances[i];
             let f = match inst.kind {
                 KIND_FIN => {
                     let fin = &model.fins[inst.index as usize];
-                    fin::fin_forces(fin, model.chords(fin), c, inst.x_rotation, m)
+                    let terms = match fin_set {
+                        Some((index, terms)) if index == inst.index => terms,
+                        _ => {
+                            let terms = fin::fin_set_terms(fin, model.chords(fin), c, m);
+                            fin_set = Some((inst.index, terms));
+                            terms
+                        }
+                    };
+                    match terms {
+                        Some(t) => fin::fin_forces_from(fin, &t, c, inst.x_rotation, m),
+                        None => Forces::default(),
+                    }
                 }
                 KIND_TUBE_FIN => {
                     tube_fin::tube_fin_forces(&model.tube_fins[inst.index as usize], c)
@@ -378,6 +405,8 @@ pub struct RocketDrag {
     pub friction: f64,
     pub pressure: f64,
     pub base: f64,
+    /// Only the tests read it: no answer carries the overridden parts' share apart.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub override_cd: f64,
     pub total: f64,
     pub parts: Vec<PartDrag>,
@@ -443,8 +472,7 @@ pub fn rocket_drag_into(
         if !aerodynamic(p) || overridden(p) {
             continue;
         }
-        let limited =
-            0.032 * libm::pow(p.roughness / h.length_aerodynamic, 0.2) * roughness_correction;
+        let limited = model.roughness_limits[n] * roughness_correction;
         let component_cf = if perfect {
             if re > 1.0e6 && limited > cf {
                 limited
@@ -747,7 +775,10 @@ mod tests {
             lugs: vec![],
             buttons: vec![],
             pool: vec![0.04; fin::DIVISIONS],
+            roughness_limits: vec![],
+            end: 0,
         }
+        .with_roughness_limits()
     }
 
     #[test]

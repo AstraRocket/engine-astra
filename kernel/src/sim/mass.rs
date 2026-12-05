@@ -63,10 +63,6 @@ impl Coord {
             w1,
         )
     }
-
-    pub fn is_nan(self) -> bool {
-        self.x.is_nan() || self.y.is_nan() || self.z.is_nan() || self.w.is_nan()
-    }
 }
 
 /// MassCalculation.addMass: the first real mass replaces the running CG, later ones are averaged in.

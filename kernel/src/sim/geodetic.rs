@@ -162,11 +162,11 @@ fn direct(glat1: f64, glon1: f64, azimuth: f64, dist: f64, axis: f64, flat: f64)
     if cf != 0.0 {
         back_azimuth = libm::atan2(tu, cf) * 2.0;
     }
-    let cu = 1.0 / libm::sqrt(tu * tu + 1.0);
+    let cu = 1.0 / f64::sqrt(tu * tu + 1.0);
     let su = tu * cu;
     let sa = cu * sf;
     let c2a = -sa * sa + 1.0;
-    let mut x = libm::sqrt((1.0 / r / r - 1.0) * c2a + 1.0) + 1.0;
+    let mut x = f64::sqrt((1.0 / r / r - 1.0) * c2a + 1.0) + 1.0;
     x = (x - 2.0) / x;
     let mut c = 1.0 - x;
     c = (x * x / 4.0 + 1.0) / c;
@@ -190,7 +190,7 @@ fn direct(glat1: f64, glon1: f64, azimuth: f64, dist: f64, axis: f64, flat: f64)
         }
     }
     back_azimuth = cu * cy * cf - su * sy;
-    c = r * libm::sqrt(sa * sa + back_azimuth * back_azimuth);
+    c = r * f64::sqrt(sa * sa + back_azimuth * back_azimuth);
     d = su * cy + cu * sy * cf;
     let glat2 = libm::atan2(d, c);
     c = cu * cy - su * sy * cf;

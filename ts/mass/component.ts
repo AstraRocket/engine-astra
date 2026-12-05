@@ -422,9 +422,11 @@ export abstract class RocketComponent {
     }
     this.children.push(component);
     component.parent = this;
-    if (component instanceof AxialStage) {
-      const root = this.getRoot();
-      if (root instanceof Rocket) root.trackStage(component);
+    const root = this.getRoot();
+    if (root instanceof Rocket) {
+      // Any part added can carry stages of its own (a body tube with pods, a stage with boosters).
+      root.invalidateStages();
+      if (component instanceof AxialStage) root.trackStage(component);
     }
   }
 
@@ -698,11 +700,30 @@ export class FlightConfiguration {
   private readonly inactive = new Set<number>();
   /** The bounds cache: OpenRocket recomputes it only after a change event or a stage toggle. */
   private bounds: { length: number; lengthAerodynamic: number; maxXAerodynamic: number } | null = null;
+  /** getActiveInstances' answer, kept while a compile that moves no part reads it (memoizeInstances). */
+  private instances: Map<RocketComponent, InstanceContext[]> | null = null;
+  private memoizing = false;
 
   constructor(private readonly rocket: Rocket) {}
 
   invalidateBounds(): void {
     this.bounds = null;
+    this.instances = null;
+  }
+
+  /**
+   * `run` with getActiveInstances answered once and kept until it returns or a stage is toggled: for a compile that
+   * reads the instances many times and moves no part while it does. Its callers only read the map.
+   */
+  memoizeInstances<T>(run: () => T): T {
+    if (this.memoizing) return run();
+    this.memoizing = true;
+    try {
+      return run();
+    } finally {
+      this.memoizing = false;
+      this.instances = null;
+    }
   }
 
   /** The bounds cache, to be put back by restoreBounds. */
@@ -719,6 +740,7 @@ export class FlightConfiguration {
    * order of first appearance. Each step composes parent, then position, then offset, then roll.
    */
   getActiveInstances(): Map<RocketComponent, InstanceContext[]> {
+    if (this.instances !== null) return this.instances;
     const map = new Map<RocketComponent, InstanceContext[]>();
     const visit = (component: RocketComponent, parentTransform: Transformation): void => {
       const instanceCount = component.getInstanceCount();
@@ -740,6 +762,7 @@ export class FlightConfiguration {
       }
     };
     visit(this.rocket, Transformation.IDENTITY);
+    if (this.memoizing) this.instances = map;
     return map;
   }
 
@@ -857,6 +880,12 @@ export class FlightConfiguration {
 export class Rocket extends ComponentAssembly {
   eventsEnabled = false;
   readonly config: FlightConfiguration = new FlightConfiguration(this);
+  /**
+   * Every stage in tree order, kept until the tree changes: isStageActive reads it for every part it is asked about.
+   * The list depends only on which parts are stages and where they sit, so only addChild, the one way a part joins the
+   * tree, voids it; which stages are active, and the numbers they carry, are read from the stages themselves.
+   */
+  private stages: readonly AxialStage[] | null = null;
 
   constructor() {
     super('absolute');
@@ -894,10 +923,17 @@ export class Rocket extends ComponentAssembly {
     for (const c of this.iterate(false)) if (c instanceof AxialStage) c.setStageNumber(n++);
   }
 
-  getStages(): AxialStage[] {
-    const out: AxialStage[] = [];
-    for (const c of this.iterate(false)) if (c instanceof AxialStage) out.push(c);
-    return out;
+  invalidateStages(): void {
+    this.stages = null;
+  }
+
+  getStages(): readonly AxialStage[] {
+    if (this.stages === null) {
+      const out: AxialStage[] = [];
+      for (const c of this.iterate(false)) if (c instanceof AxialStage) out.push(c);
+      this.stages = out;
+    }
+    return this.stages;
   }
 
   getStageByNumber(n: number): AxialStage | null {

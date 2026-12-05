@@ -15,7 +15,7 @@
 //! | `Flight::rk4_step`       | RK4SimulationStepper.step                                            |
 //! | `Flight::rk6_step`       | RK6SimulationStepper.step                                            |
 //! | `Flight::forces`         | getAerodynamicForces: Barrowman, or the LookupTable calculators       |
-//! | `Flight::post_step`      | CustomExpressionSimulationListener (sim/expressions.rs), GuideClearanceListener and RailSpeedProbe.postStep |
+//! | `Flight::post_step`      | CustomExpressionSimulationListener (sim/expressions/), GuideClearanceListener and RailSpeedProbe.postStep |
 //! | `Flight::time_step`      | AbstractRKSimulationStepper.computeTimeStep                          |
 //! | `Flight::acceleration`   | computeAcceleration, calculateForces, calculateThrust                |
 //! | `Flight::conditions`     | AbstractSimulationStepper.calculateFlightConditions                  |
@@ -35,7 +35,7 @@
 //!
 //! The step loop allocates nothing: every table it fills is sized when the flight starts. Only the recorded points,
 //! events and warnings grow, as the flight's length decides; a separation copies the branch it leaves; and a
-//! deployment before apogee flies its coast flight once.
+//! deployment before apogee forks its coast flight from the flight once (sim/flight/recovery.rs).
 //!
 //! Where each part lives:
 //!
@@ -73,8 +73,12 @@ mod stepper;
 mod store;
 mod tumble;
 
+#[cfg(test)]
+pub(crate) use entry::streamed_exact;
 pub use entry::{fly, fly_summary};
-pub use record::{BranchRecord, Failed, FlightRecord, Refused, summarize};
+#[cfg(test)]
+pub use record::summarize;
+pub use record::{BranchRecord, Refused};
 pub use settings::Settings;
 pub use tumble::Tumble;
 
@@ -114,9 +118,11 @@ pub struct StageSet {
     pub tables: MotorModel,
 }
 
-/// A SimulationStatus: everything a branch carries, which a separation copies into the separated stage's branch.
+/// A SimulationStatus: everything a branch carries. The flight holds the one being flown; a separation copies it into
+/// the separated stage's branch, which waits in `Flight::pending` until it is put in place.
 #[derive(Clone)]
 struct Status {
+    /// The branch's stage set: its model and tables.
     set: usize,
     /// The stage the branch is named for.
     stage: u32,
@@ -141,14 +147,20 @@ struct Status {
     tumble: Tumble,
     queue: EventQueue,
     time_to_optimum: f64,
+    /// The deployed recovery devices by recovery id, in the order they deployed (a LinkedHashSet in the patched
+    /// sources).
     deployed: Vec<u32>,
     rows: Vec<FlightRow>,
+    /// The custom expressions' values at each point, `expression_count` per row (FlightDataBranch's custom types).
     values: Vec<f64>,
+    /// The STORED_* parts the branch has stored at any of its points: a type the branch has.
     stored: u32,
+    /// Whether the branch has the expressions' types (CustomExpressionSimulationListener has set them in it).
     expressions: bool,
     events: Vec<FlightEventRow>,
     end: u32,
     abort_cause: u32,
+    /// RailSpeedProbe's state for the branch, when the flight is the rail exit probe's.
     probe: Option<Probe>,
 }
 
@@ -164,11 +176,23 @@ enum Stepper {
     Ground,
 }
 
+/// simulateLoop's locals for the branch being flown, kept in the flight so a coast flight forked in the middle of a
+/// handleEvents (sim/flight/recovery.rs) carries on from them.
+#[derive(Clone, Copy)]
+struct Lap {
+    /// The time before the last step, which an apogee is dated to.
+    previous_time: f64,
+    /// Where the branch started, and its velocity there: the rocket is held to them until liftoff.
+    origin: Vec3,
+    origin_velocity: Vec3,
+    /// handleEvents' return value, false once an event handled at this instant has ended the branch.
+    go: bool,
+}
+
 /// One flight's whole state.
 pub struct Flight<'a> {
     sets: &'a [StageSet],
-    /// The current branch's stage set, and its model and tables.
-    set: usize,
+    /// The current branch's model (`sets[branch.set]`'s).
     model: &'a Model,
     options: &'a [u8],
     settings: Settings,
@@ -191,41 +215,8 @@ pub struct Flight<'a> {
     /// A separation left a set of stages the front end compiled no model for.
     missing_set: bool,
 
-    // SimulationStatus: the branch being flown.
-    branch_stage: u32,
-    separated: bool,
-    max_z_velocity: f64,
-    start_warnings_time: f64,
-    time: f64,
-    position: Vec3,
-    velocity: Vec3,
-    orientation: Quat,
-    rotation: Vec3,
-    world: WorldCoordinate,
-    motor_ignited: bool,
-    liftoff: bool,
-    rod_cleared: bool,
-    apogee_reached: bool,
-    tumbling: bool,
-    landed: bool,
-    max_alt: f64,
-    max_alt_time: f64,
-    tumble: Tumble,
-    queue: EventQueue,
-    time_to_optimum: f64,
-    /// The deployed recovery devices by recovery id, in the order they deployed (a LinkedHashSet in the patched
-    /// sources).
-    deployed: Vec<u32>,
-    rows: Vec<FlightRow>,
-    /// The custom expressions' values at each point, `expression_count` per row (FlightDataBranch's custom types).
-    values: Vec<f64>,
-    /// The STORED_* parts the branch has stored at any of its points: a type the branch has.
-    stored: u32,
-    /// Whether the branch has the expressions' types (CustomExpressionSimulationListener has set them in it).
-    expressions: bool,
-    events: Vec<FlightEventRow>,
-    end: u32,
-    abort_cause: u32,
+    /// SimulationStatus: the branch being flown.
+    branch: Status,
 
     /// CustomExpressionSimulationListener: the custom expressions, evaluated after every step. None for a flight
     /// with none, and for a coast flight, whose values no one reads.
@@ -234,9 +225,7 @@ pub struct Flight<'a> {
     /// A batch flight's expression figures, reduced over the first branch as its points become final.
     reducer: Option<Reducer>,
 
-    /// RailSpeedProbe's state for the branch being flown, when the flight is the rail exit probe's.
-    probe: Option<Probe>,
-    /// The probe's answer, which every copy of the probe shares (a one-slot array in the Java); NaN until one
+    /// The rail exit probe's answer, which every copy of the probe shares (a one-slot array in the Java); NaN until one
     /// writes it.
     probe_result: f64,
     probe_written: bool,
@@ -244,6 +233,9 @@ pub struct Flight<'a> {
     /// guide; NaN when the clearance is not guide-aware.
     guide_origin: Vec3,
     guide_length: f64,
+
+    /// simulateLoop's locals for the branch being flown.
+    lap: Lap,
 
     /// BasicEventSimulationEngine.toSimulate: the separated stages' branches, flown last first.
     pending: Vec<Status>,
@@ -265,4 +257,13 @@ pub struct Flight<'a> {
     part_drag: Vec<PartDrag>,
     noses: Vec<Vec<Option<NoseTable>>>,
     nozzle_areas: Vec<f64>,
+}
+
+/// A flight recorded in tests/flights: its stage sets and its options buffer, for a test to set a `Flight` up from.
+#[cfg(test)]
+fn recorded(name: &str) -> (Vec<StageSet>, Vec<u8>) {
+    let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/flights");
+    let model = std::fs::read(dir.join(format!("{name}.model.bin"))).expect("model");
+    let options = std::fs::read(dir.join(format!("{name}.options.bin"))).expect("options");
+    (crate::read_stage_sets(&model).expect("stage sets"), options)
 }

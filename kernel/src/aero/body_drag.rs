@@ -27,6 +27,7 @@ pub fn friction_cd(b: &BodyAero, component_cf: f64, ref_area: f64) -> f64 {
 }
 
 /// The once-per-part nose table (calculateNoseInterpolator) and what it decided about the supersonic branches.
+#[derive(Clone)]
 pub struct NoseTable {
     interpolator: Linear,
     analytic_nose: bool,
@@ -321,7 +322,7 @@ fn prandtl_meyer_nu(m: f64) -> f64 {
     if b2 <= 0.0 {
         return 0.0;
     }
-    libm::sqrt(6.0) * libm::atan(libm::sqrt(b2 / 6.0)) - libm::atan(libm::sqrt(b2))
+    f64::sqrt(6.0) * libm::atan(f64::sqrt(b2 / 6.0)) - libm::atan(f64::sqrt(b2))
 }
 
 /// pmExpansionCp: the pressure coefficient behind a Prandtl-Meyer expansion, by a fixed 48-step bisection.
@@ -329,7 +330,7 @@ fn pm_expansion_cp(m: f64, theta: f64) -> f64 {
     if m <= 1.0 || theta <= 0.0 {
         return 0.0;
     }
-    let nu_max = (libm::sqrt(6.0) - 1.0) * PI / 2.0;
+    let nu_max = (f64::sqrt(6.0) - 1.0) * PI / 2.0;
     let nu2 = prandtl_meyer_nu(m) + theta;
     if nu2 >= nu_max - 1e-6 {
         return 2.0 / (GAMMA * m * m);
@@ -438,7 +439,7 @@ mod tests {
             aft_radius: radius,
             fineness,
             shape_parameter: param,
-            sinphi: 1.0 / libm::sqrt(1.0 + 4.0 * pow2(fineness)),
+            sinphi: 1.0 / f64::sqrt(1.0 + 4.0 * pow2(fineness)),
             frontal_area: PI * pow2(radius),
             ..BodyAero::default()
         }

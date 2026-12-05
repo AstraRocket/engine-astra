@@ -76,17 +76,18 @@ impl Flight<'_> {
             return;
         }
         self.record(event);
-        let separation = *self.events.last().expect("recorded above");
+        let separation = *self.branch.events.last().expect("recorded above");
         let active = self.motors.active.clone();
         let below = active[k..].iter().filter(|&&a| a).count();
         if below != 1 {
             self.warn(WARN_SEPARATION_ORDER);
         }
-        if !self.rod_cleared {
+        if !self.branch.rod_cleared {
             self.warn(WARN_EARLY_SEPARATION);
         }
         // The booster's status: SimulationStatus' copy constructor, which leaves the maximum altitude unset.
         let mut events: Vec<FlightEventRow> = self
+            .branch
             .events
             .iter()
             .filter(|row| {
@@ -110,45 +111,175 @@ impl Flight<'_> {
             self.add_abort(ABORT_NO_ACTIVE_STAGES);
             return;
         };
-        let mut booster_queue = self.queue.copy();
+        let mut booster_queue = self.branch.queue.copy();
         booster_queue.retain(|e| Self::attached(&lower, e));
+        // The rest is this branch's: its state, deployments and probe, and FlightDataBranch's copy of every point and
+        // every type, the expressions' among them.
         let booster = Status {
             set: lower_set,
             stage: k as u32,
             separated: true,
-            time: self.time,
-            position: self.position,
-            velocity: self.velocity,
-            orientation: self.orientation,
-            rotation: self.rotation,
-            world: self.world,
-            motor_ignited: self.motor_ignited,
-            liftoff: self.liftoff,
-            rod_cleared: self.rod_cleared,
-            apogee_reached: self.apogee_reached,
-            tumbling: self.tumbling,
-            landed: self.landed,
             max_alt: f64::NEG_INFINITY,
             max_alt_time: 0.0,
-            max_z_velocity: self.max_z_velocity,
-            start_warnings_time: self.start_warnings_time,
-            tumble: self.tumble,
             queue: booster_queue,
             time_to_optimum: f64::NAN,
-            deployed: self.deployed.clone(),
-            // FlightDataBranch's copy: every point and every type, the expressions' among them.
-            rows: self.rows.clone(),
-            values: self.values.clone(),
-            stored: self.stored,
-            expressions: self.expressions,
             events,
             end: END_GROUND,
             abort_cause: 0,
-            probe: self.probe,
+            ..self.branch.clone()
         };
         self.switch_set(upper_set);
-        self.queue.retain(|e| Self::attached(&upper, e));
+        self.branch.queue.retain(|e| Self::attached(&upper, e));
         self.pending.push(booster);
         self.check_geometry();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::recorded;
+    use super::*;
+    use crate::layout::{SEPARATION_NEVER, SOURCE_NONE, SOURCE_ROCKET};
+
+    fn event(kind: Kind, source: Source, stage: i64) -> Event {
+        Event::new(kind, 1.0, source, stage)
+    }
+
+    fn altitude(before: f64, after: f64) -> Event {
+        let mut e = event(Kind::Altitude, Source::Rocket, -1);
+        e.altitudes = Some((before, after));
+        e
+    }
+
+    #[test]
+    fn an_event_is_attached_by_its_source_s_stage() {
+        let active = [true, false];
+        // No source and the rocket are attached whatever stage they carry.
+        assert!(Flight::attached(
+            &active,
+            &event(Kind::Apogee, Source::None, 7)
+        ));
+        assert!(Flight::attached(
+            &active,
+            &event(Kind::Launch, Source::Rocket, -1)
+        ));
+        // A part's event, only while its stage is active.
+        assert!(Flight::attached(
+            &active,
+            &event(Kind::Burnout, Source::Mount(0), 0)
+        ));
+        assert!(!Flight::attached(
+            &active,
+            &event(Kind::Burnout, Source::Mount(1), 1)
+        ));
+        assert!(!Flight::attached(
+            &active,
+            &event(Kind::StageSeparation, Source::Stage(1), 1)
+        ));
+        assert!(Flight::attached(
+            &active,
+            &event(Kind::RecoveryDeviceDeployment, Source::Device(3), 0)
+        ));
+        // A stage the activeness does not cover, or a negative one, is not attached.
+        assert!(!Flight::attached(
+            &active,
+            &event(Kind::Burnout, Source::Mount(2), 2)
+        ));
+        assert!(!Flight::attached(
+            &active,
+            &event(Kind::Burnout, Source::Stage(0), -1)
+        ));
+    }
+
+    #[test]
+    fn a_recorded_event_s_stage_is_its_source_s() {
+        let (sets, options) = recorded("two-stage-high-power-rocket");
+        let f = Flight::new(&sets, &options, false, false).expect("a flight");
+        let row = |source: u32, index: u32| FlightEventRow {
+            source,
+            index,
+            ..FlightEventRow::default()
+        };
+        // A mount's event: its motor's stage, which differs between the two stages' motors.
+        let motors = f.motors.entries();
+        assert!(motors.len() >= 2 && motors[0].stage != motors[1].stage);
+        for (i, m) in motors.iter().enumerate() {
+            assert_eq!(f.row_stage(&row(SOURCE_MOUNT, i as u32)), Some(m.stage));
+        }
+        assert_eq!(f.row_stage(&row(SOURCE_STAGE, 1)), Some(1));
+        // A device's event: its row in the launch configuration's recovery table; none past the table.
+        let recovery = &sets[0].tables.recovery;
+        assert!(!recovery.is_empty());
+        for (i, r) in recovery.iter().enumerate() {
+            assert_eq!(f.row_stage(&row(SOURCE_DEVICE, i as u32)), Some(r.stage));
+        }
+        assert_eq!(
+            f.row_stage(&row(SOURCE_DEVICE, recovery.len() as u32)),
+            None
+        );
+        assert_eq!(f.row_stage(&row(SOURCE_NONE, 0)), None);
+        assert_eq!(f.row_stage(&row(SOURCE_ROCKET, 0)), None);
+    }
+
+    /// Whether stage 1, configured to separate on `separation` at 100 m, separates on the event.
+    fn separates(separation: u32, e: &Event) -> bool {
+        let (mut sets, options) = recorded("two-stage-high-power-rocket");
+        let stage = &mut sets[0].tables.stages[1];
+        stage.separation_event = separation;
+        stage.separation_altitude = 100.0;
+        let f = Flight::new(&sets, &options, false, false).expect("a flight");
+        f.separates(1, e)
+    }
+
+    #[test]
+    fn a_stage_separates_on_its_configured_event() {
+        let own = |kind: Kind| event(kind, Source::Stage(1), 1);
+        let other = |kind: Kind| event(kind, Source::Stage(0), 0);
+        assert!(separates(
+            SEPARATION_LAUNCH,
+            &event(Kind::Launch, Source::Rocket, -1)
+        ));
+        assert!(!separates(SEPARATION_LAUNCH, &own(Kind::Ignition)));
+        assert!(separates(SEPARATION_IGNITION, &own(Kind::Ignition)));
+        assert!(!separates(SEPARATION_IGNITION, &other(Kind::Ignition)));
+        assert!(separates(SEPARATION_BURNOUT, &own(Kind::Burnout)));
+        assert!(!separates(SEPARATION_BURNOUT, &other(Kind::Burnout)));
+        assert!(separates(SEPARATION_EJECTION, &own(Kind::EjectionCharge)));
+        assert!(!separates(
+            SEPARATION_EJECTION,
+            &other(Kind::EjectionCharge)
+        ));
+        // The stage above's ignition: its stage number is one less.
+        assert!(separates(SEPARATION_UPPER_IGNITION, &other(Kind::Ignition)));
+        assert!(!separates(SEPARATION_UPPER_IGNITION, &own(Kind::Ignition)));
+        assert!(separates(
+            SEPARATION_APOGEE,
+            &event(Kind::Apogee, Source::Rocket, -1)
+        ));
+        // Crossing the altitude in the configured direction, the altitude itself included.
+        assert!(separates(
+            SEPARATION_ALTITUDE_ASCENDING,
+            &altitude(90.0, 110.0)
+        ));
+        assert!(separates(
+            SEPARATION_ALTITUDE_ASCENDING,
+            &altitude(100.0, 100.0)
+        ));
+        assert!(!separates(
+            SEPARATION_ALTITUDE_ASCENDING,
+            &altitude(110.0, 90.0)
+        ));
+        assert!(separates(
+            SEPARATION_ALTITUDE_DESCENDING,
+            &altitude(110.0, 90.0)
+        ));
+        assert!(!separates(
+            SEPARATION_ALTITUDE_DESCENDING,
+            &altitude(90.0, 110.0)
+        ));
+        // A thrust curve's step marker carries no altitudes.
+        let marker = event(Kind::Altitude, Source::Mount(0), 1);
+        assert!(!separates(SEPARATION_ALTITUDE_ASCENDING, &marker));
+        assert!(!separates(SEPARATION_NEVER, &own(Kind::Burnout)));
     }
 }

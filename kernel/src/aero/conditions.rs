@@ -147,7 +147,7 @@ mod tests {
     fn starts_at_mach_point_three_with_its_beta() {
         let c = Conditions::new(0.05, 0.002);
         assert_eq!(c.mach, 0.3);
-        assert_eq!(c.beta.to_bits(), libm::sqrt(1.0 - 0.3 * 0.3).to_bits());
+        assert_eq!(c.beta.to_bits(), f64::sqrt(1.0 - 0.3 * 0.3).to_bits());
         assert_eq!((c.aoa, c.sin_aoa, c.sinc_aoa), (0.0, 0.0, 1.0));
     }
 
@@ -157,7 +157,7 @@ mod tests {
         c.set_mach(0.3 * (1.0 + 1e-10));
         assert_eq!(c.mach, 0.3);
         c.set_mach(2.0);
-        assert_eq!(c.beta.to_bits(), libm::sqrt(3.0).to_bits());
+        assert_eq!(c.beta.to_bits(), f64::sqrt(3.0).to_bits());
         c.set_mach(1.0);
         assert_eq!(c.beta, 0.25);
     }

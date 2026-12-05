@@ -84,6 +84,26 @@ pub fn fly(sets: &[StageSet], options: &[u8]) -> Result<FlightRecord, Refused> {
     flight.run()
 }
 
+/// `fly_summary`'s streamed flight flown once: whether its summary and its reducer could each answer, for a test that
+/// needs the reducer alone to give up.
+#[cfg(test)]
+pub(crate) fn streamed_exact(
+    sets: &[StageSet],
+    options: &[u8],
+    reductions: &[u32],
+) -> (bool, bool) {
+    let mut f = Flight::new(sets, options, false, true).expect("a flight");
+    f.reducer = Some(Reducer::new(reductions));
+    f.fly_all().expect("flown");
+    assert!(!f.inexact, "the flight itself gave up");
+    let summary = f
+        .summary
+        .as_ref()
+        .is_some_and(|s| s.finish(f.first_optimum).is_some());
+    let reducer = f.reducer.as_ref().is_some_and(|r| r.finish().is_some());
+    (summary, reducer)
+}
+
 /// A flight's summary alone (FlightHeader's figures, status and rail length), its points not recorded, with its
 /// expressions reduced as `reductions` (REDUCE_*, one per expression the options calculate) asks: the batch runner's
 /// flight. Each figure is `fly`'s to the bit: a flight whose streamed figures would need a point it no longer kept is

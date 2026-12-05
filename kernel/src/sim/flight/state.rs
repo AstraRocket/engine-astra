@@ -4,7 +4,9 @@ use super::listeners::Probe;
 use super::settings::Settings;
 use super::store::Store;
 use super::tumble::Tumble;
-use super::{Flight, GROUND, LANDING, RK, SEED_RANDOMIZATION, StageSet, Status, Stepper, TUMBLE};
+use super::{
+    Flight, GROUND, LANDING, Lap, RK, SEED_RANDOMIZATION, StageSet, Status, Stepper, TUMBLE,
+};
 use crate::aero::damping::DampingBody;
 use crate::aero::{PartDrag, PartForces};
 use crate::layout::{END_GROUND, STATUS_BAD_INDEX};
@@ -77,7 +79,6 @@ impl<'a> Flight<'a> {
         let most_parts = sets.iter().map(|s| s.model.parts.len()).max().unwrap_or(0);
         Ok(Self {
             sets,
-            set: 0,
             model,
             options,
             coast,
@@ -91,43 +92,52 @@ impl<'a> Flight<'a> {
             damping_fins: &motors.damping_fins,
             missing_set: false,
             settings,
-            branch_stage: model.header.top_stage,
-            separated: false,
-            max_z_velocity: f64::NEG_INFINITY,
-            start_warnings_time: RECOMMENDED_MAX_TIME,
-            time: 0.0,
-            position: Vec3::ZERO,
-            velocity: Vec3::ZERO,
-            orientation: o,
-            rotation: Vec3::ZERO,
-            world,
-            motor_ignited: false,
-            liftoff: false,
-            rod_cleared: false,
-            apogee_reached: false,
-            tumbling: false,
-            landed: false,
-            max_alt: f64::NEG_INFINITY,
-            max_alt_time: 0.0,
-            tumble: Tumble::default(),
-            queue: EventQueue::with_capacity(32 + curve_points + 4 * motors.motors.len()),
-            time_to_optimum: f64::NAN,
-            deployed: Vec::with_capacity(motors.recovery.len()),
-            rows: Vec::with_capacity(row_capacity),
-            values: Vec::with_capacity(row_capacity * expression_count),
-            stored: 0,
-            expressions: false,
-            events: Vec::with_capacity(32),
-            end: END_GROUND,
-            abort_cause: 0,
+            branch: Status {
+                set: 0,
+                stage: model.header.top_stage,
+                separated: false,
+                time: 0.0,
+                position: Vec3::ZERO,
+                velocity: Vec3::ZERO,
+                orientation: o,
+                rotation: Vec3::ZERO,
+                world,
+                motor_ignited: false,
+                liftoff: false,
+                rod_cleared: false,
+                apogee_reached: false,
+                tumbling: false,
+                landed: false,
+                max_alt: f64::NEG_INFINITY,
+                max_alt_time: 0.0,
+                max_z_velocity: f64::NEG_INFINITY,
+                start_warnings_time: RECOMMENDED_MAX_TIME,
+                tumble: Tumble::default(),
+                queue: EventQueue::with_capacity(32 + curve_points + 4 * motors.motors.len()),
+                time_to_optimum: f64::NAN,
+                deployed: Vec::with_capacity(motors.recovery.len()),
+                rows: Vec::with_capacity(row_capacity),
+                values: Vec::with_capacity(row_capacity * expression_count),
+                stored: 0,
+                expressions: false,
+                events: Vec::with_capacity(32),
+                end: END_GROUND,
+                abort_cause: 0,
+                probe,
+            },
             evaluator,
             expression_count,
             reducer: None,
-            probe,
             probe_result: f64::NAN,
             probe_written: false,
             guide_origin: Vec3::ZERO,
             guide_length: f64::NAN,
+            lap: Lap {
+                previous_time: 0.0,
+                origin: Vec3::ZERO,
+                origin_velocity: Vec3::ZERO,
+                go: true,
+            },
             pending: Vec::new(),
             finished: Vec::with_capacity(sets.len()),
             first_optimum: f64::NAN,
@@ -149,7 +159,7 @@ impl<'a> Flight<'a> {
     /// The branch's stage set changes: its model, tables and stage activeness, the motors keeping their states.
     pub(super) fn switch_set(&mut self, set: usize) {
         let s = &self.sets[set];
-        self.set = set;
+        self.branch.set = set;
         self.model = &s.model;
         self.recovery = &s.tables.recovery;
         self.damping_fins = &s.tables.damping_fins;
@@ -172,45 +182,16 @@ impl<'a> Flight<'a> {
     /// A branch's SimulationStatus becomes the one being flown.
     pub(super) fn put_status(&mut self, s: Status) {
         self.switch_set(s.set);
-        self.branch_stage = s.stage;
-        self.separated = s.separated;
-        self.time = s.time;
-        self.position = s.position;
-        self.velocity = s.velocity;
-        self.orientation = s.orientation;
-        self.rotation = s.rotation;
-        self.world = s.world;
-        self.motor_ignited = s.motor_ignited;
-        self.liftoff = s.liftoff;
-        self.rod_cleared = s.rod_cleared;
-        self.apogee_reached = s.apogee_reached;
-        self.tumbling = s.tumbling;
-        self.landed = s.landed;
-        self.max_alt = s.max_alt;
-        self.max_alt_time = s.max_alt_time;
-        self.max_z_velocity = s.max_z_velocity;
-        self.start_warnings_time = s.start_warnings_time;
-        self.tumble = s.tumble;
-        self.queue = s.queue;
-        self.time_to_optimum = s.time_to_optimum;
-        self.deployed = s.deployed;
-        self.rows = s.rows;
-        self.values = s.values;
-        self.stored = s.stored;
-        self.expressions = s.expressions;
-        self.events = s.events;
-        self.end = s.end;
-        self.abort_cause = s.abort_cause;
-        self.probe = s.probe;
+        self.branch = s;
         // BranchSeries reads a branch it has not read from its first point.
         let evaluating = self.evaluating();
         if let Some(e) = self.evaluator.as_mut() {
             e.restart();
             if evaluating && e.keeps_series() {
                 let n = self.expression_count;
-                let last = self.rows.len().saturating_sub(1);
-                for (i, r) in self.rows[..last].iter().enumerate() {
-                    e.feed(r, &self.values[i * n..(i + 1) * n]);
+                let last = self.branch.rows.len().saturating_sub(1);
+                for (i, r) in self.branch.rows[..last].iter().enumerate() {
+                    e.feed(r, &self.branch.values[i * n..(i + 1) * n]);
                 }
             }
         }
@@ -234,11 +215,11 @@ impl<'a> Flight<'a> {
 
     pub(super) fn kinematics(&self) -> Kinematics {
         Kinematics {
-            time: self.time,
-            position: self.position,
-            velocity: self.velocity,
-            orientation: self.orientation,
-            rotation: self.rotation,
+            time: self.branch.time,
+            position: self.branch.position,
+            velocity: self.branch.velocity,
+            orientation: self.branch.orientation,
+            rotation: self.branch.rotation,
         }
     }
 

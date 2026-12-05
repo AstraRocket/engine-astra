@@ -1,4 +1,4 @@
-//! firePostStep's listeners: CustomExpressionSimulationListener (its evaluator is sim/expressions.rs),
+//! firePostStep's listeners: CustomExpressionSimulationListener (its evaluator is sim/expressions/),
 //! GuideClearanceListener and RailSpeedProbe, with the guide's effective rod length and offset.
 use super::Flight;
 use crate::aero::math::jmax;
@@ -58,7 +58,7 @@ pub(super) fn guide_offset(h: &ModelHeader) -> f64 {
 
 impl Flight<'_> {
     /// firePostStep, the listeners in the order buildConditions and the probe add them:
-    /// CustomExpressionSimulationListener sets each custom expression into the branch's last point (sim/expressions.rs;
+    /// CustomExpressionSimulationListener sets each custom expression into the branch's last point (sim/expressions/;
     /// it only reads the flight, so its place among them changes nothing); GuideClearanceListener
     /// clears the guide once the rocket is farther from where it started than the guide's rod length;
     /// RailSpeedProbe answers with the distance at which the speed reached its own, interpolated between the steps
@@ -70,37 +70,39 @@ impl Flight<'_> {
         let evaluating = self.evaluating();
         if evaluating
             && let Some(e) = self.evaluator.as_mut()
-            && let Some(last) = self.rows.last()
+            && let Some(last) = self.branch.rows.last()
         {
             let n = self.expression_count;
-            let at = (self.rows.len() - 1) * n;
+            let at = (self.branch.rows.len() - 1) * n;
             let branch = Branch {
                 last,
-                stored: self.stored,
-                present: self.expressions,
+                stored: self.branch.stored,
+                present: self.branch.expressions,
             };
-            e.post(&branch, &mut self.values[at..at + n]);
-            self.expressions = true;
+            e.post(&branch, &mut self.branch.values[at..at + n]);
+            self.branch.expressions = true;
         }
         if !self.guide_length.is_nan()
-            && self.liftoff
-            && !self.rod_cleared
-            && self.position.minus(self.guide_origin).length() > self.guide_length
+            && self.branch.liftoff
+            && !self.branch.rod_cleared
+            && self.branch.position.minus(self.guide_origin).length() > self.guide_length
         {
-            self.queue.add(Event::bare(Kind::LaunchRod, self.time));
+            self.branch
+                .queue
+                .add(Event::bare(Kind::LaunchRod, self.branch.time));
         }
-        let Some(mut p) = self.probe else {
+        let Some(mut p) = self.branch.probe else {
             return;
         };
         let Some(origin) = p.origin else {
             return;
         };
-        if p.done || !self.liftoff {
+        if p.done || !self.branch.liftoff {
             return;
         }
         let min_speed = self.settings.rail_probe_speed;
-        let speed = self.velocity.length();
-        let distance = self.position.minus(origin).length();
+        let speed = self.branch.velocity.length();
+        let distance = self.branch.position.minus(origin).length();
         if speed >= min_speed {
             let mut at = distance;
             if !p.prev_speed.is_nan() && speed > p.prev_speed {
@@ -111,16 +113,20 @@ impl Flight<'_> {
             self.probe_result = at + p.offset;
             self.probe_written = true;
             p.done = true;
-            self.queue.add(Event::bare(Kind::SimulationEnd, self.time));
+            self.branch
+                .queue
+                .add(Event::bare(Kind::SimulationEnd, self.branch.time));
         } else if speed < p.max_speed && !self.motors.any_thrusting() {
             p.done = true;
-            self.queue.add(Event::bare(Kind::SimulationEnd, self.time));
+            self.branch
+                .queue
+                .add(Event::bare(Kind::SimulationEnd, self.branch.time));
         } else {
             p.max_speed = jmax(p.max_speed, speed);
             p.prev_speed = speed;
             p.prev_distance = distance;
         }
-        self.probe = Some(p);
+        self.branch.probe = Some(p);
     }
 }
 

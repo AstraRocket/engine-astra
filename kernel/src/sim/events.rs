@@ -23,6 +23,8 @@ pub enum Kind {
     Tumble = 12,
     SimWarn = 13,
     SimAbort = 14,
+    /// Never raised here (a failed flight returns `Failed`); kept so the ordinals are FlightEvent.Type's.
+    #[allow(dead_code)]
     Exception = 15,
 }
 

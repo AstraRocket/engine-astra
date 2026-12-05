@@ -44,6 +44,8 @@ pub enum Term {
 /// One model: its id in the model buffer, its name, and the terms it replaces.
 pub struct ModelDef {
     pub id: u32,
+    /// Only the tests read it: the buffer names a model by its id.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub name: &'static str,
     pub replaces: &'static [Term],
 }

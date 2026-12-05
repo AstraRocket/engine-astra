@@ -19,8 +19,89 @@ use crate::layout::{FlightHeader, FlightRow};
 
 /// The last points kept for the interpolations and the deployment's cut.
 const WINDOW: usize = 16;
-/// The highest points kept for the time to apogee.
+/// The highest points kept for the apogee: the summary's time to apogee, and a batch's expression values there.
 const PEAKS: usize = 16;
+
+/// The candidates a batch's expression window (`Reducer`'s `PeakWindow`) holds; the summary's always holds PEAKS.
+#[cfg(not(test))]
+pub(crate) const fn peaks() -> usize {
+    PEAKS
+}
+
+#[cfg(test)]
+thread_local! {
+    /// A test's expression window, smaller than PEAKS so a real flight outgrows it and is flown again in full while
+    /// its summary stays exact.
+    pub static TEST_PEAKS: core::cell::Cell<usize> = const { core::cell::Cell::new(PEAKS) };
+}
+
+#[cfg(test)]
+pub(crate) fn peaks() -> usize {
+    TEST_PEAKS.with(core::cell::Cell::get)
+}
+
+/// The candidates for FlightData's apogee, the first point whose altitude equals the highest within
+/// MathUtil.EPSILON: each point higher than every one before it, while still within EPSILON of the highest (those no
+/// longer within it never will be again, since the highest only grows), with a payload of its own. A slot is the
+/// altitude then the payload, `stride` apart.
+#[derive(Clone, Debug)]
+pub(crate) struct PeakWindow {
+    slots: Vec<f64>,
+    stride: usize,
+    first: usize,
+    end: usize,
+}
+
+impl PeakWindow {
+    /// A window of `capacity` candidates, each carrying `payload` values.
+    pub(crate) fn new(payload: usize, capacity: usize) -> Self {
+        let stride = payload + 1;
+        Self {
+            slots: vec![0.0; capacity * stride],
+            stride,
+            first: 0,
+            end: 0,
+        }
+    }
+
+    /// The next point, `highest` already the highest altitude including it. False when the window cannot answer for
+    /// the apogee any more: a NaN altitude, or a candidate it has no room for.
+    pub(crate) fn push(&mut self, altitude: f64, highest: f64, payload: &[f64]) -> bool {
+        if altitude.is_nan() {
+            return false;
+        }
+        let stride = self.stride;
+        if self.first < self.end && !(altitude > self.slots[(self.end - 1) * stride]) {
+            return true;
+        }
+        let cap = self.slots.len() / stride;
+        if self.end == cap {
+            self.slots
+                .copy_within(self.first * stride..self.end * stride, 0);
+            self.end -= self.first;
+            self.first = 0;
+            if self.end == cap {
+                return false;
+            }
+        }
+        let at = self.end * stride;
+        self.slots[at] = altitude;
+        self.slots[at + 1..at + stride].copy_from_slice(payload);
+        self.end += 1;
+        // The newest equals the highest, so this stops at it.
+        while !equals(self.slots[self.first * stride], highest) {
+            self.first += 1;
+        }
+        true
+    }
+
+    /// The apogee's payload: the first candidate's, when it equals the highest.
+    pub(crate) fn apogee(&self, highest: f64) -> Option<&[f64]> {
+        let at = self.first * self.stride;
+        (self.first < self.end && equals(self.slots[at], highest))
+            .then(|| &self.slots[at + 1..at + self.stride])
+    }
+}
 
 #[derive(Clone, Copy, Debug, Default)]
 struct Point {
@@ -53,10 +134,8 @@ pub struct Summary {
     max_mach: f64,
     /// The last WINDOW points, point `i` at `i % WINDOW`.
     window: [Point; WINDOW],
-    /// Points higher than every one before them, still within EPSILON of the highest: (altitude, time).
-    peaks: [(f64, f64); PEAKS],
-    peak_first: usize,
-    peak_end: usize,
+    /// The candidates for the time to apogee, each carrying its time.
+    peaks: PeakWindow,
     any_acceleration: bool,
     /// The largest acceleration of the points dropped from the window before the first deployment, from 0.
     dropped_acceleration: f64,
@@ -91,9 +170,7 @@ impl Summary {
             max_velocity: f64::NAN,
             max_mach: f64::NAN,
             window: [Point::default(); WINDOW],
-            peaks: [(0.0, 0.0); PEAKS],
-            peak_first: 0,
-            peak_end: 0,
+            peaks: PeakWindow::new(1, PEAKS),
             any_acceleration: false,
             dropped_acceleration: 0.0,
             last_dropped_time: f64::NEG_INFINITY,
@@ -135,7 +212,9 @@ impl Summary {
         fold_max(&mut self.max_altitude, r.altitude);
         fold_max(&mut self.max_velocity, r.velocity_total);
         fold_max(&mut self.max_mach, r.mach_number);
-        self.peak(r.altitude, r.time);
+        if !self.peaks.push(r.altitude, self.max_altitude, &[r.time]) {
+            self.exact = false;
+        }
         if !r.acceleration_total.is_nan() {
             self.any_acceleration = true;
         }
@@ -163,33 +242,6 @@ impl Summary {
             }
         }
         self.count += 1;
-    }
-
-    /// A point higher than every one before it becomes a candidate for the apogee's time; those no longer within
-    /// EPSILON of the highest never will be again, since the highest only grows.
-    fn peak(&mut self, altitude: f64, time: f64) {
-        if altitude.is_nan() {
-            self.exact = false;
-            return;
-        }
-        if self.peak_first < self.peak_end && !(altitude > self.peaks[self.peak_end - 1].0) {
-            return;
-        }
-        if self.peak_end == PEAKS {
-            self.peaks.copy_within(self.peak_first..self.peak_end, 0);
-            self.peak_end -= self.peak_first;
-            self.peak_first = 0;
-            if self.peak_end == PEAKS {
-                self.exact = false;
-                return;
-            }
-        }
-        self.peaks[self.peak_end] = (altitude, time);
-        self.peak_end += 1;
-        // The newest equals the highest, so this stops at it.
-        while !equals(self.peaks[self.peak_first].0, self.max_altitude) {
-            self.peak_first += 1;
-        }
     }
 
     /// An event recorded into the branch, in order.
@@ -263,10 +315,8 @@ impl Summary {
         h.max_velocity = self.max_velocity;
         h.max_mach = self.max_mach;
         h.flight_time = self.last_time;
-        if self.peak_first < self.peak_end
-            && equals(self.peaks[self.peak_first].0, self.max_altitude)
-        {
-            h.time_to_apogee = self.peaks[self.peak_first].1;
+        if let Some(&[time]) = self.peaks.apogee(self.max_altitude) {
+            h.time_to_apogee = time;
         }
         h.optimum_delay = match self.last_burnout {
             Some(b) if !time_to_optimum.is_nan() => time_to_optimum - b,

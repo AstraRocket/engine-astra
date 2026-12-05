@@ -25,11 +25,11 @@ impl Flight<'_> {
         c.set_roll_rate(0.0);
         c.set_pitch_rate(0.0);
         c.set_yaw_rate(0.0);
-        let (rocket, motor) = self.motors.rocket_mass(self.time);
+        let (rocket, motor) = self.motors.rocket_mass(self.branch.time);
         let gravity = self
             .settings
             .gravity
-            .gravity(self.world.lat, self.world.alt);
+            .gravity(self.branch.world.lat, self.branch.world.alt);
         let store = &mut self.stores[slot];
         store.conditions = Some(c);
         store.forces = Some(Forces::fresh(
@@ -47,8 +47,8 @@ impl Flight<'_> {
         store.drag_force = 0.0;
         store.coriolis = Some(Vec3::ZERO);
         store.acceleration = Some((Vec3::ZERO, Vec3::ZERO, Quat::IDENTITY));
-        self.position = Vec3::new(self.position.x, self.position.y, 0.0);
-        self.velocity = Vec3::ZERO;
+        self.branch.position = Vec3::new(self.branch.position.x, self.branch.position.y, 0.0);
+        self.branch.velocity = Vec3::ZERO;
         Ok(())
     }
 
@@ -62,7 +62,7 @@ impl Flight<'_> {
         }
         // A device of a stage this branch left has no copies in its instance map, and adds nothing.
         let mut cd = 0.0;
-        for &d in &self.deployed {
+        for &d in &self.branch.deployed {
             if let Some(r) = self.recovery.iter().find(|r| r.id == d) {
                 cd += f64::from(r.instances) * r.cd * r.area / ref_area;
             }
@@ -78,12 +78,12 @@ impl Flight<'_> {
         let store = &mut self.stores[self.slot()];
         store.thrust_force = 0.0;
         store.forces = Some(forces);
-        let air = self.velocity.plus(store.wind);
+        let air = self.branch.velocity.plus(store.wind);
         let length = air.length();
         let cda = cd * self.model.header.reference_area;
         store.drag_force = 0.5 * cda * c.atmosphere.density() * air.length2();
         let drag = store.drag_force;
-        let (rocket, motor) = self.motors.rocket_mass(self.time);
+        let (rocket, motor) = self.motors.rocket_mass(self.branch.time);
         let store = &mut self.stores[self.slot()];
         store.motor_mass = Some(motor);
         store.rocket_mass = Some(rocket);
@@ -98,14 +98,17 @@ impl Flight<'_> {
         let gravity = self
             .settings
             .gravity
-            .gravity(self.world.lat, self.world.alt);
+            .gravity(self.branch.world.lat, self.branch.world.alt);
         linear = Vec3::new(linear.x - 0.0, linear.y - 0.0, linear.z - gravity);
-        let coriolis = self.settings.geodetic.coriolis(&self.world, self.velocity);
+        let coriolis = self
+            .settings
+            .geodetic
+            .coriolis(&self.branch.world, self.branch.velocity);
         linear = linear.plus(coriolis);
         let store = &mut self.stores[self.slot()];
         store.gravity = gravity;
         store.coriolis = Some(coriolis);
-        store.acceleration = Some((linear, Vec3::ZERO, self.orientation));
+        store.acceleration = Some((linear, Vec3::ZERO, self.branch.orientation));
         linear
     }
 
@@ -142,15 +145,20 @@ impl Flight<'_> {
             };
         }
         time_step = jmax(time_step, MIN_TIME_STEP);
-        let (mut pos, mut vel) = euler_integrate(self.position, self.velocity, linear, time_step);
+        let (mut pos, mut vel) = euler_integrate(
+            self.branch.position,
+            self.branch.velocity,
+            linear,
+            time_step,
+        );
 
         // Shorten the step to a sign change of z (ground hit), z' (apogee) or z'' (a building oscillation).
         let a = linear.z;
-        let v = self.velocity.z;
-        let z = self.position.z;
+        let v = self.branch.velocity.z;
+        let z = self.branch.position.z;
         let mut t = time_step;
         if pos.z < 0.0 {
-            t = (-v - libm::sqrt(v * v - 2.0 * a * z)) / a;
+            t = (-v - f64::sqrt(v * v - 2.0 * a * z)) / a;
         } else if v * vel.z < 0.0 {
             t = (v / a).abs();
         } else {
@@ -159,7 +167,7 @@ impl Flight<'_> {
             let rho = c.atmosphere.density();
             let mass = store.rocket_mass.map_or(f64::NAN, |m| m.cm.w);
             let cda = cd * self.model.header.reference_area;
-            let air = self.velocity.plus(store.wind);
+            let air = self.branch.velocity.plus(store.wind);
             let force_rate = cda * rho * air.length();
             let mut accel_rate = Vec3::ZERO;
             if air.length() > EPSILON {
@@ -181,19 +189,24 @@ impl Flight<'_> {
             if max_time_step - time_step < MIN_TIME_STEP {
                 time_step = max_time_step;
             }
-            (pos, vel) = euler_integrate(self.position, self.velocity, linear, time_step);
+            (pos, vel) = euler_integrate(
+                self.branch.position,
+                self.branch.velocity,
+                linear,
+                time_step,
+            );
             // On landing, the rounding error is cut off.
             if pos.z.abs() < EPSILON {
                 pos = Vec3::new(pos.x, pos.y, 0.0);
             }
         }
-        self.time += time_step;
-        self.position = pos;
-        self.velocity = vel;
-        self.world = self
+        self.branch.time += time_step;
+        self.branch.position = pos;
+        self.branch.velocity = vel;
+        self.branch.world = self
             .settings
             .geodetic
-            .add_coordinate(self.settings.site, self.position);
+            .add_coordinate(self.settings.site, self.branch.position);
         self.stores[self.slot()].time_step = time_step;
         self.store_data();
         Ok(())
@@ -203,16 +216,16 @@ impl Flight<'_> {
     pub(super) fn ground_step(&mut self, mut time_step: f64) -> Result<(), Failed> {
         self.landed_values()?;
         if time_step > 2.0 * MIN_TIME_STEP {
-            if let Some(last) = self.rows.last_mut() {
+            if let Some(last) = self.branch.rows.last_mut() {
                 last.time_step = MIN_TIME_STEP;
             }
             time_step -= MIN_TIME_STEP;
-            self.time += MIN_TIME_STEP;
+            self.branch.time += MIN_TIME_STEP;
             self.store_status();
             self.store_data();
         }
-        self.time += time_step;
-        if let Some(last) = self.rows.last_mut() {
+        self.branch.time += time_step;
+        if let Some(last) = self.branch.rows.last_mut() {
             last.time_step = time_step;
         }
         self.store_status();

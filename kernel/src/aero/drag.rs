@@ -195,7 +195,7 @@ mod tests {
     fn smooth_friction_is_laminar_at_low_reynolds_numbers() {
         assert_eq!(
             friction_coefficient(true, 0.1, 1.0e5, false),
-            1.328 / libm::sqrt(1.0e5)
+            1.328 / f64::sqrt(1.0e5)
         );
     }
 

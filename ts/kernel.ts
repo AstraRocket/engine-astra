@@ -4,6 +4,7 @@ import {
   AeroResult,
   BatchResultRow,
   CheckResult,
+  F64_BYTES,
   FlightBranchRow,
   FlightEventRow,
   FlightHeader,
@@ -13,6 +14,7 @@ import {
   MotorEvalRow,
   MotorTimelineRow,
   PlacementEvalRow,
+  ReplayHeader,
   ReplayPoint,
   STATUS_FLIGHT_FAILED,
   STATUS_OK,
@@ -64,7 +66,12 @@ interface KernelExports {
     outLen: number,
   ): number;
   astra_expression_replay(options: number, optionsLen: number, rows: number, rowsLen: number, count: number): number;
+  astra_answer_size(answer: number): number;
+  astra_free_answer(answer: number): void;
 }
+
+/** The exports an older kernel lacks; one without them predates this front end. */
+const NEWEST_EXPORTS = ['astra_answer_size', 'astra_free_answer'] as const;
 
 type Values<F extends string> = Record<F, number>;
 type FieldsOf<L> = L extends StructLayout<infer F> ? F : never;
@@ -95,10 +102,13 @@ export interface BatchOutput {
   bytes: Uint8Array;
 }
 
+/** A branch's points by column: each FlightRow field's value at every point, in order. */
+export type FlightColumns = Record<keyof FlightRowValues, Float64Array>;
+
 /** One branch of a flight: how it ended, every point, every event, and its custom expressions' values. */
 export interface FlightBranchOutput {
   branch: FlightBranchRowValues;
-  rows: FlightRowValues[];
+  columns: FlightColumns;
   events: FlightEventRowValues[];
   /** Per expression the flight calculates, in the program's order, its value at each point (NaN where it has none). */
   expressions: Float64Array[];
@@ -128,7 +138,7 @@ export interface FlightOutput {
   bytes: Uint8Array;
 }
 
-/** The motors and the rocket at one time (kernel/src/sim/motor.rs): the totals, each motor, each placement. */
+/** The motors and the rocket at one time (kernel/src/sim/motor/): the totals, each motor, each placement. */
 export interface MotorEvalOutput {
   result: MotorEvalResultValues;
   motors: MotorEvalRowValues[];
@@ -175,6 +185,10 @@ export class FlightFailed extends Error {
   }
 }
 
+/**
+ * One loaded kernel. A call that traps throws KernelTrapped, and so does every call after it: the instance is dead
+ * (LoadKernelOptions.onTrap tells its owner), and a fresh one must be loaded.
+ */
 export interface AstraKernel {
   layoutVersion(): number;
   /** Bytes of linear memory the kernel holds; it only grows, so a leak shows up here. */
@@ -239,6 +253,37 @@ export class KernelLayoutMismatch extends Error {
   }
 }
 
+/**
+ * The kernel trapped (a WebAssembly.RuntimeError: a panic, which the kernel builds as an abort, or memory it could
+ * not grow to). Its memory may be half written, so the instance is dead: this call and every later one on it throw
+ * this, and nothing is freed into it. The loader's owner drops it and loads a fresh kernel.
+ */
+export class KernelTrapped extends Error {
+  constructor(
+    readonly call: string,
+    readonly trap: unknown,
+  ) {
+    super(`astra kernel trapped in ${call} (${trap instanceof Error ? trap.message : String(trap)})`);
+    this.name = 'KernelTrapped';
+  }
+}
+
+/** The kernel could not hand out memory of this many bytes (null: for an answer it computed). */
+export class KernelOutOfMemory extends Error {
+  constructor(readonly bytes: number | null) {
+    super(`astra kernel could not allocate ${bytes === null ? 'its answer' : `${bytes} bytes`}`);
+    this.name = 'KernelOutOfMemory';
+  }
+}
+
+export interface LoadKernelOptions {
+  /** Called once, when the kernel first traps; every call after it throws KernelTrapped. */
+  onTrap?: (trapped: KernelTrapped) => void;
+}
+
+/** wasm32's address space: no buffer the kernel holds can be larger. */
+const MAX_BUFFER_BYTES = 2 ** 32 - 1;
+
 // WASM is little-endian.
 function put(view: DataView, at: number, type: ScalarTag, value: number): void {
   if (type === 'u32') view.setUint32(at, value, true);
@@ -260,11 +305,76 @@ function write<F extends string>(memory: WebAssembly.Memory, ptr: number, layout
   writeStruct(new DataView(memory.buffer, ptr, layout.size), 0, layout, values);
 }
 
+/** A layout's fields as parallel lists, made once per layout: an answer decodes hundreds of rows of one. */
+interface FieldPlan {
+  names: string[];
+  offsets: number[];
+  types: ScalarTag[];
+  /** Every field an f64 at a multiple of 8 bytes, so the rows can be read through a Float64Array. */
+  f64Only: boolean;
+}
+
+const plans = new WeakMap<StructLayout<string>, FieldPlan>();
+
+function planOf(layout: StructLayout<string>): FieldPlan {
+  let plan = plans.get(layout);
+  if (plan === undefined) {
+    const fields = Object.entries(layout.fields);
+    plan = {
+      names: fields.map(([name]) => name),
+      offsets: fields.map(([, f]) => f.offset),
+      types: fields.map(([, f]) => f.type),
+      f64Only: layout.size % F64_BYTES === 0 && fields.every(([, f]) => f.type === 'f64' && f.offset % F64_BYTES === 0),
+    };
+    plans.set(layout, plan);
+  }
+  return plan;
+}
+
+/** A Float64Array reads the host's byte order, which must be WASM's (little-endian) for the fast path. */
+const LITTLE_ENDIAN = new Uint8Array(new Float64Array([1]).buffer)[7] === 0x3f;
+
 /** Reads one struct at `at` in `view`. */
 function readStruct<F extends string>(view: DataView, at: number, layout: StructLayout<F>): Values<F> {
-  const out = {} as Values<F>;
-  for (const [name, field] of Object.entries(layout.fields) as [F, StructLayout<F>['fields'][F]][]) {
-    out[name] = get(view, at + field.offset, field.type);
+  const { names, offsets, types } = planOf(layout);
+  const out = {} as Record<string, number>;
+  for (let i = 0; i < names.length; i++) out[names[i]!] = get(view, at + offsets[i]!, types[i]!);
+  return out as Values<F>;
+}
+
+/** Reads `n` structs laid end to end from `at` in `view`. */
+function readRows<F extends string>(view: DataView, at: number, n: number, layout: StructLayout<F>): Values<F>[] {
+  const list: Values<F>[] = [];
+  for (let i = 0; i < n; i++) list.push(readStruct(view, at + i * layout.size, layout));
+  return list;
+}
+
+/**
+ * Reads `n` structs laid end to end from `at` in `view` as one array per field, which skips building an object per
+ * row. An all-f64 layout on an 8-byte boundary reads through a Float64Array: the same bits as DataView.getFloat64,
+ * without its per-call bounds and byte-order work.
+ */
+function readColumns<F extends string>(
+  view: DataView,
+  at: number,
+  n: number,
+  layout: StructLayout<F>,
+): Record<F, Float64Array> {
+  const plan = planOf(layout);
+  const { names, offsets, types } = plan;
+  const fast = LITTLE_ENDIAN && plan.f64Only && (view.byteOffset + at) % F64_BYTES === 0;
+  const stride = layout.size / F64_BYTES;
+  const f64 = fast ? new Float64Array(view.buffer, view.byteOffset + at, n * stride) : null;
+  const out = {} as Record<string, Float64Array>;
+  for (let j = 0; j < names.length; j++) {
+    const column = new Float64Array(n);
+    if (f64 !== null) {
+      const slot = offsets[j]! / F64_BYTES;
+      for (let i = 0; i < n; i++) column[i] = f64[i * stride + slot]!;
+    } else {
+      for (let i = 0; i < n; i++) column[i] = get(view, at + i * layout.size + offsets[j]!, types[j]!);
+    }
+    out[names[j]!] = column;
   }
   return out;
 }
@@ -298,19 +408,62 @@ async function instantiate(source: KernelSource): Promise<WebAssembly.Instance> 
   return (await WebAssembly.instantiate(await res.arrayBuffer(), KERNEL_IMPORTS)).instance;
 }
 
-// eslint-disable-next-line max-lines-per-function -- one binding per kernel export, each copying its buffers in and out
-export async function loadKernel(source: KernelSource): Promise<AstraKernel> {
-  const k = (await instantiate(source)).exports as unknown as KernelExports;
-  const version = k.astra_layout_version();
-  if (version !== LAYOUT_VERSION) throw new KernelLayoutMismatch(version);
+/**
+ * The exports, each call guarded: a trap marks the instance dead (`dead()` returns the KernelTrapped) and throws, and
+ * every call after it throws without entering the kernel.
+ */
+function guardExports(raw: KernelExports, onTrap: (t: KernelTrapped) => void) {
+  let trapped: KernelTrapped | null = null;
+  const k = { memory: raw.memory } as KernelExports;
+  for (const [name, value] of Object.entries(raw) as [string, unknown][]) {
+    if (typeof value !== 'function') continue;
+    const call = value as (...args: number[]) => number;
+    Object.assign(k, {
+      [name]: (...args: number[]): number => {
+        if (trapped !== null) throw new KernelTrapped(name, trapped.trap);
+        try {
+          return call(...args);
+        } catch (e) {
+          if (!(e instanceof WebAssembly.RuntimeError)) throw e;
+          trapped = new KernelTrapped(name, e);
+          onTrap(trapped);
+          throw trapped;
+        }
+      },
+    });
+  }
+  return { k, dead: () => trapped };
+}
 
-  // Every call allocates its own buffers and frees them before returning, so nothing leaks across calls.
+// eslint-disable-next-line max-lines-per-function -- one binding per kernel export, each copying its buffers in and out
+export async function loadKernel(source: KernelSource, options: LoadKernelOptions = {}): Promise<AstraKernel> {
+  const raw = (await instantiate(source)).exports as unknown as KernelExports;
+  const version = raw.astra_layout_version();
+  if (version !== LAYOUT_VERSION) throw new KernelLayoutMismatch(version);
+  const exported = raw as unknown as Record<string, unknown>;
+  for (const name of NEWEST_EXPORTS) {
+    if (typeof exported[name] !== 'function') throw new Error(`astra kernel has no ${name}: it predates this front end`);
+  }
+  const { k, dead } = guardExports(raw, (t) => options.onTrap?.(t));
+
+  // Every call allocates its own buffers and frees them before returning, so nothing leaks across calls. A kernel
+  // that trapped is never freed into: its allocator may be what broke.
   const withBuffer = <T>(size: number, use: (ptr: number) => T): T => {
+    if (!(size >= 0 && size <= MAX_BUFFER_BYTES)) throw new KernelOutOfMemory(size);
     const ptr = k.astra_alloc(size);
+    if (ptr === 0) throw new KernelOutOfMemory(size);
     try {
       return use(ptr);
     } finally {
-      k.astra_free(ptr, size);
+      if (dead() === null) k.astra_free(ptr, size);
+    }
+  };
+  /** Reads an answer the kernel allocated (astra_flight, astra_expression_replay), then frees it by its own size. */
+  const withAnswer = <T>(answer: number, use: (size: number) => T): T => {
+    try {
+      return use(k.astra_answer_size(answer));
+    } finally {
+      if (dead() === null) k.astra_free_answer(answer);
     }
   };
 
@@ -383,13 +536,13 @@ export async function loadKernel(source: KernelSource): Promise<AstraKernel> {
       );
     },
     aeroTable: (model, machs, aoasRad) => {
-      const grid = new Uint8Array(TableGrid.size + (machs.length + aoasRad.length) * 8);
+      const grid = new Uint8Array(TableGrid.size + (machs.length + aoasRad.length) * F64_BYTES);
       const view = new DataView(grid.buffer);
       writeStruct(view, 0, TableGrid, {
         machCount: machs.length,
         aoaCount: aoasRad.length,
       });
-      [...machs, ...aoasRad].forEach((v, i) => view.setFloat64(TableGrid.size + i * 8, v, true));
+      [...machs, ...aoasRad].forEach((v, i) => view.setFloat64(TableGrid.size + i * F64_BYTES, v, true));
       const rowsSize = machs.length * aoasRad.length * TableRow.size;
       return withBuffer(model.byteLength, (mp) =>
         withBuffer(grid.byteLength, (gp) =>
@@ -479,17 +632,9 @@ export async function loadKernel(source: KernelSource): Promise<AstraKernel> {
           new Uint8Array(k.memory.buffer, mp, model.byteLength).set(model);
           new Uint8Array(k.memory.buffer, op, options.byteLength).set(options);
           const out = k.astra_flight(mp, model.byteLength, op, options.byteLength);
-          const header = read(k.memory, out, FlightHeader);
-          const size =
-            header.status === STATUS_OK
-              ? FlightHeader.size +
-                header.branchCount * FlightBranchRow.size +
-                header.rowCount * FlightRow.size +
-                header.eventCount * FlightEventRow.size +
-                header.warningCount * FlightWarningRow.size +
-                header.rowCount * header.expressionCount * 8
-              : FlightHeader.size;
-          try {
+          if (out === 0) throw new KernelOutOfMemory(null);
+          return withAnswer(out, (size) => {
+            const header = read(k.memory, out, FlightHeader);
             if (header.status === STATUS_FLIGHT_FAILED) {
               throw new FlightFailed(header.failure, [header.failureX, header.failureY, header.failureZ]);
             }
@@ -498,30 +643,32 @@ export async function loadKernel(source: KernelSource): Promise<AstraKernel> {
             const view = new DataView(bytes.buffer);
             let at = FlightHeader.size;
             const rowsOf = <F extends string>(n: number, layout: StructLayout<F>): Values<F>[] => {
-              const list: Values<F>[] = [];
-              for (let i = 0; i < n; i++, at += layout.size) list.push(readStruct(view, at, layout));
+              const list = readRows(view, at, n, layout);
+              at += n * layout.size;
               return list;
             };
             const branchRows = rowsOf(header.branchCount, FlightBranchRow);
-            const rows = branchRows.map((b) => rowsOf(b.rowCount, FlightRow));
+            const columns = branchRows.map((b) => {
+              const read = readColumns(view, at, b.rowCount, FlightRow);
+              at += b.rowCount * FlightRow.size;
+              return read;
+            });
             const events = branchRows.map((b) => rowsOf(b.eventCount, FlightEventRow));
             const warnings = rowsOf(header.warningCount, FlightWarningRow);
             const n = header.expressionCount;
             const branches = branchRows.map((branch, i) => {
               const expressions = Array.from({ length: n }, () => new Float64Array(branch.rowCount));
               for (let r = 0; r < branch.rowCount; r++) {
-                for (let k = 0; k < n; k++, at += 8) expressions[k]![r] = view.getFloat64(at, true);
+                for (let k = 0; k < n; k++, at += F64_BYTES) expressions[k]![r] = view.getFloat64(at, true);
               }
-              return { branch, rows: rows[i]!, events: events[i]!, expressions };
+              return { branch, columns: columns[i]!, events: events[i]!, expressions };
             });
             return { header, branches, warnings, bytes };
-          } finally {
-            k.astra_free(out, size);
-          }
+          });
         }),
       ),
     batch: (models, samples, count, expressions = 0) => {
-      const size = count * BatchResultRow.size + count * expressions * 8;
+      const size = count * BatchResultRow.size + count * expressions * F64_BYTES;
       const outSize = Math.max(1, size);
       return withBuffer(models.byteLength, (mp) =>
         withBuffer(samples.byteLength, (sp) =>
@@ -532,11 +679,12 @@ export async function loadKernel(source: KernelSource): Promise<AstraKernel> {
             if (status !== STATUS_OK) throw new KernelRefused('the batch', status);
             const bytes = new Uint8Array(k.memory.buffer, op, size).slice();
             const view = new DataView(bytes.buffer);
-            const rows: BatchResultRowValues[] = [];
-            for (let i = 0; i < count; i++) rows.push(readStruct(view, i * BatchResultRow.size, BatchResultRow));
+            const rows = readRows(view, 0, count, BatchResultRow);
             const at = count * BatchResultRow.size;
             const figures = rows.map((_, i) =>
-              Array.from({ length: expressions }, (_v, e) => view.getFloat64(at + (i * expressions + e) * 8, true)),
+              Array.from({ length: expressions }, (_v, e) =>
+                view.getFloat64(at + (i * expressions + e) * F64_BYTES, true),
+              ),
             );
             return { rows, figures, bytes };
           }),
@@ -561,18 +709,15 @@ export async function loadKernel(source: KernelSource): Promise<AstraKernel> {
           new Uint8Array(k.memory.buffer, rp, input.byteLength).set(input);
           const out = k.astra_expression_replay(opts, options.byteLength, rp, input.byteLength, count);
           if (out === 0) return null;
-          // The front: whether the listener ran, and the expressions' count.
-          const n = new DataView(k.memory.buffer, out, 8).getUint32(4, true);
-          const size = 8 + count * n * 8;
-          try {
+          return withAnswer(out, (size) => {
             const answer = new DataView(k.memory.buffer.slice(out, out + size));
+            const { ran, expressionCount: n } = readStruct(answer, 0, ReplayHeader);
+            const value = (r: number, e: number) => ReplayHeader.size + (r * n + e) * F64_BYTES;
             const expressions = Array.from({ length: n }, (_v, e) =>
-              Float64Array.from({ length: count }, (_w, r) => answer.getFloat64(8 + (r * n + e) * 8, true)),
+              Float64Array.from({ length: count }, (_w, r) => answer.getFloat64(value(r, e), true)),
             );
-            return { ran: answer.getUint32(0, true) === 1, expressions };
-          } finally {
-            k.astra_free(out, size);
-          }
+            return { ran: ran === 1, expressions };
+          });
         }),
       );
     },

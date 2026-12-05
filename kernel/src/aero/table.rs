@@ -17,20 +17,28 @@ use super::conditions::Conditions;
 use super::{Model, rocket_drag, rocket_forces_at};
 use crate::layout::TableRow;
 
+// The grids and bounds the accuracy tests hold a table to.
+
 /// The stated bounds for `mach_grid(…, 0.01)` by `grid(…, 0.25°)`: interpolated minus direct, over the
 /// coefficient's largest magnitude in the table.
+#[cfg(test)]
 pub const FORCE_BOUND: f64 = 5e-4;
+#[cfg(test)]
 pub const DRAG_BOUND: f64 = 2e-3;
 
 /// The Mach numbers and angles every grid keeps as nodes, because a term changes branch there.
+#[cfg(test)]
 pub const MACH_BREAKS: [f64; 7] = [0.05, 0.5, 0.9, 1.0, 1.1, 1.5, 2.0];
+#[cfg(test)]
 pub const AOA_BREAKS_DEG: [f64; 4] = [10.0, 17.5, 20.0, 45.0];
 
 /// Friction's Reynolds-number fit runs through ln(Re), whose curvature grows without limit toward Mach 0, so the
 /// Mach grid is four times finer below this.
+#[cfg(test)]
 pub const LOW_MACH: f64 = 0.1;
 
 /// A Mach grid: `grid` with the low-Mach band refined.
+#[cfg(test)]
 pub fn mach_grid(max: f64, step: f64) -> Vec<f64> {
     let fine = step / 4.0;
     let n = libm::floor(LOW_MACH.min(max) / fine) as usize;
@@ -40,6 +48,7 @@ pub fn mach_grid(max: f64, step: f64) -> Vec<f64> {
 }
 
 /// A uniform grid from 0 up to the maximum with the branch points inserted, ascending and without duplicates.
+#[cfg(test)]
 pub fn grid(max: f64, step: f64, breaks: &[f64]) -> Vec<f64> {
     let n = libm::ceil(max / step) as usize;
     let inside: Vec<f64> = breaks
@@ -242,7 +251,10 @@ mod tests {
             lugs: vec![],
             buttons: vec![],
             pool: vec![0.04; fin::DIVISIONS],
+            roughness_limits: vec![],
+            end: 0,
         }
+        .with_roughness_limits()
     }
 
     #[test]

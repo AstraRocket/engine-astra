@@ -1,6 +1,6 @@
 // The thrust-curve motor the facade builds from a MotorSpec (OpenRocketEngine.applyMotor and
 // motor/ThrustCurveMotor.java): mass and CG come from the curve's CG points, read at a motor time. The kernel reads the
-// same samples over a flight (kernel/src/sim/motor.rs).
+// same samples over a flight (kernel/src/sim/motor/curve.rs).
 import type { MotorSpec } from '../../../web/src/engine/types';
 import { Coord, equals } from './math';
 

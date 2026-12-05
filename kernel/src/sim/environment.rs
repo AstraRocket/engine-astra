@@ -45,6 +45,7 @@ fn calculate_pressure(alt1: f64, temp1: f64, alt2: f64, temp2: f64, press2: f64)
 }
 
 /// ExtendedISAModel, sampled every 500 m as InterpolatingAtmosphericModel does.
+#[derive(Clone)]
 pub struct ExtendedIsa {
     layer: Vec<f64>,
     base_temperature: Vec<f64>,
@@ -191,6 +192,7 @@ impl ExtendedIsa {
 }
 
 /// The facade's AtmosphereProfile: forecast levels, log-pressure interpolated, the standard day's shape outside them.
+#[derive(Clone)]
 pub struct AtmosphereProfile {
     altitude: Vec<f64>,
     temperature: Vec<f64>,
@@ -280,6 +282,7 @@ impl AtmosphereProfile {
 }
 
 /// The simulation's atmosphere.
+#[derive(Clone)]
 pub enum AtmosphereModel {
     Isa(ExtendedIsa),
     Profile(AtmosphereProfile),
@@ -314,7 +317,7 @@ impl Gravity {
                 let sin2lat = pow2(libm::sin(latitude));
                 let g_0 = 9.7803267714
                     * ((1.0 + 0.00193185138639 * sin2lat)
-                        / libm::sqrt(1.0 - 0.00669437999013 * sin2lat));
+                        / f64::sqrt(1.0 - 0.00669437999013 * sin2lat));
                 g_0 * pow2(REARTH / (REARTH + altitude))
             }
         }
@@ -364,7 +367,7 @@ impl JavaRandom {
                 break;
             }
         }
-        let m = libm::sqrt(-2.0 * libm::log(s) / s);
+        let m = f64::sqrt(-2.0 * libm::log(s) / s);
         self.stored_gaussian = Some(v2 * m);
         v1 * m
     }
@@ -574,6 +577,7 @@ impl MultiLevelWind {
 }
 
 /// The simulation's wind.
+#[derive(Clone)]
 pub enum Wind {
     Single(PinkNoiseWind),
     Levels(MultiLevelWind),
@@ -590,11 +594,6 @@ impl Wind {
             }
         }
     }
-}
-
-/// WorldCoordinate's latitude from degrees: clamped to the poles.
-pub fn latitude_rad(degrees: f64) -> f64 {
-    clamp(degrees * 0.017453292519943295, -PI / 2.0, PI / 2.0)
 }
 
 #[cfg(test)]
@@ -647,7 +646,7 @@ mod tests {
         .unwrap();
         let mid = p.conditions(500.0);
         assert_eq!(mid.temperature, 287.0);
-        assert!((mid.pressure - libm::sqrt(100000.0 * 89000.0)).abs() < 1e-6);
+        assert!((mid.pressure - f64::sqrt(100000.0 * 89000.0)).abs() < 1e-6);
         assert!(p.conditions(3000.0).pressure < 89000.0);
         assert!(
             AtmosphereProfile::new(&[0.0, 0.0], &[290.0, 290.0], &[1e5, 9e4], &[0.0, 0.0]).is_err()
@@ -664,7 +663,7 @@ mod tests {
         let mut sum = 0.0;
         for i in 0..20000 {
             let v = w.velocity(i as f64 * 0.05);
-            sum += libm::sqrt(v[0] * v[0] + v[1] * v[1]);
+            sum += f64::sqrt(v[0] * v[0] + v[1] * v[1]);
         }
         assert!((sum / 20000.0 - 5.0).abs() < 0.5);
     }

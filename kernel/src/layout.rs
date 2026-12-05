@@ -24,7 +24,7 @@
 //! order, then each sample's expression figures: an `f64` per expression, sample by sample.
 
 /// Bumped on any change to a struct below; the kernel refuses a buffer written for another version.
-pub const LAYOUT_VERSION: u32 = 14;
+pub const LAYOUT_VERSION: u32 = 15;
 
 /// `ASTR`, little-endian, at the front of every model buffer.
 pub const MODEL_MAGIC: u32 = u32::from_le_bytes(*b"ASTR");
@@ -889,15 +889,108 @@ pub const REDUCE_MIN: u32 = 1;
 pub const REDUCE_FINAL: u32 = 2;
 pub const REDUCE_APOGEE: u32 = 3;
 
-/// The built-in types an expression reads, by symbol: FlightDataType.ALL_TYPES' order, which is the order a `[` tries
-/// them in, then `tc`, the computation time. OP_BUILTIN's argument indexes this list.
-pub const EXPRESSION_SYMBOLS: &[&str] = &[
-    "t", "h", "ha", "Vz", "Az", "Abz", "Vt", "At", "Px", "Ax", "Abx", "Py", "Ay", "Aby", "Pl",
-    "θl", "Vl", "Al", "φ", "λ", "g", "α", "dΦ", "dθ", "dΨ", "m", "mp", "Il", "Ir", "Cp", "Cg", "S",
-    "M", "R", "Ft", "Twr", "Fd", "Cd", "Cda", "Cdf", "Cdp", "Cdb", "Cn", "CNα", "Cθ", "CτΨ", "Cτs",
-    "CτΦ", "CfΦ", "CζΦ", "Cζθ", "CζΨ", "Cdm", "Cdm_aero", "Cdm_prop", "Ccm", "ζ", "ωn", "Ac", "Lr",
-    "Ar", "Θ", "Φ", "Vw", "θw", "T", "P", "ρ", "Vs", "dt", "tc",
+/// A built-in type no branch has: OpenRocket never stores the yaw damping moment coefficient.
+pub const STORED_NEVER: u32 = u32::MAX;
+
+/// One built-in type an expression reads: its symbol, its column of a point, and the STORED_* parts a branch must have
+/// stored to have it (0: the status stores it at every point; STORED_NEVER: no branch has it).
+pub type ExpressionType = (&'static str, fn(&FlightRow) -> f64, u32);
+
+/// The built-in types an expression reads: FlightDataType.ALL_TYPES' order, which is the order a `[` tries them in,
+/// then `tc`, the computation time. OP_BUILTIN's argument indexes this list; EXPRESSION_SYMBOLS is its symbols.
+pub const EXPRESSION_TYPES: [ExpressionType; 71] = [
+    ("t", |r| r.time, 0),
+    ("h", |r| r.altitude, 0),
+    ("ha", |r| r.altitude_above_sea, 0),
+    ("Vz", |r| r.velocity_z, 0),
+    ("Az", |r| r.acceleration_z, STORED_ACCELERATION),
+    ("Abz", |r| r.acceleration_body_z, STORED_ACCELERATION),
+    ("Vt", |r| r.velocity_total, 0),
+    ("At", |r| r.acceleration_total, STORED_ACCELERATION),
+    ("Px", |r| r.position_x, 0),
+    ("Ax", |r| r.acceleration_x, STORED_ACCELERATION),
+    ("Abx", |r| r.acceleration_body_x, STORED_ACCELERATION),
+    ("Py", |r| r.position_y, 0),
+    ("Ay", |r| r.acceleration_y, STORED_ACCELERATION),
+    ("Aby", |r| r.acceleration_body_y, STORED_ACCELERATION),
+    ("Pl", |r| r.position_xy, 0),
+    ("θl", |r| r.position_direction, 0),
+    ("Vl", |r| r.velocity_xy, 0),
+    ("Al", |r| r.acceleration_xy, STORED_ACCELERATION),
+    ("φ", |r| r.latitude, 0),
+    ("λ", |r| r.longitude, 0),
+    ("g", |r| r.gravity, STORED_DATA),
+    ("α", |r| r.aoa, STORED_CONDITIONS),
+    ("dΦ", |r| r.roll_rate, STORED_CONDITIONS),
+    ("dθ", |r| r.pitch_rate, STORED_CONDITIONS),
+    ("dΨ", |r| r.yaw_rate, STORED_CONDITIONS),
+    ("m", |r| r.mass, STORED_MASS),
+    ("mp", |r| r.motor_mass, STORED_MOTOR_MASS),
+    ("Il", |r| r.longitudinal_inertia, STORED_MASS),
+    ("Ir", |r| r.rotational_inertia, STORED_MASS),
+    ("Cp", |r| r.cp_location, STORED_PAST_GUIDE),
+    ("Cg", |r| r.cg_location, STORED_MASS),
+    ("S", |r| r.stability, STORED_STABILITY),
+    ("M", |r| r.mach_number, STORED_CONDITIONS),
+    ("R", |r| r.reynolds_number, STORED_CONDITIONS),
+    ("Ft", |r| r.thrust_force, STORED_DATA),
+    ("Twr", |r| r.thrust_weight_ratio, STORED_MASS),
+    ("Fd", |r| r.drag_force, STORED_DATA),
+    ("Cd", |r| r.drag_coeff, STORED_FORCES),
+    ("Cda", |r| r.axial_drag_coeff, STORED_FORCES),
+    ("Cdf", |r| r.friction_drag_coeff, STORED_FORCES),
+    ("Cdp", |r| r.pressure_drag_coeff, STORED_FORCES),
+    ("Cdb", |r| r.base_drag_coeff, STORED_FORCES),
+    ("Cn", |r| r.normal_force_coeff, STORED_PAST_GUIDE),
+    ("CNα", |r| r.cna, STORED_PAST_GUIDE),
+    ("Cθ", |r| r.pitch_moment_coeff, STORED_STABILITY),
+    ("CτΨ", |r| r.yaw_moment_coeff, STORED_STABILITY),
+    ("Cτs", |r| r.side_force_coeff, STORED_PAST_GUIDE),
+    ("CτΦ", |r| r.roll_moment_coeff, STORED_PAST_GUIDE),
+    ("CfΦ", |r| r.roll_forcing_coeff, STORED_PAST_GUIDE),
+    ("CζΦ", |r| r.roll_damping_coeff, STORED_PAST_GUIDE),
+    ("Cζθ", |r| r.pitch_damping_moment_coeff, STORED_PAST_GUIDE),
+    ("CζΨ", |_| f64::NAN, STORED_NEVER),
+    ("Cdm", |r| r.damping_moment_coeff, STORED_DATA),
+    (
+        "Cdm_aero",
+        |r| r.damping_moment_coeff_aerodynamic,
+        STORED_DATA,
+    ),
+    (
+        "Cdm_prop",
+        |r| r.damping_moment_coeff_propulsive,
+        STORED_DATA,
+    ),
+    ("Ccm", |r| r.corrective_moment_coeff, STORED_DATA),
+    ("ζ", |r| r.damping_ratio, STORED_DATA),
+    ("ωn", |r| r.natural_frequency, STORED_DATA),
+    ("Ac", |r| r.coriolis_acceleration, STORED_CORIOLIS),
+    ("Lr", |r| r.reference_length, STORED_CONDITIONS),
+    ("Ar", |r| r.reference_area, STORED_CONDITIONS),
+    ("Θ", |r| r.orientation_theta, 0),
+    ("Φ", |r| r.orientation_phi, 0),
+    ("Vw", |r| r.wind_velocity, STORED_DATA),
+    ("θw", |r| r.wind_direction, STORED_DATA),
+    ("T", |r| r.air_temperature, STORED_CONDITIONS),
+    ("P", |r| r.air_pressure, STORED_CONDITIONS),
+    ("ρ", |r| r.air_density, STORED_CONDITIONS),
+    ("Vs", |r| r.speed_of_sound, STORED_CONDITIONS),
+    ("dt", |r| r.time_step, STORED_DATA),
+    // astra's own clock (SimulationStatus.storeData's computation time), recorded at every point.
+    ("tc", |r| r.computation_time, 0),
 ];
+
+/// EXPRESSION_TYPES' symbols, in its order: what the front end parses a formula's variables against.
+pub const EXPRESSION_SYMBOLS: [&str; EXPRESSION_TYPES.len()] = {
+    let mut out = [""; EXPRESSION_TYPES.len()];
+    let mut i = 0;
+    while i < out.len() {
+        out[i] = EXPRESSION_TYPES[i].0;
+        i += 1;
+    }
+    out
+};
 
 /// The replay of a recorded branch through the expressions (`astra_expression_replay`, for comparing the evaluator
 /// with OpenRocket's on OpenRocket's own data): beside each `FlightRow`, which STORED_* parts it stored, whether the
@@ -908,6 +1001,17 @@ pub struct ReplayPoint {
     pub stored: u32,
     pub posted: u32,
     pub time_step: f64,
+}
+
+/// The front of a replay's answer (`astra_expression_replay`), which the expressions' values follow, an `f64` per
+/// point and expression, point by point.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct ReplayHeader {
+    /// 1 when the listener ran at all.
+    pub ran: u32,
+    /// The expressions replayed: the values hold this many per point.
+    pub expression_count: u32,
 }
 
 /// The front of a flight's answer: how its first branch ended, the counts, and FlightData.calculateInterestingValues'
@@ -1195,8 +1299,9 @@ pub const STATUS_BAD_MAGIC: u32 = 2;
 pub const STATUS_BAD_VERSION: u32 = 3;
 /// An instance or part names a kind or table row the model does not have, or a model id is not in the registry.
 pub const STATUS_BAD_INDEX: u32 = 4;
-/// A request or output buffer (a sweep's, a table's, the motors') is shorter than its counts need.
-pub const STATUS_BAD_SWEEP: u32 = 5;
+/// An output buffer is shorter than its answer (a sweep's, a table's, a batch's, the motors'); also a request buffer
+/// shorter than its counts need (a sweep's points, a table's grid or rows).
+pub const STATUS_SHORT_OUTPUT: u32 = 5;
 /// A flight's options name a model the kernel does not have, or a value it refuses (an atmosphere or wind level).
 pub const STATUS_BAD_OPTIONS: u32 = 6;
 /// A flight's numbers ran out of range (NaN, or a speed or distance past 1e9).
@@ -1279,14 +1384,19 @@ pub const BATCH_LAUNCH_ROD_VELOCITY: u32 = 128;
 pub const BATCH_DEPLOYMENT_VELOCITY: u32 = 256;
 pub const BATCH_OPTIMUM_DELAY: u32 = 512;
 
+/// Bytes in an `f64`: each value in the `f64` tails of a buffer (a table grid's Mach numbers and angles, a flight's
+/// expression values, a batch's expression figures, a replay's values).
+pub const F64_BYTES: u32 = core::mem::size_of::<f64>() as u32;
+
 /// The constants the TypeScript side needs, by name.
 pub const CONSTANTS: &[(&str, u32)] = &[
+    ("F64_BYTES", F64_BYTES),
     ("STATUS_OK", STATUS_OK),
     ("STATUS_TOO_SHORT", STATUS_TOO_SHORT),
     ("STATUS_BAD_MAGIC", STATUS_BAD_MAGIC),
     ("STATUS_BAD_VERSION", STATUS_BAD_VERSION),
     ("STATUS_BAD_INDEX", STATUS_BAD_INDEX),
-    ("STATUS_BAD_SWEEP", STATUS_BAD_SWEEP),
+    ("STATUS_SHORT_OUTPUT", STATUS_SHORT_OUTPUT),
     ("MODEL_ROGERS_KBF", MODEL_ROGERS_KBF),
     ("MODEL_SUPERSONIC_AERO", MODEL_SUPERSONIC_AERO),
     ("MODEL_STUBBY_NOSE_FLOOR", MODEL_STUBBY_NOSE_FLOOR),
@@ -1949,6 +2059,10 @@ mod generate {
                 stored: u32,
                 posted: u32,
                 time_step: f64,
+            }),
+            describe!(ReplayHeader {
+                ran: u32,
+                expression_count: u32,
             }),
             describe!(FlightHeader {
                 status: u32,

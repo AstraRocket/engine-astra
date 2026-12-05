@@ -63,7 +63,7 @@ impl Flight<'_> {
         let pressure = self.stores[RK]
             .conditions
             .map_or(f64::NAN, |c| c.atmosphere.pressure);
-        self.motors.thrust_force(self.time, pressure).0
+        self.motors.thrust_force(self.branch.time, pressure).0
     }
 
     /// calculateFlightConditions at a point, into the store.
@@ -176,7 +176,7 @@ impl Flight<'_> {
             let drag = rocket_drag_into(
                 self.model,
                 c,
-                &mut self.noses[self.set],
+                &mut self.noses[self.branch.set],
                 &mut self.part_drag[..n],
                 Some(&self.nozzle_areas[..n]),
             );
@@ -209,7 +209,7 @@ impl Flight<'_> {
         // calculateForces: the calculation's warnings, while the status at this point records warnings.
         if !self.coast && self.record_warnings(k.time, k.velocity.z) {
             let sets = self.sets;
-            for w in &sets[self.set].tables.warnings {
+            for w in &sets[self.branch.set].tables.warnings {
                 if w.flags & WARNING_GEOMETRY == 0
                     && (w.flags & WARNING_SUPERSONIC == 0 || c.mach > SUPERSONIC_MACH)
                 {
@@ -240,20 +240,23 @@ impl Flight<'_> {
         let gravity = self
             .settings
             .gravity
-            .gravity(self.world.lat, self.world.alt);
+            .gravity(self.branch.world.lat, self.branch.world.alt);
         self.stores[RK].gravity = gravity;
         linear = Vec3::new(linear.x - 0.0, linear.y - 0.0, linear.z - gravity);
-        let coriolis = self.settings.geodetic.coriolis(&self.world, k.velocity);
+        let coriolis = self
+            .settings
+            .geodetic
+            .coriolis(&self.branch.world, k.velocity);
         self.stores[RK].coriolis = Some(coriolis);
         linear = linear.plus(coriolis);
 
         let angular;
-        if !self.liftoff {
+        if !self.branch.liftoff {
             angular = Vec3::ZERO;
             if linear.z < 0.0 {
                 linear = Vec3::ZERO;
             }
-        } else if !self.rod_cleared {
+        } else if !self.branch.rod_cleared {
             let projection = linear.dot(self.rod_direction);
             let r = self.rod_direction;
             linear = Vec3::new(r.x * projection, r.y * projection, r.z * projection);

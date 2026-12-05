@@ -14,16 +14,17 @@ export interface StructLayout<F extends string> {
   readonly fields: Readonly<Record<F, FieldLayout>>;
 }
 
-export const LAYOUT_VERSION = 14;
+export const LAYOUT_VERSION = 15;
 
 export const MODEL_MAGIC = 1381258049;
 
+export const F64_BYTES = 8;
 export const STATUS_OK = 0;
 export const STATUS_TOO_SHORT = 1;
 export const STATUS_BAD_MAGIC = 2;
 export const STATUS_BAD_VERSION = 3;
 export const STATUS_BAD_INDEX = 4;
-export const STATUS_BAD_SWEEP = 5;
+export const STATUS_SHORT_OUTPUT = 5;
 export const MODEL_ROGERS_KBF = 1;
 export const MODEL_SUPERSONIC_AERO = 2;
 export const MODEL_STUBBY_NOSE_FLOOR = 3;
@@ -1115,6 +1116,15 @@ export const ReplayPoint: StructLayout<'stored' | 'posted' | 'timeStep'> = {
     stored: { offset: 0, type: 'u32' },
     posted: { offset: 4, type: 'u32' },
     timeStep: { offset: 8, type: 'f64' },
+  },
+};
+
+export const ReplayHeader: StructLayout<'ran' | 'expressionCount'> = {
+  size: 8,
+  align: 4,
+  fields: {
+    ran: { offset: 0, type: 'u32' },
+    expressionCount: { offset: 4, type: 'u32' },
   },
 };
 

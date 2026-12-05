@@ -7,7 +7,7 @@ use super::cp_pos::cp_pos;
 use super::interp::{Linear, Poly};
 use super::math::{EPSILON, average, clamp, jmax, jmin, mmin, mmin3, pow2, safe_sqrt};
 use super::models::{ModelSet, Term};
-use super::naca1307::{Naca1307, wing_incidence_factor};
+use super::naca1307::{Interference, Naca1307, wing_incidence_factor};
 use crate::layout::{
     AIRFOIL_BICONVEX, AIRFOIL_DOUBLEWEDGE, AIRFOIL_HEXAGONAL, AIRFOIL_HEXBLUNTBASE, AIRFOIL_NACA,
     AIRFOIL_NONE, CROSS_AIRFOIL, CROSS_ROUNDED, CROSS_SQUARE, FinAero,
@@ -186,8 +186,89 @@ pub fn k_wb_1307(lam: f64) -> f64 {
     (2.0 / PI) * num / pow2(1.0 - lam)
 }
 
+/// How a fin set's body interference scales one fin's CNa: the NACA 1307 factors (KWB and KBW) when the Rogers Kbf
+/// model replaces it, else the scalar fallback, blended with the NACA 1307 model by its applicability weight.
+#[derive(Clone, Copy, Debug)]
+enum BodyInterference {
+    Kbf(f64),
+    /// The fallback's factor, and the NACA 1307 weight and factors where the weight is positive.
+    Fallback {
+        factor: f64,
+        naca: Option<(f64, Interference)>,
+    },
+}
+
+/// What calculateNonaxialForces computes alike for every fin of a set at one set of conditions: everything but the
+/// fin's roll angle. A set's fins share their FinAero, so each of these is computed once per set (fin_set_terms) and
+/// each fin's forces from them (fin_forces_from), with the same operations in the same order as one fin at a time.
+#[derive(Clone, Copy, Debug)]
+pub struct FinSetTerms {
+    cna1: f64,
+    tau: f64,
+    fin_cp: f64,
+    interference: BodyInterference,
+    roll_force: f64,
+    roll_damp: f64,
+}
+
+/// A fin set's shared terms at the conditions given; None for a degenerate fin, which has no force.
+pub fn fin_set_terms(
+    f: &FinAero,
+    chords: &[f64],
+    c: &Conditions,
+    m: &ModelSet,
+) -> Option<FinSetTerms> {
+    if f.fin_area < EPSILON || f.mac_span < EPSILON {
+        return None;
+    }
+    let cna1 = fin_cna1(f, c, m);
+    let r = f.body_radius;
+    let mut tau = r / (f.span + r);
+    if tau.is_nan() || tau.is_infinite() {
+        tau = 0.0;
+    }
+    let fin_cp = f.mac_lead + cp_pos(c.mach, c.beta, f.aspect_ratio) * f.mac_length;
+    let roll_interference = wing_incidence_factor(tau, c.mach, f.aspect_ratio, f.rectangular != 0);
+    let interference = if m.replaces(Term::FinBodyInterference) {
+        let kwb = k_wb_1307(tau);
+        let kbw = pow2(1.0 + tau) - kwb;
+        BodyInterference::Kbf(kwb + f.afterbody_factor * kbw)
+    } else {
+        let weight = if f.has_naca == 0 {
+            0.0
+        } else {
+            naca_applicability_weight(c.aoa)
+        };
+        let naca = if weight > 0.0 {
+            let slope = cna1 * c.ref_area / f.fin_area;
+            Some((weight, naca(f).calculate(c.mach, slope)))
+        } else {
+            None
+        };
+        BodyInterference::Fallback {
+            factor: body_fin_interference_factor(tau, c.mach),
+            naca,
+        }
+    };
+    let mut roll_force = (f.mac_span + r) * cna1 * roll_interference * f.cant_angle / c.ref_length;
+    let stall = stall_angle();
+    if c.aoa > stall {
+        roll_force *= clamp(1.0 - (c.aoa - stall) / (stall / 2.0), 0.0, 1.0);
+    }
+    let roll_damp = damping_moment(f, chords, c);
+    Some(FinSetTerms {
+        cna1,
+        tau,
+        fin_cp,
+        interference,
+        roll_force,
+        roll_damp,
+    })
+}
+
 /// One fin's CP (x in the fin set's frame, weight CNa) and CN, as calculateNonaxialForces sets them. `x_rotation` is
 /// the instance's roll angle.
+#[cfg(test)]
 pub fn fin_forces(
     f: &FinAero,
     chords: &[f64],
@@ -195,10 +276,28 @@ pub fn fin_forces(
     x_rotation: f64,
     m: &ModelSet,
 ) -> Forces {
-    if f.fin_area < EPSILON || f.mac_span < EPSILON {
-        return Forces::default();
+    match fin_set_terms(f, chords, c, m) {
+        Some(t) => fin_forces_from(f, &t, c, x_rotation, m),
+        None => Forces::default(),
     }
-    let cna1 = fin_cna1(f, c, m);
+}
+
+/// fin_forces from its set's shared terms.
+pub fn fin_forces_from(
+    f: &FinAero,
+    t: &FinSetTerms,
+    c: &Conditions,
+    x_rotation: f64,
+    m: &ModelSet,
+) -> Forces {
+    let FinSetTerms {
+        cna1,
+        tau,
+        fin_cp,
+        interference,
+        roll_force,
+        roll_damp,
+    } = *t;
     let mut cna = cna1 * pow2(libm::sin(c.theta - x_rotation));
     match f.interference_fin_count {
         1..=4 => {}
@@ -208,50 +307,29 @@ pub fn fin_forces(
         8 => cna *= 0.81,
         _ => cna *= 0.75,
     }
-    let r = f.body_radius;
-    let mut tau = r / (f.span + r);
-    if tau.is_nan() || tau.is_infinite() {
-        tau = 0.0;
-    }
-    let fin_cp = f.mac_lead + cp_pos(c.mach, c.beta, f.aspect_ratio) * f.mac_length;
     let mut x = fin_cp;
-    let roll_interference = wing_incidence_factor(tau, c.mach, f.aspect_ratio, f.rectangular != 0);
     let mut naca_active = false;
-    if m.replaces(Term::FinBodyInterference) {
-        let kwb = k_wb_1307(tau);
-        let kbw = pow2(1.0 + tau) - kwb;
-        cna *= kwb + f.afterbody_factor * kbw;
-    } else {
-        let isolated = cna;
-        let fallback = isolated * body_fin_interference_factor(tau, c.mach);
-        let weight = if f.has_naca == 0 {
-            0.0
-        } else {
-            naca_applicability_weight(c.aoa)
-        };
-        if weight > 0.0 {
-            let slope = cna1 * c.ref_area / f.fin_area;
-            let interference = naca(f).calculate(c.mach, slope);
-            let fin_cna = isolated * interference.fin_factor;
-            let body_cna = isolated * interference.body_factor;
-            let naca_cna = fin_cna + body_cna;
-            let fallback_moment = fallback * fin_cp;
-            let naca_moment = fin_cna * fin_cp + body_cna * interference.body_cp;
-            cna = fallback + weight * (naca_cna - fallback);
-            if cna > EPSILON {
-                x = (fallback_moment + weight * (naca_moment - fallback_moment)) / cna;
+    match interference {
+        BodyInterference::Kbf(factor) => cna *= factor,
+        BodyInterference::Fallback { factor, naca } => {
+            let isolated = cna;
+            let fallback = isolated * factor;
+            if let Some((weight, interference)) = naca {
+                let fin_cna = isolated * interference.fin_factor;
+                let body_cna = isolated * interference.body_factor;
+                let naca_cna = fin_cna + body_cna;
+                let fallback_moment = fallback * fin_cp;
+                let naca_moment = fin_cna * fin_cp + body_cna * interference.body_cp;
+                cna = fallback + weight * (naca_cna - fallback);
+                if cna > EPSILON {
+                    x = (fallback_moment + weight * (naca_moment - fallback_moment)) / cna;
+                }
+                naca_active = true;
+            } else {
+                cna = fallback;
             }
-            naca_active = true;
-        } else {
-            cna = fallback;
         }
     }
-    let mut roll_force = (f.mac_span + r) * cna1 * roll_interference * f.cant_angle / c.ref_length;
-    let stall = stall_angle();
-    if c.aoa > stall {
-        roll_force *= clamp(1.0 - (c.aoa - stall) / (stall / 2.0), 0.0, 1.0);
-    }
-    let roll_damp = damping_moment(f, chords, c);
     let (mut cp_x, mut cp_w) = (x, cna);
     if m.replaces(Term::FinBodyCarryover)
         && !m.replaces(Term::FinBodyInterference)
@@ -363,7 +441,7 @@ fn sweep_wave_factor(f: &FinAero, mach: f64) -> f64 {
 fn beta_eff_thickness(mach: f64, tau: f64) -> f64 {
     let beta = safe_sqrt(mach * mach - 1.0);
     let beta_t =
-        libm::sqrt(SS_TRANSONIC_K) * libm::pow((GAMMA + 1.0) * mach * mach * tau, 1.0 / 3.0);
+        f64::sqrt(SS_TRANSONIC_K) * libm::pow((GAMMA + 1.0) * mach * mach * tau, 1.0 / 3.0);
     jmax(beta, beta_t)
 }
 

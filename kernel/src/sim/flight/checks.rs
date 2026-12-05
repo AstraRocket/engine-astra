@@ -34,7 +34,7 @@ impl Flight<'_> {
             }
             return;
         }
-        self.events.push(FlightEventRow {
+        self.branch.events.push(FlightEventRow {
             kind: Kind::SimWarn as u32,
             source: SOURCE_NONE,
             index: self.warnings.len() as u32,
@@ -50,15 +50,15 @@ impl Flight<'_> {
 
     /// A warning with no source or figure, at the simulation time.
     pub(super) fn warn(&mut self, kind: u32) {
-        self.add_warning(kind, 0, f64::NAN, self.time);
+        self.add_warning(kind, 0, f64::NAN, self.branch.time);
     }
 
     /// SimulationStatus.recordWarnings at a time and vertical speed: from a quarter second past the launch guide
     /// until the vertical speed falls below a fifth of its most.
     pub(super) fn record_warnings(&self, time: f64, velocity_z: f64) -> bool {
-        self.rod_cleared
-            && !(time < self.start_warnings_time)
-            && !(velocity_z < self.max_z_velocity * WARNINGS_VEL)
+        self.branch.rod_cleared
+            && !(time < self.branch.start_warnings_time)
+            && !(velocity_z < self.branch.max_z_velocity * WARNINGS_VEL)
     }
 
     /// checkGeometry: an airframe of no length aborts; no CP aborts an active sustainer and tumbles anything else;
@@ -75,11 +75,13 @@ impl Flight<'_> {
             if self.motors.active.first().copied().unwrap_or(true) {
                 self.add_abort(ABORT_NO_CP);
             } else {
-                self.queue.add(Event::bare(Kind::Tumble, self.time));
+                self.branch
+                    .queue
+                    .add(Event::bare(Kind::Tumble, self.branch.time));
             }
         }
         let sets = self.sets;
-        let tables = &sets[self.set].tables;
+        let tables = &sets[self.branch.set].tables;
         if !tables
             .warnings
             .iter()
@@ -88,17 +90,18 @@ impl Flight<'_> {
             return;
         }
         let stable = self.model.header.launch_cg_x < cp_x;
-        let soon = self.time + RECOVERY_SOON;
+        let soon = self.branch.time + RECOVERY_SOON;
         let recovery_soon = self
+            .branch
             .queue
             .any(|e| e.kind == Kind::RecoveryDeviceDeployment && e.time < soon);
-        let recovered = !self.deployed.is_empty();
+        let recovered = !self.branch.deployed.is_empty();
         if !stable || recovery_soon || recovered {
             return;
         }
         for w in &tables.warnings {
             if w.flags & WARNING_GEOMETRY != 0 {
-                self.add_warning(WARN_LISTED, w.id, f64::NAN, self.time);
+                self.add_warning(WARN_LISTED, w.id, f64::NAN, self.branch.time);
             }
         }
     }

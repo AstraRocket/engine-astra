@@ -15,7 +15,7 @@ import type {
   StaticInfo,
 } from '../../../web/src/engine/types';
 import {
-  AstraNotImplemented,
+  AstraKernelUnavailable,
   type AeroTable,
   type AstraDesign,
   type DesignEnvironment,
@@ -139,6 +139,11 @@ class Design implements AstraDesign {
   private rogersKbf = false;
   private supersonicAero = false;
   private stubbyNoseFloor = false;
+  /**
+   * The flight model last compiled and what it was compiled for (flightModelKey): a flight while the design stands
+   * still flies it again. Every setter and every other read voids it, since a read can settle an automatic radius.
+   */
+  private compiledModel: { key: string; model: ReturnType<Design['compileFlightModel']> } | null = null;
 
   constructor(
     private readonly rocket: Rocket,
@@ -149,6 +154,7 @@ class Design implements AstraDesign {
   }
 
   setMotorById(componentId: string, motor: MotorSpec): void {
+    this.compiledModel = null;
     const mount = this.ids.get(componentId);
     if (mount === undefined || !isMotorMount(mount)) {
       throw new Error(`Component id '${componentId}' is not a motor mount`);
@@ -167,6 +173,7 @@ class Design implements AstraDesign {
 
   /** Call after setMotorById. Ignition moves no mass at launch, but is checked as OpenRocket checks it. */
   setMotorIgnitionById(componentId: string, event: IgnitionEvent, delayS = 0): void {
+    this.compiledModel = null;
     if (!Number.isFinite(delayS)) throw new Error(`delayS must be finite, got ${delayS}`);
     const mount = this.ids.get(componentId);
     if (mount === undefined || !isMotorMount(mount)) {
@@ -182,6 +189,7 @@ class Design implements AstraDesign {
 
   /** By id, not stage number; the stage's sub-stages follow it. */
   setStageActiveById(componentId: string, active: boolean): void {
+    this.compiledModel = null;
     const stage = this.ids.get(componentId);
     if (!(stage instanceof AxialStage)) throw new Error(`Component id '${componentId}' is not a stage`);
     this.rocket.config.setStageActive(stage.getStageNumber(), active);
@@ -189,16 +197,19 @@ class Design implements AstraDesign {
 
   /** RASAeroStabilityCalculator.setRogersKbf: read each time the aerodynamics are evaluated. */
   setRogersKbf(enabled: boolean): void {
+    if (enabled !== this.rogersKbf) this.compiledModel = null;
     this.rogersKbf = enabled;
   }
 
   /** RASAeroStabilityCalculator.setSupersonicAero. */
   setSupersonicAero(enabled: boolean): void {
+    if (enabled !== this.supersonicAero) this.compiledModel = null;
     this.supersonicAero = enabled;
   }
 
   /** RASAeroDragCalculator.setStubbyNoseFloor. */
   setStubbyNoseFloor(enabled: boolean): void {
+    if (enabled !== this.stubbyNoseFloor) this.compiledModel = null;
     this.stubbyNoseFloor = enabled;
   }
 
@@ -213,6 +224,7 @@ class Design implements AstraDesign {
 
   /** OpenRocketEngine.getAeroSweep. Parts are keyed by the app's node ids, as componentMasses keys them. */
   aeroSweep(options: AeroSweepOptions = {}): AeroSweep {
+    this.compiledModel = null;
     const kernel = this.kernel('aeroSweep');
     return aeroSweep(this.rocket, kernel, referenceLength(this.rocket), this.aeroOptions(), options, (c, i) => {
       return this.appIds.get(c) ?? `#${i}`;
@@ -220,6 +232,7 @@ class Design implements AstraDesign {
   }
 
   aeroTable(maxMach: number, maxAoaDeg: number): AeroTable {
+    this.compiledModel = null;
     const kernel = this.kernel('aeroTable');
     const { model } = compileAero(this.rocket, referenceLength(this.rocket), this.aeroOptions(), 0);
     const buffers = kernel.aeroTable(model, machGrid(maxMach), aoaGrid(maxAoaDeg));
@@ -231,6 +244,7 @@ class Design implements AstraDesign {
 
   /** OpenRocketEngine.getWorstThetaDeg: degrees in and out. */
   worstThetaDeg(mach = 0.3, aoaDeg = 0): number {
+    this.compiledModel = null;
     const kernel = this.kernel('worstThetaDeg');
     if (finiteArg('getWorstThetaDeg mach', mach) < 0) {
       throw new Error(`getWorstThetaDeg mach must not be negative (got ${mach})`);
@@ -243,6 +257,7 @@ class Design implements AstraDesign {
 
   /** OpenRocketEngine.getComponentInfo: cgX from the part's own front, positionX its first copy's front. */
   componentInfo(componentId: string): ComponentInfo {
+    this.compiledModel = null;
     const c = this.ids.get(componentId);
     if (c === undefined) throw new Error(`Unknown component id: '${componentId}'`);
     // Only getRadius() settles an automatic radius and the length that follows it.
@@ -267,6 +282,7 @@ class Design implements AstraDesign {
    * percent of the aerodynamic length. Read in the facade's order, because a read can settle an automatic radius.
    */
   staticInfo(): StaticInfo {
+    this.compiledModel = null;
     const kernel = this.kernel('staticInfo');
     const unit = this.env.lengthUnit();
     const structure = calculateLaunch(this.rocket);
@@ -309,6 +325,7 @@ class Design implements AstraDesign {
    * configuration, whose length an automatic shock cord reads, is left as it is.
    */
   stageFigures(): { mass: number; stackCg: number }[] {
+    this.compiledModel = null;
     const stack = new FlightConfiguration(this.rocket);
     stack.clearAllStages();
     const out: { mass: number; stackCg: number }[] = [];
@@ -328,6 +345,7 @@ class Design implements AstraDesign {
   }
 
   aeroForces(mach: number, aoaRad: number, thetaRad: number): { cp: number; cna: number; cn: number } {
+    this.compiledModel = null;
     const kernel = this.kernel('aeroForces');
     const { model } = compileAero(this.rocket, referenceLength(this.rocket), this.aeroOptions(), mach);
     const forces = kernel.aeroForces(model, mach, aoaRad, thetaRad);
@@ -354,12 +372,14 @@ class Design implements AstraDesign {
   }
 
   motorTimeline(): MotorTiming[] {
+    this.compiledModel = null;
     const { kernel, model, motors } = this.motorModel('motorTimeline');
     const who = this.identities(motors);
     return kernel.motorTimeline(model, who.length).map((row, i) => ({ ...who[i]!, ...row }));
   }
 
   motorState(timeS: number, pressurePa = STANDARD_PRESSURE): MotorState {
+    this.compiledModel = null;
     if (!Number.isFinite(timeS) || !Number.isFinite(pressurePa)) {
       throw new Error(`motorState time and pressure must be finite (got ${timeS}, ${pressurePa})`);
     }
@@ -397,8 +417,17 @@ class Design implements AstraDesign {
     return JSON.stringify([this.aeroOptions(), this.env.lengthUnit(), tables]);
   }
 
+  /** The flight's model for the lookup tables in use: the one last compiled while the design has stood still. */
+  private flightModel(tables: FlightSetup['tables']): ReturnType<Design['compileFlightModel']> {
+    const key = this.flightModelKey(tables);
+    if (this.compiledModel?.key === key) return this.compiledModel.model;
+    const model = this.compileFlightModel(tables);
+    this.compiledModel = { key, model };
+    return model;
+  }
+
   /** The flight's model buffer over the stage sets, compiled for the lookup tables in use, and who its rows name. */
-  private flightModel(tables: FlightSetup['tables']) {
+  private compileFlightModel(tables: FlightSetup['tables']) {
     const unit = this.env.lengthUnit();
     const listed = new FlightWarningList();
     const recoveryIds = new Map<RocketComponent, number>();
@@ -418,14 +447,17 @@ class Design implements AstraDesign {
       this.rocket.config.getLength();
       compiled = sets.map((active, i) => {
         const config = i === 0 ? this.rocket.config : configurationOf(this.rocket, active);
-        return compileAero(this.rocket, referenceLength(this.rocket, config), this.aeroOptions(), 0, true, {
-          config,
-          warnings: listed,
-          unit,
-          recoveryIds,
-          stageSetCount: i === 0 ? sets.length - 1 : 0,
-          tables,
-        });
+        // The bounds above settled every part, so each set's compile reads its instances once.
+        return config.memoizeInstances(() =>
+          compileAero(this.rocket, referenceLength(this.rocket, config), this.aeroOptions(), 0, true, {
+            config,
+            warnings: listed,
+            unit,
+            recoveryIds,
+            stageSetCount: i === 0 ? sets.length - 1 : 0,
+            tables,
+          }),
+        );
       });
     } finally {
       masses.forEach((m, i) => m.restoreState(states[i]!));
@@ -452,7 +484,8 @@ class Design implements AstraDesign {
     probe: Uint8Array | null;
   } {
     const { setup, model } = this.flightInput(options);
-    return { model, options: setup.options, probe: setup.probe };
+    // A copy: the kept model stays the design's own.
+    return { model: model.slice(), options: setup.options, probe: setup.probe };
   }
 
   flight(options: SimulationOptions = {}): AstraFlight {
@@ -583,12 +616,13 @@ class Design implements AstraDesign {
   }
 
   private kernel(method: string): AstraKernel {
-    if (this.env.kernel === null) throw new AstraNotImplemented(`${method} without the astra kernel`);
+    if (this.env.kernel === null) throw new AstraKernelUnavailable(method);
     return this.env.kernel;
   }
 
   /** Keys are the app's node ids; the rocket and motor rows, which have none, get ''. */
   componentMasses(): ComponentMass[] {
+    this.compiledModel = null;
     return componentMassRows(this.rocket).map((r) => ({
       key: r.component === null ? '' : (this.appIds.get(r.component) ?? ''),
       name: r.name,
@@ -599,7 +633,7 @@ class Design implements AstraDesign {
   }
 }
 
-/** With no kernel, the reads that need it (staticInfo) throw AstraNotImplemented. */
+/** With no kernel, the reads that need it (staticInfo) throw AstraKernelUnavailable. */
 export function buildAstraDesign(
   tree: RocketTree,
   env: DesignEnvironment = { kernel: null, lengthUnit: () => 'cm' },

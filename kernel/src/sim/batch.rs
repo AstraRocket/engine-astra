@@ -4,7 +4,7 @@
 //! single flight's to the bit. The stage sets are read once per model and shared by every sample that flies it.
 //!
 //! A batch can also reduce custom expressions, which each sample's options carry and which are calculated during its
-//! flight as a single flight calculates them (sim/expressions.rs): each to one figure of the first branch (REDUCE_*),
+//! flight as a single flight calculates them (sim/expressions/): each to one figure of the first branch (REDUCE_*),
 //! no series recorded. A batch without expressions flies exactly as before them.
 //!
 //! A sample fails as `simulate` does: its flight's refusal or failed check, then, when it asks for the rail exit
@@ -87,8 +87,9 @@ pub fn sample(
 mod tests {
     use super::*;
     use crate::layout::{REDUCE_APOGEE, REDUCE_FINAL, REDUCE_MAX, REDUCE_MIN};
-    use crate::sim::expressions::{TEST_PEAKS, reduce};
-    use crate::sim::flight::fly;
+    use crate::sim::expressions::reduce;
+    use crate::sim::flight::{fly, streamed_exact};
+    use crate::sim::summary::TEST_PEAKS;
 
     fn bits(v: &[f64]) -> Vec<u64> {
         v.iter().map(|x| x.to_bits()).collect()
@@ -114,10 +115,14 @@ mod tests {
                 assert!(want.iter().any(|v| v.is_finite()), "{name}: no figure");
                 let (streamed, streamed_figures) = sample(&sets, &options, None, 0x3ff, &kinds);
                 assert_eq!(streamed.flown_again, 0, "{name}: streamed");
-                // A window of one candidate: the second rising point overflows it.
+                // An expression window of one candidate: the second rising point overflows it. The summary keeps
+                // its own window, so the sample's summary alone is exact and only the reducer sends it to be flown
+                // again.
                 TEST_PEAKS.with(|p| p.set(1));
+                let exact = streamed_exact(&sets, &options, &kinds);
                 let (again, figures) = sample(&sets, &options, None, 0x3ff, &kinds);
                 TEST_PEAKS.with(|p| p.set(16));
+                assert_eq!(exact, (true, false), "{name}: (summary, reducer) exact");
                 assert_eq!(again.status, STATUS_OK, "{name}");
                 assert_eq!(again.flown_again, 1, "{name}: not flown again");
                 assert_eq!(bits(&figures), bits(&want), "{name}: reduction {kind}");

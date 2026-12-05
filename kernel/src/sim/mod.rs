@@ -4,14 +4,14 @@
 // `!(a > b)` is kept where OpenRocket writes it: it is also true for NaN, which the Java relies on.
 #![allow(clippy::neg_cmp_op_on_partial_ord)]
 
-pub mod batch;
-pub mod clock;
-pub mod environment;
-pub mod events;
+pub(crate) mod batch;
+pub(crate) mod clock;
+pub(crate) mod environment;
+pub(crate) mod events;
 pub mod expressions;
-pub mod flight;
-pub mod geodetic;
-pub mod mass;
-pub mod motor;
-pub mod summary;
-pub mod vector;
+pub(crate) mod flight;
+pub(crate) mod geodetic;
+pub(crate) mod mass;
+pub(crate) mod motor;
+pub(crate) mod summary;
+pub(crate) mod vector;

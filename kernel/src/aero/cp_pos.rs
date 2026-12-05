@@ -38,7 +38,7 @@ pub fn supersonic_cp_pos(ar_beta: f64) -> f64 {
 pub fn transonic_cp_pos(mach: f64, aspect_ratio: f64) -> f64 {
     let mach_range = TRANSONIC_CP_END_MACH - TRANSONIC_CP_START_MACH;
     let t = (mach - TRANSONIC_CP_START_MACH) / mach_range;
-    let ar_beta_at_mach2 = aspect_ratio * libm::sqrt(3.0);
+    let ar_beta_at_mach2 = aspect_ratio * f64::sqrt(3.0);
     let endpoint_position = supersonic_cp_pos(ar_beta_at_mach2);
     let delta = endpoint_position - SUBSONIC_CP_POS;
     if delta <= 0.0 {
@@ -129,10 +129,10 @@ mod tests {
     #[test]
     fn transonic_meets_its_endpoints() {
         assert_eq!(transonic_cp_pos(0.5, 2.0), 0.25);
-        let m2 = supersonic_cp_pos(2.0 * libm::sqrt(3.0));
+        let m2 = supersonic_cp_pos(2.0 * f64::sqrt(3.0));
         assert!((transonic_cp_pos(2.0, 2.0) - m2).abs() < 1e-12);
         // A low aspect ratio takes the limiting-quintic branch.
         let low = transonic_cp_pos(1.2, 0.6);
-        assert!(low > 0.25 && low < supersonic_cp_pos(0.6 * libm::sqrt(3.0)));
+        assert!(low > 0.25 && low < supersonic_cp_pos(0.6 * f64::sqrt(3.0)));
     }
 }

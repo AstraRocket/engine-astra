@@ -30,7 +30,8 @@ export type { AstraFlight, FlightEnd } from './sim/flight';
 
 /** What a design reads from its backend: the loaded kernel, and the length unit warnings compare text in. */
 export interface DesignEnvironment {
-  kernel: AstraKernel | null;
+  /** Read at each call that needs it: a backend may replace a kernel that trapped. */
+  readonly kernel: AstraKernel | null;
   /** Read at each staticInfo, as OpenRocket reads its global default unit. */
   lengthUnit: () => string;
 }
@@ -67,6 +68,17 @@ export class AstraNotImplemented extends Error {
   }
 }
 
+/**
+ * A read that needs the kernel while none is loaded: it is loading (again, after one that trapped was dropped), or
+ * its load failed. Not AstraNotImplemented: astra implements the read, and answers it once the kernel is back.
+ */
+export class AstraKernelUnavailable extends Error {
+  constructor(readonly method: string) {
+    super(`astra cannot answer ${method}: its kernel is not loaded (it is loading, or its load failed)`);
+    this.name = 'AstraKernelUnavailable';
+  }
+}
+
 export interface AstraDesign {
   setMotorById(componentId: string, motor: MotorSpec): void;
   setMotorIgnitionById(componentId: string, event: IgnitionEvent, delayS?: number): void;
@@ -96,20 +108,21 @@ export interface AstraDesign {
    */
   aeroForces(mach: number, aoaRad: number, thetaRad: number): { cp: number; cna: number; cn: number };
   /**
-   * astra only, until simulate: each loaded motor's ignition, burnout and ejection from launch, the motor events
-   * handled alone with the simulation time landing on each event (kernel/src/sim/motor.rs, run_timeline).
+   * astra only, with no contract read: each loaded motor's ignition, burnout and ejection from launch, the motor
+   * events handled alone with the simulation time landing on each event (kernel/src/sim/motor/timeline.rs,
+   * run_timeline). Equal events can come out in another order than a flight takes them.
    */
   motorTimeline(): MotorTiming[];
   /**
-   * astra only, until simulate: the motors and the rocket at a time (s) on that timeline: thrust (corrected for an
-   * air pressure in Pa, standard by default), the motors' mass and the launch configuration's mass, CG and inertia.
+   * astra only, with no contract read: the motors and the rocket at a time (s) on that timeline: thrust (corrected for
+   * an air pressure in Pa, standard by default), the motors' mass and the launch configuration's mass, CG and inertia.
    */
   motorState(timeS: number, pressurePa?: number): MotorState;
   /**
    * OpenRocketEngine.simulateJson's FlightResult, with where and why each branch stopped: the flight to the ground,
    * every separated stage flown as a branch of its own, recovery, tumbling and warnings included, under either
    * stepper, the lookup tables, the guide-aware rod clearance and the rail exit probe, with the custom expressions
-   * compiled by expressions/expressions.ts and calculated by the kernel after each step (kernel/src/sim/expressions.rs).
+   * compiled by expressions/expressions.ts and calculated by the kernel after each step (kernel/src/sim/expressions/).
    */
   flight(options?: SimulationOptions): AstraFlight;
   /**

@@ -1,6 +1,6 @@
 // A custom expression's formula as OpenRocket reads it (CustomExpression's ExpressionBuilder, the exp4j that OpenRocket
 // carries): the text with each unary sign marked, its tokens, and the postfix order the operator stack gives them,
-// which the kernel calculates during the flight (kernel/src/sim/expressions.rs) once expressions.ts has compiled it into
+// which the kernel calculates during the flight (kernel/src/sim/expressions/) once expressions.ts has compiled it into
 // ops. astra writes its own parser; what follows is the behavior a formula must meet, OpenRocket's quirks included,
 // since a formula OpenRocket accepts must be accepted and one it refuses refused:
 //

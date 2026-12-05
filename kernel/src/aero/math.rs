@@ -1,5 +1,11 @@
 //! OpenRocket's MathUtil and the java.lang.Math semantics the aero terms rely on. Every transcendental goes through
 //! `libm`, so a native test build and the WASM build compute the same bits.
+//!
+//! The one exception is the square root, which the whole kernel takes from `f64::sqrt`: the WASM `f64.sqrt`
+//! instruction, and the native build's own. IEEE 754 requires sqrt to be correctly rounded and the WASM spec requires
+//! `f64.sqrt` to follow it, as `libm::sqrt` does, so the two give the same result for every argument (NaN for a
+//! negative one). The instruction is far cheaper than `libm`'s software routine, which a flight calls many times a
+//! step.
 
 /// MathUtil.EPSILON.
 pub const EPSILON: f64 = 0.000_000_01;
@@ -59,12 +65,12 @@ pub fn clamp(x: f64, min: f64, max: f64) -> f64 {
 
 /// MathUtil.safeSqrt: a negative argument gives 0.
 pub fn safe_sqrt(d: f64) -> f64 {
-    if d < 0.0 { 0.0 } else { libm::sqrt(d) }
+    if d < 0.0 { 0.0 } else { f64::sqrt(d) }
 }
 
 /// MathUtil.hypot, deliberately not the rounding-careful hypot.
 pub fn hypot(x: f64, y: f64) -> f64 {
-    libm::sqrt(x * x + y * y)
+    f64::sqrt(x * x + y * y)
 }
 
 /// java.lang.Math.max: NaN wins, and +0 is above -0.

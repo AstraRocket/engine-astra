@@ -672,30 +672,37 @@ const PAST_GUIDE = new Set(['cpLocation', 'stability', 'CNα', 'Cn', 'Cτs', 'C�
  * in either mode.
  */
 function seriesOf(b: FlightBranchOutput, mode: SeriesMode, symbols: readonly string[]): FlightSeries {
-  const rows = b.rows;
+  const columns = b.columns;
   const series = {} as FlightSeries;
   // Past the guide the CP is always stored, a number even for a fresh AerodynamicForces.
-  const pastGuide = rows.some((r) => !Number.isNaN(r.cpLocation));
+  const pastGuide = columns.cpLocation.some((v) => !Number.isNaN(v));
   SERIES_KEYS.forEach(([column, key], i) => {
     if (i >= NAMED && mode === 'summary' && !SUMMARY_SYMBOLS.has(key)) return;
     if (!pastGuide && PAST_GUIDE.has(key)) {
       if (i < NAMED) series[key] = [];
       return;
     }
-    series[key] = rows.map((r) => {
-      const v = r[column];
-      if (i < NAMED) return Number.isFinite(v) ? v : Number.NaN;
-      return Number.isFinite(v) ? v : null;
-    });
+    series[key] = shaped(columns[column], i < NAMED ? Number.NaN : null);
   });
   // Each expression calculated, keyed `$` and its symbol, in list order: no series in a branch the listener never ran in.
   if (b.branch.expressions === 1) {
     const own = series as unknown as Record<string, (number | null)[]>;
     symbols.forEach((symbol, k) => {
-      own[`$${symbol}`] = Array.from(b.expressions[k] ?? [], (v) => (Number.isFinite(v) ? v : null));
+      own[`$${symbol}`] = shaped(b.expressions[k] ?? new Float64Array(0), null);
     });
   }
   return series;
+}
+
+/** A column as a series, made in one pass: each finite value as it is, `missing` for the rest. */
+function shaped(column: Float64Array, missing: number | null): (number | null)[] {
+  const n = column.length;
+  const out = new Array<number | null>(n);
+  for (let i = 0; i < n; i++) {
+    const v = column[i]!;
+    out[i] = Number.isFinite(v) ? v : missing;
+  }
+  return out;
 }
 
 function stopOf(end: number, time: number, abortCause: number): FlightStop {

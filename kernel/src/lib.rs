@@ -4,24 +4,27 @@
 //! with them, a flight to the ground, staging, recovery, tumbling and warnings included, every branch recorded in
 //! full, and the batch runner, which flies many samples of one compiled design for their summary figures alone.
 
-pub mod aero;
+pub(crate) mod aero;
+pub(crate) mod bytes;
 pub mod layout;
 pub mod sim;
 
+use bytes::{read_at, read_rows, slice_at, write_at};
 use core::mem::size_of;
 use layout::{
     AeroResult, BatchHeader, BatchModel, BatchResultRow, BatchSample, CheckResult, LAYOUT_VERSION,
-    MODEL_MAGIC, ModelHeader, STATUS_BAD_BATCH, STATUS_BAD_INDEX, STATUS_BAD_MAGIC,
-    STATUS_BAD_SWEEP, STATUS_BAD_VERSION, STATUS_OK, STATUS_TOO_SHORT, SweepPartResult, SweepPoint,
-    SweepPointResult, SweepRequest, SweepResult,
+    MODEL_MAGIC, ModelHeader, ReplayHeader, STATUS_BAD_BATCH, STATUS_BAD_INDEX, STATUS_BAD_MAGIC,
+    STATUS_BAD_VERSION, STATUS_OK, STATUS_SHORT_OUTPUT, STATUS_TOO_SHORT, SweepPartResult,
+    SweepPoint, SweepPointResult, SweepRequest, SweepResult,
 };
-use std::alloc::{Layout, alloc, dealloc};
+use std::alloc::{Layout, alloc, dealloc, handle_alloc_error};
 
 /// Every buffer is 8-byte aligned so its `f64` fields can be read in place.
 const BUFFER_ALIGN: usize = 8;
 
-fn buffer_layout(size: usize) -> Layout {
-    Layout::from_size_align(size.max(1), BUFFER_ALIGN).expect("buffer size overflows")
+/// None for a size no allocation can have (past `isize::MAX` once aligned).
+fn buffer_layout(size: usize) -> Option<Layout> {
+    Layout::from_size_align(size.max(1), BUFFER_ALIGN).ok()
 }
 
 /// The layout this kernel was built for; the front end refuses a kernel that disagrees with its generated layout.
@@ -30,31 +33,97 @@ pub extern "C" fn astra_layout_version() -> u32 {
     LAYOUT_VERSION
 }
 
-/// Memory for the front end to write a buffer into. Free it with `astra_free` and the same size.
+/// Memory for the front end to write a buffer into. Free it with `astra_free` and the same size. A null pointer for a
+/// size no allocation can have; memory the kernel cannot grow to is a trap (`handle_alloc_error`), never a null
+/// pointer the caller might write through.
 #[unsafe(no_mangle)]
 pub extern "C" fn astra_alloc(size: usize) -> *mut u8 {
+    let Some(layout) = buffer_layout(size) else {
+        return core::ptr::null_mut();
+    };
     // SAFETY: the layout has a non-zero size.
-    unsafe { alloc(buffer_layout(size)) }
+    let ptr = unsafe { alloc(layout) };
+    if ptr.is_null() {
+        handle_alloc_error(layout);
+    }
+    ptr
 }
 
 /// # Safety
-/// `ptr` must come from `astra_alloc(size)` with this same `size`, and must not be used again.
+/// `ptr` must come from `astra_alloc(size)` with this same `size`, and must not be used again. A null `ptr` is
+/// ignored.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn astra_free(ptr: *mut u8, size: usize) {
+    // A size astra_alloc refused has no allocation behind it.
+    let Some(layout) = buffer_layout(size) else {
+        return;
+    };
+    if ptr.is_null() {
+        return;
+    }
     // SAFETY: the caller's contract above.
-    unsafe { dealloc(ptr, buffer_layout(size)) }
+    unsafe { dealloc(ptr, layout) }
+}
+
+/// Bytes in front of every answer the kernel allocates itself (`astra_flight`, `astra_expression_replay`): the
+/// answer's length, which `astra_answer_size` reports and `astra_free_answer` frees by, so the front end never restates
+/// a size the kernel computed.
+const ANSWER_PREFIX: usize = 8;
+
+/// An answer copied into kernel memory behind its length; null when no allocation can hold it.
+fn answer(bytes: &[u8]) -> *mut u8 {
+    let Some(total) = bytes.len().checked_add(ANSWER_PREFIX) else {
+        return core::ptr::null_mut();
+    };
+    let base = astra_alloc(total);
+    if base.is_null() {
+        return base;
+    }
+    // SAFETY: astra_alloc returned `total` bytes, 8-byte aligned: room for the length, then for exactly these bytes.
+    unsafe {
+        base.cast::<usize>().write(bytes.len());
+        let ptr = base.add(ANSWER_PREFIX);
+        core::ptr::copy_nonoverlapping(bytes.as_ptr(), ptr, bytes.len());
+        ptr
+    }
+}
+
+/// The length of an answer `astra_flight` or `astra_expression_replay` returned.
+///
+/// # Safety
+/// `ptr` must be a non-null answer from one of them that has not been freed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn astra_answer_size(ptr: *const u8) -> usize {
+    // SAFETY: the caller's contract above; `answer` wrote the length just before the answer.
+    unsafe { ptr.sub(ANSWER_PREFIX).cast::<usize>().read() }
+}
+
+/// Frees an answer `astra_flight` or `astra_expression_replay` returned, by the length the kernel stored with it. A
+/// null `ptr` is ignored.
+///
+/// # Safety
+/// `ptr` must be null, or an answer from one of them that has not been freed, and must not be used again.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn astra_free_answer(ptr: *mut u8) {
+    if ptr.is_null() {
+        return;
+    }
+    // SAFETY: the caller's contract above; `answer` allocated the length and the answer together.
+    unsafe {
+        let base = ptr.sub(ANSWER_PREFIX);
+        let size = base.cast::<usize>().read();
+        astra_free(base, size + ANSWER_PREFIX);
+    }
 }
 
 /// Reads a model header and reports what arrived.
 pub fn check_model(bytes: &[u8]) -> CheckResult {
-    if bytes.len() < size_of::<ModelHeader>() {
+    let Some(h) = read_at::<ModelHeader>(bytes, 0) else {
         return CheckResult {
             status: STATUS_TOO_SHORT,
             ..CheckResult::default()
         };
-    }
-    // SAFETY: the slice holds at least one header; read_unaligned needs no alignment.
-    let h = unsafe { core::ptr::read_unaligned(bytes.as_ptr().cast::<ModelHeader>()) };
+    };
     let status = if h.magic != MODEL_MAGIC {
         STATUS_BAD_MAGIC
     } else if h.layout_version != LAYOUT_VERSION {
@@ -82,8 +151,7 @@ fn read_model(bytes: &[u8]) -> Result<aero::Model, u32> {
     if checked.status != STATUS_OK {
         return Err(checked.status);
     }
-    // SAFETY: check_model accepted a full header.
-    let header = unsafe { core::ptr::read_unaligned(bytes.as_ptr().cast::<ModelHeader>()) };
+    let header = read_at::<ModelHeader>(bytes, 0).ok_or(STATUS_TOO_SHORT)?;
     let model = aero::Model::read(header, bytes).ok_or(STATUS_TOO_SHORT)?;
     if !model.valid() {
         return Err(STATUS_BAD_INDEX);
@@ -94,7 +162,7 @@ fn read_model(bytes: &[u8]) -> Result<aero::Model, u32> {
 /// A model buffer's aero tables and its motor tables, or the status that refuses it.
 fn read_motor_model(bytes: &[u8]) -> Result<(aero::Model, sim::motor::MotorModel), u32> {
     let model = read_model(bytes)?;
-    let motors = sim::motor::MotorModel::read(&model.header, bytes).ok_or(STATUS_TOO_SHORT)?;
+    let motors = sim::motor::MotorModel::read(&model, bytes).ok_or(STATUS_TOO_SHORT)?;
     if !motors.valid(&model) {
         return Err(STATUS_BAD_INDEX);
     }
@@ -109,8 +177,8 @@ pub fn motor_timeline(bytes: &[u8], out: &mut [u8]) -> u32 {
         Err(status) => return status,
     };
     let row = size_of::<layout::MotorTimelineRow>();
-    if out.len() < motors.motors.len() * row {
-        return STATUS_BAD_SWEEP;
+    if bytes::rows_end(0, motors.motors.len(), row).is_none_or(|size| out.len() < size) {
+        return STATUS_SHORT_OUTPUT;
     }
     let mut set = sim::motor::MotorSet::new(&model, &motors);
     sim::motor::run_timeline(&mut set, f64::INFINITY);
@@ -239,8 +307,8 @@ pub fn flight(model: &[u8], options: &[u8]) -> Vec<u8> {
 }
 
 /// A recorded branch replayed through the custom expressions an options buffer carries (sim::expressions::replay):
-/// `rows` holds `count` FlightRow rows then `count` ReplayPoint rows. The answer is a `u32` (1 when the listener ran
-/// at all), a `u32` (the expressions' count), then their values, that count per row; empty for a refused buffer.
+/// `rows` holds `count` FlightRow rows then `count` ReplayPoint rows. The answer is a ReplayHeader (whether the
+/// listener ran at all, the expressions' count), then their values, that count per row; empty for a refused buffer.
 pub fn expression_replay(options: &[u8], rows: &[u8], count: usize) -> Vec<u8> {
     let Ok(settings) = sim::flight::Settings::read(options) else {
         return Vec::new();
@@ -248,14 +316,12 @@ pub fn expression_replay(options: &[u8], rows: &[u8], count: usize) -> Vec<u8> {
     let Some(program) = settings.expressions else {
         return Vec::new();
     };
-    let row = size_of::<layout::FlightRow>();
-    let point = size_of::<layout::ReplayPoint>();
-    let flight_rows: Option<Vec<layout::FlightRow>> =
-        (0..count).map(|i| read_at(rows, i * row)).collect();
-    let points: Option<Vec<layout::ReplayPoint>> = (0..count)
-        .map(|i| read_at(rows, count * row + i * point))
-        .collect();
-    let (Some(flight_rows), Some(points)) = (flight_rows, points) else {
+    let Some(flight_rows) = read_rows::<layout::FlightRow>(rows, 0, count) else {
+        return Vec::new();
+    };
+    // The rows fit, so their end does not overflow.
+    let points_at = count * size_of::<layout::FlightRow>();
+    let Some(points) = read_rows::<layout::ReplayPoint>(rows, points_at, count) else {
         return Vec::new();
     };
     let (values, ran) = sim::expressions::replay(
@@ -265,17 +331,21 @@ pub fn expression_replay(options: &[u8], rows: &[u8], count: usize) -> Vec<u8> {
         &flight_rows,
         &points,
     );
-    let mut out = vec![0u8; 8 + values.len() * size_of::<f64>()];
-    write_at(&mut out, 0, u32::from(ran));
-    write_at(&mut out, 4, (values.len() / count.max(1)) as u32);
+    let head = size_of::<ReplayHeader>();
+    let mut out = vec![0u8; head + values.len() * size_of::<f64>()];
+    let header = ReplayHeader {
+        ran: u32::from(ran),
+        expression_count: (values.len() / count.max(1)) as u32,
+    };
+    write_at(&mut out, 0, header);
     for (i, v) in values.iter().enumerate() {
-        write_at(&mut out, 8 + i * size_of::<f64>(), *v);
+        write_at(&mut out, head + i * size_of::<f64>(), *v);
     }
     out
 }
 
-/// Replays a branch (`expression_replay`) and returns its answer in memory the caller frees with `astra_free`, its
-/// size `8 + count * expressions * 8`, or a null pointer for a refused buffer.
+/// Replays a branch (`expression_replay`) and returns its answer in kernel memory, which the caller reads
+/// `astra_answer_size` bytes of and frees with `astra_free_answer`; a null pointer for a refused buffer.
 ///
 /// # Safety
 /// `options` must address `options_len` bytes and `rows` `rows_len` bytes.
@@ -298,14 +368,12 @@ pub unsafe extern "C" fn astra_expression_replay(
     if bytes.is_empty() {
         return core::ptr::null_mut();
     }
-    let ptr = astra_alloc(bytes.len());
-    // SAFETY: astra_alloc returned room for exactly these bytes.
-    unsafe { core::ptr::copy_nonoverlapping(bytes.as_ptr(), ptr, bytes.len()) };
-    ptr
+    answer(&bytes)
 }
 
 /// Flies a flight buffer (the stage sets' models) under an options buffer (FlightOptions and its levels) and returns
-/// the answer `flight` describes in memory the caller frees with `astra_free`, its size read from the header's counts.
+/// the answer `flight` describes in kernel memory, which the caller reads `astra_answer_size` bytes of and frees with
+/// `astra_free_answer`.
 ///
 /// # Safety
 /// `model` must address `len` bytes and `options` `options_len` bytes.
@@ -323,25 +391,7 @@ pub unsafe extern "C" fn astra_flight(
             core::slice::from_raw_parts(options, options_len),
         )
     };
-    let ptr = astra_alloc(bytes.len());
-    // SAFETY: astra_alloc returned room for exactly these bytes.
-    unsafe { core::ptr::copy_nonoverlapping(bytes.as_ptr(), ptr, bytes.len()) };
-    ptr
-}
-
-/// A `T` at `at` in `bytes`, if it fits.
-fn read_at<T: Copy>(bytes: &[u8], at: usize) -> Option<T> {
-    if bytes.len() < at.checked_add(size_of::<T>())? {
-        return None;
-    }
-    // SAFETY: the bounds were checked above; read_unaligned needs no alignment; T is repr(C) plain data.
-    Some(unsafe { core::ptr::read_unaligned(bytes.as_ptr().add(at).cast::<T>()) })
-}
-
-/// `bytes[offset..offset + length]`, if it lies inside.
-fn slice_at(bytes: &[u8], offset: u32, length: u32) -> Option<&[u8]> {
-    let start = offset as usize;
-    bytes.get(start..start.checked_add(length as usize)?)
+    answer(&bytes)
 }
 
 /// Bytes a batch's answer needs: a BatchResultRow per sample, then each sample's expression figures.
@@ -356,7 +406,7 @@ pub fn batch_size(samples: usize, expressions: usize) -> Option<usize> {
 /// A batch: every sample in the samples buffer flown on its model from the models buffer (sim::batch), one
 /// BatchResultRow per sample into `out`, in order, then each sample's expression figures. A sample whose model or
 /// options the kernel refuses reports that status in its row and the rest still fly. STATUS_BAD_BATCH for a samples
-/// buffer whose counts or rows overrun it, STATUS_BAD_SWEEP for an output shorter than its answer.
+/// buffer whose counts or rows overrun it, STATUS_SHORT_OUTPUT for an output shorter than its answer.
 pub fn batch(models: &[u8], samples: &[u8], out: &mut [u8]) -> u32 {
     let Some(h) = read_at::<BatchHeader>(samples, 0) else {
         return STATUS_BAD_BATCH;
@@ -365,41 +415,45 @@ pub fn batch(models: &[u8], samples: &[u8], out: &mut [u8]) -> u32 {
     let expressions = h.expression_count as usize;
     let row = size_of::<BatchResultRow>();
     if batch_size(count, expressions).is_none_or(|size| out.len() < size) {
-        return STATUS_BAD_SWEEP;
+        return STATUS_SHORT_OUTPUT;
     }
-    let mut at = size_of::<BatchHeader>();
-    let mut entries = Vec::with_capacity(model_count);
-    for _ in 0..model_count {
-        let Some(m) = read_at::<BatchModel>(samples, at) else {
-            return STATUS_BAD_BATCH;
-        };
-        let Some(bytes) = slice_at(models, m.offset, m.length) else {
-            return STATUS_BAD_BATCH;
-        };
-        entries.push(bytes);
-        at += size_of::<BatchModel>();
-    }
-    let mut rows = Vec::with_capacity(count);
-    for _ in 0..count {
-        let Some(s) = read_at::<BatchSample>(samples, at) else {
-            return STATUS_BAD_BATCH;
-        };
-        let options = slice_at(samples, s.options_offset, s.options_length);
-        let probe = slice_at(samples, s.probe_offset, s.probe_length);
-        let (Some(options), Some(probe)) = (options, probe) else {
-            return STATUS_BAD_BATCH;
-        };
-        rows.push((
-            s.model as usize,
-            options,
-            (s.probe_length > 0).then_some(probe),
-        ));
-        at += size_of::<BatchSample>();
-    }
-    let reductions: Option<Vec<u32>> = (0..expressions)
-        .map(|k| read_at::<u32>(samples, at + k * size_of::<u32>()))
+    // Each table is checked to fit before it is read, so the next one's offset does not overflow.
+    let models_at = size_of::<BatchHeader>();
+    let Some(model_rows) = read_rows::<BatchModel>(samples, models_at, model_count) else {
+        return STATUS_BAD_BATCH;
+    };
+    let entries: Option<Vec<&[u8]>> = model_rows
+        .iter()
+        .map(|m| slice_at(models, m.offset as usize, m.length as usize))
         .collect();
-    let Some(reductions) = reductions else {
+    let Some(entries) = entries else {
+        return STATUS_BAD_BATCH;
+    };
+    let samples_at = models_at + model_count * size_of::<BatchModel>();
+    let Some(sample_rows) = read_rows::<BatchSample>(samples, samples_at, count) else {
+        return STATUS_BAD_BATCH;
+    };
+    let rows: Option<Vec<_>> = sample_rows
+        .iter()
+        .map(|s| {
+            let options = slice_at(
+                samples,
+                s.options_offset as usize,
+                s.options_length as usize,
+            )?;
+            let probe = slice_at(samples, s.probe_offset as usize, s.probe_length as usize)?;
+            Some((
+                s.model as usize,
+                options,
+                (s.probe_length > 0).then_some(probe),
+            ))
+        })
+        .collect();
+    let Some(rows) = rows else {
+        return STATUS_BAD_BATCH;
+    };
+    let reductions_at = samples_at + count * size_of::<BatchSample>();
+    let Some(reductions) = read_rows::<u32>(samples, reductions_at, expressions) else {
         return STATUS_BAD_BATCH;
     };
     if reductions.iter().any(|&r| r > layout::REDUCE_APOGEE) {
@@ -489,7 +543,7 @@ pub fn motor_eval(bytes: &[u8], time: f64, pressure: f64, out: &mut [u8]) -> u32
     }
     let (n, p) = (motors.motors.len(), motors.placements.len());
     if out.len() < motor_eval_size(n, p) {
-        return STATUS_BAD_SWEEP;
+        return STATUS_SHORT_OUTPUT;
     }
     let mut set = sim::motor::MotorSet::new(&model, &motors);
     sim::motor::run_timeline(&mut set, time);
@@ -582,16 +636,18 @@ pub fn aero_forces(bytes: &[u8], mach: f64, aoa: f64, theta: f64) -> AeroResult 
     }
 }
 
-/// Bytes a sweep's output needs for this many points and parts.
-pub fn sweep_output_size(points: usize, parts: usize) -> usize {
-    size_of::<SweepResult>()
-        + points * size_of::<SweepPointResult>()
-        + points * parts * size_of::<SweepPartResult>()
-}
-
-fn write_at<T: Copy>(out: &mut [u8], at: usize, value: T) {
-    // SAFETY: callers check `out` holds `at` plus the value; write_unaligned needs no alignment.
-    unsafe { core::ptr::write_unaligned(out.as_mut_ptr().add(at).cast::<T>(), value) };
+/// Bytes a sweep's output needs for this many points and parts; None past what a buffer can hold.
+pub fn sweep_output_size(points: usize, parts: usize) -> Option<usize> {
+    let totals = bytes::rows_end(
+        size_of::<SweepResult>(),
+        points,
+        size_of::<SweepPointResult>(),
+    )?;
+    bytes::rows_end(
+        totals,
+        points.checked_mul(parts)?,
+        size_of::<SweepPartResult>(),
+    )
 }
 
 /// The aero sweep of a model buffer over a request buffer (SweepRequest and its points), written into `out`:
@@ -599,27 +655,12 @@ fn write_at<T: Copy>(out: &mut [u8], at: usize, value: T) {
 pub fn aero_sweep(model: &[u8], request: &[u8], out: &mut [u8]) -> u32 {
     let status = match read_model(model) {
         Ok(m) => {
-            let head = size_of::<SweepRequest>();
-            if request.len() < head {
-                STATUS_BAD_SWEEP
-            } else {
-                // SAFETY: the request holds at least its header.
-                let req =
-                    unsafe { core::ptr::read_unaligned(request.as_ptr().cast::<SweepRequest>()) };
-                let n = req.point_count as usize;
-                let row = size_of::<SweepPoint>();
-                if request.len() < head + n * row || out.len() < sweep_output_size(n, m.parts.len())
-                {
-                    STATUS_BAD_SWEEP
-                } else {
-                    let points: Vec<SweepPoint> = (0..n)
-                        // SAFETY: the bounds were checked above.
-                        .map(|i| unsafe {
-                            core::ptr::read_unaligned(
-                                request.as_ptr().add(head + i * row).cast::<SweepPoint>(),
-                            )
-                        })
-                        .collect();
+            let req = read_at::<SweepRequest>(request, 0);
+            let n = req.map_or(0, |r| r.point_count as usize);
+            let points = read_rows::<SweepPoint>(request, size_of::<SweepRequest>(), n);
+            let fits = sweep_output_size(n, m.parts.len()).is_some_and(|size| out.len() >= size);
+            match (req, points) {
+                (Some(req), Some(points)) if fits => {
                     let angles = aero::sweep::SweepAngles {
                         aoa: req.aoa,
                         theta: req.theta,
@@ -647,6 +688,7 @@ pub fn aero_sweep(model: &[u8], request: &[u8], out: &mut [u8]) -> u32 {
                     );
                     return STATUS_OK;
                 }
+                _ => STATUS_SHORT_OUTPUT,
             }
         }
         Err(status) => status,
@@ -686,21 +728,23 @@ pub unsafe extern "C" fn astra_aero_sweep(
 }
 
 fn read_grid(grid: &[u8]) -> Option<(Vec<f64>, Vec<f64>)> {
-    let head = size_of::<layout::TableGrid>();
-    if grid.len() < head {
-        return None;
-    }
-    // SAFETY: the grid holds at least its header.
-    let g = unsafe { core::ptr::read_unaligned(grid.as_ptr().cast::<layout::TableGrid>()) };
+    let g = read_at::<layout::TableGrid>(grid, 0)?;
     let (m, a) = (g.mach_count as usize, g.aoa_count as usize);
-    if m == 0 || a == 0 || grid.len() < head + (m + a) * 8 {
+    if m == 0 || a == 0 {
         return None;
     }
-    let at = |i: usize| -> f64 {
-        // SAFETY: the bounds were checked above.
-        unsafe { core::ptr::read_unaligned(grid.as_ptr().add(head + i * 8).cast::<f64>()) }
-    };
-    Some(((0..m).map(at).collect(), (m..m + a).map(at).collect()))
+    let mut machs = read_rows::<f64>(grid, size_of::<layout::TableGrid>(), m.checked_add(a)?)?;
+    let aoas = machs.split_off(m);
+    Some((machs, aoas))
+}
+
+/// Bytes a table of these Mach numbers and angles holds, a TableRow per pair; None past what a buffer can hold.
+fn table_size(machs: &[f64], aoas: &[f64]) -> Option<usize> {
+    bytes::rows_end(
+        0,
+        machs.len().checked_mul(aoas.len())?,
+        size_of::<layout::TableRow>(),
+    )
 }
 
 /// Tabulates a model buffer over a grid buffer (TableGrid, Mach numbers, angles), writing `mach_count x aoa_count`
@@ -711,10 +755,10 @@ pub fn aero_table(model: &[u8], grid: &[u8], out: &mut [u8]) -> u32 {
         Err(status) => return status,
     };
     let Some((machs, aoas)) = read_grid(grid) else {
-        return STATUS_BAD_SWEEP;
+        return STATUS_SHORT_OUTPUT;
     };
-    if out.len() < machs.len() * aoas.len() * size_of::<layout::TableRow>() {
-        return STATUS_BAD_SWEEP;
+    if table_size(&machs, &aoas).is_none_or(|size| out.len() < size) {
+        return STATUS_SHORT_OUTPUT;
     }
     let table = aero::table::AeroTable::build(&m, machs, aoas);
     for (i, row) in table.rows.iter().enumerate() {
@@ -747,19 +791,15 @@ pub unsafe extern "C" fn astra_aero_table(
 /// Interpolates a table (its grid buffer and its rows) at a Mach number and angle (rad) into `out`.
 pub fn aero_table_lookup(grid: &[u8], rows: &[u8], mach: f64, aoa: f64, out: &mut [u8]) -> u32 {
     let Some((machs, aoas)) = read_grid(grid) else {
-        return STATUS_BAD_SWEEP;
+        return STATUS_SHORT_OUTPUT;
     };
-    let size = size_of::<layout::TableRow>();
-    let n = machs.len() * aoas.len();
-    if rows.len() < n * size || out.len() < size {
-        return STATUS_BAD_SWEEP;
+    if out.len() < size_of::<layout::TableRow>() || table_size(&machs, &aoas).is_none() {
+        return STATUS_SHORT_OUTPUT;
     }
-    let rows = (0..n)
-        // SAFETY: the bounds were checked above.
-        .map(|i| unsafe {
-            core::ptr::read_unaligned(rows.as_ptr().add(i * size).cast::<layout::TableRow>())
-        })
-        .collect();
+    // The table's size did not overflow, so neither does its row count.
+    let Some(rows) = read_rows(rows, 0, machs.len() * aoas.len()) else {
+        return STATUS_SHORT_OUTPUT;
+    };
     let table = aero::table::AeroTable { machs, aoas, rows };
     write_at(out, 0, table.lookup(mach, aoa));
     STATUS_OK
@@ -797,7 +837,7 @@ pub fn aero_point(model: &[u8], mach: f64, aoa: f64, out: &mut [u8]) -> u32 {
         Err(status) => return status,
     };
     if out.len() < size_of::<layout::TableRow>() {
-        return STATUS_BAD_SWEEP;
+        return STATUS_SHORT_OUTPUT;
     }
     let mut noses: Vec<_> = (0..m.bodies.len()).map(|_| None).collect();
     write_at(out, 0, aero::table::direct(&m, mach, aoa, &mut noses));
@@ -1012,6 +1052,33 @@ mod tests {
             sim::flight::Settings::read(&[0; 8]),
             Err(layout::STATUS_BAD_OPTIONS)
         ));
+    }
+
+    #[test]
+    fn an_answer_carries_its_size_and_frees_by_it() {
+        let bytes = header_bytes(&good());
+        // SAFETY: the buffers address their lengths; the answer is freed once, after its last read.
+        unsafe {
+            let out = astra_flight(bytes.as_ptr(), bytes.len(), [].as_ptr(), 0);
+            assert!(!out.is_null());
+            assert_eq!(astra_answer_size(out), size_of::<layout::FlightHeader>());
+            let header = core::ptr::read_unaligned(out.cast::<layout::FlightHeader>());
+            assert_eq!(header.status, STATUS_BAD_INDEX);
+            astra_free_answer(out);
+            astra_free_answer(core::ptr::null_mut());
+            assert!(astra_expression_replay(bytes.as_ptr(), 0, [].as_ptr(), 0, 0).is_null());
+        }
+    }
+
+    #[test]
+    fn a_size_no_allocation_can_have_is_a_null_pointer() {
+        assert!(astra_alloc(usize::MAX).is_null());
+        assert!(astra_alloc(isize::MAX as usize).is_null());
+        // SAFETY: a null pointer, or a size astra_alloc refused, frees nothing.
+        unsafe {
+            astra_free(core::ptr::null_mut(), 8);
+            astra_free(core::ptr::null_mut(), usize::MAX);
+        }
     }
 
     #[test]

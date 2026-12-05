@@ -3,7 +3,7 @@
 // IndexExpression (`h[2.5]`, a series at a time) and RangeExpression (`h[1:3]`, a series' samples over a time range).
 //
 // The kernel calculates them during the flight, as CustomExpressionSimulationListener does after each step
-// (kernel/src/sim/expressions.rs): each expression that flies is compiled here into the kernel's program (layout
+// (kernel/src/sim/expressions/): each expression that flies is compiled here into the kernel's program (layout
 // ExpressionSet), its formula and each part's formulas in exp4j's postfix order, every variable resolved to the
 // flight's type it reads (a built-in type, an earlier expression, or a type no branch ever has) and every part's
 // hash to the part it stands for.
@@ -424,8 +424,27 @@ export interface CompiledExpressions {
   symbols: string[];
 }
 
-/** The list read as api/Expressions reads it, the expressions with no fault compiled for the kernel, in list order. */
+/** Lists compiled lately, by their symbols and formulas, the latest last: flight after flight compiles the same list. */
+const compiledLists = new Map<string, CompiledExpressions>();
+const COMPILED_LISTS_KEPT = 8;
+
+/**
+ * The list read as api/Expressions reads it, the expressions with no fault compiled for the kernel, in list order. A
+ * list compiled lately is not compiled again: the program depends only on each symbol and formula. The program buffer
+ * is shared, so it is only ever copied from; the symbols are the caller's own.
+ */
 export function compileExpressions(list: readonly ExpressionSpec[]): CompiledExpressions {
+  const key = JSON.stringify(list.map((spec) => [spec.symbol ?? '', spec.expression ?? '']));
+  let compiled = compiledLists.get(key);
+  if (compiled === undefined) compiled = compileList(list);
+  else compiledLists.delete(key);
+  compiledLists.set(key, compiled);
+  const oldest = compiledLists.keys().next();
+  if (compiledLists.size > COMPILED_LISTS_KEPT && oldest.done !== true) compiledLists.delete(oldest.value);
+  return { program: compiled.program, symbols: [...compiled.symbols] };
+}
+
+function compileList(list: readonly ExpressionSpec[]): CompiledExpressions {
   const { flown } = readList(list);
   const symbols = flown.map((e) => e.symbol);
   if (flown.length === 0) return { program: null, symbols };

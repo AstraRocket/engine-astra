@@ -1,7 +1,7 @@
 // The compile step for the motors: what a flight reads of each loaded motor once (its curve, its mount's placements
 // and nozzles, its ignition setup), the stages the ignition rules read, and the launch configuration's structure,
 // written into the model buffer after the pool (kernel/src/layout.rs: StageEntry, MotorEntry, MotorPlacement,
-// MassBody). Everything that moves with time is the kernel's (kernel/src/sim/motor.rs).
+// MassBody). Everything that moves with time is the kernel's (kernel/src/sim/motor/).
 import {
   AxialStage,
   type ComponentAssembly,

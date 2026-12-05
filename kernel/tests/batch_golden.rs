@@ -11,7 +11,7 @@
 use astra_kernel::layout::{
     BatchHeader, BatchModel, BatchResultRow, BatchSample, FlightBranchRow, FlightEventRow,
     FlightHeader, FlightRow, FlightWarningRow, REDUCE_APOGEE, REDUCE_FINAL, REDUCE_MAX, REDUCE_MIN,
-    STATUS_BAD_BATCH, STATUS_BAD_INDEX, STATUS_BAD_SWEEP, STATUS_OK,
+    STATUS_BAD_BATCH, STATUS_BAD_INDEX, STATUS_OK, STATUS_SHORT_OUTPUT,
 };
 use astra_kernel::sim::expressions::reduce;
 use std::path::PathBuf;
@@ -215,7 +215,7 @@ fn a_batch_refuses_what_overruns_it_and_reports_a_bad_sample_in_its_row() {
     // Too little room for the answer, and a sample row past the end.
     assert_eq!(
         astra_kernel::batch(&model, &buffer, &mut [0u8; 8]),
-        STATUS_BAD_SWEEP
+        STATUS_SHORT_OUTPUT
     );
     let mut out = vec![0u8; 2 * size_of::<BatchResultRow>()];
     assert_eq!(

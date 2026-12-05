@@ -15,6 +15,7 @@ use core::f64::consts::PI;
 use core::mem::size_of;
 
 /// DataStore: what the last evaluation computed, recorded at the start of a step.
+#[derive(Clone)]
 pub(super) struct Store {
     pub(super) time_step: f64,
     pub(super) conditions: Option<Conditions>,
@@ -68,56 +69,70 @@ impl FlightRow {
 }
 
 impl Flight<'_> {
-    /// SimulationStatus.storeData's new point. A summarized flight keeps only the last point: the one before it is
-    /// final once this one is stored, and goes to the first branch's summary.
-    /// The point before it is final then: the expressions' series take it in, and a batch flight's figures.
+    /// SimulationStatus.storeData's new point. The point before it is final then: the expressions' series take it in,
+    /// and so does a batch flight's first branch (`point_final`). A summarized flight keeps only the last point, so
+    /// the one before it is dropped.
     fn push_row(&mut self, r: FlightRow) {
         let n = self.expression_count;
         let evaluating = self.evaluating();
-        if let Some(last) = self.rows.last() {
-            let at = (self.rows.len() - 1) * n;
-            let values = &self.values[at..at + n];
-            if evaluating && let Some(e) = self.evaluator.as_mut() {
-                e.feed(last, values);
-            }
-            if let Some(s) = self.summary.as_mut() {
-                if self.finished.is_empty() {
-                    s.point(last);
-                    if let Some(reducer) = self.reducer.as_mut() {
-                        reducer.point(last, values);
-                    }
-                }
-                self.rows.pop();
-                self.values.truncate(at);
-            }
+        if let Some(last) = self.branch.rows.last()
+            && evaluating
+            && let Some(e) = self.evaluator.as_mut()
+        {
+            let at = (self.branch.rows.len() - 1) * n;
+            e.feed(last, &self.branch.values[at..at + n]);
         }
-        self.rows.push(r);
-        self.values.resize(self.values.len() + n, f64::NAN);
+        if self.summary.is_some() && !self.branch.rows.is_empty() {
+            self.point_final();
+            self.branch.rows.pop();
+            self.branch.values.truncate(self.branch.rows.len() * n);
+        }
+        self.branch.rows.push(r);
+        self.branch
+            .values
+            .resize(self.branch.values.len() + n, f64::NAN);
+    }
+
+    /// The branch's last point is final (the next is stored, or the branch has ended): in the first branch of a
+    /// batch flight, its summary and its expressions' figures take it in.
+    pub(super) fn point_final(&mut self) {
+        if !self.finished.is_empty() {
+            return;
+        }
+        let (Some(s), Some(last)) = (self.summary.as_mut(), self.branch.rows.last()) else {
+            return;
+        };
+        s.point(last);
+        if let Some(reducer) = self.reducer.as_mut() {
+            let n = self.expression_count;
+            let at = (self.branch.rows.len() - 1) * n;
+            reducer.point(last, &self.branch.values[at..at + n]);
+        }
     }
 
     /// SimulationStatus.storeData: a new point and the status' own figures.
     pub(super) fn store_status(&mut self) {
         let mut r = FlightRow::nan();
-        let p = self.position;
-        let v = self.velocity;
-        r.time = self.time;
+        let p = self.branch.position;
+        let v = self.branch.velocity;
+        r.time = self.branch.time;
         r.altitude = p.z;
-        r.altitude_above_sea = self.world.alt;
+        r.altitude_above_sea = self.branch.world.alt;
         r.position_x = p.x;
         r.position_y = p.y;
-        r.latitude = self.world.latitude_deg();
-        r.longitude = self.world.longitude_deg();
+        r.latitude = self.branch.world.latitude_deg();
+        r.longitude = self.branch.world.longitude_deg();
         r.position_xy = hypot(p.x, p.y);
         r.position_direction = (libm::atan2(p.x, p.y) + 2.0 * PI) % (2.0 * PI);
         r.velocity_xy = hypot(v.x, v.y);
         r.velocity_z = v.z;
         // setMaxZVelocity(Math.max(vz, max)): a NaN never replaces the most.
-        let most = jmax(v.z, self.max_z_velocity);
-        if most > self.max_z_velocity {
-            self.max_z_velocity = most;
+        let most = jmax(v.z, self.branch.max_z_velocity);
+        if most > self.branch.max_z_velocity {
+            self.branch.max_z_velocity = most;
         }
         r.velocity_total = v.length();
-        let c = self.orientation.rotate_z();
+        let c = self.branch.orientation.rotate_z();
         r.orientation_theta = libm::atan2(c.z, hypot(c.x, c.y));
         r.orientation_phi = (libm::atan2(c.x, c.y) + 2.0 * PI) % (2.0 * PI);
         // (System.nanoTime() - simulationStartWallTime) / 1e9: seconds. Only `tc` reads it, so a flight none of whose
@@ -130,14 +145,14 @@ impl Flight<'_> {
 
     /// The current stepper's DataStore.storeData into the last point.
     pub(super) fn store_data(&mut self) {
-        let rod_cleared = self.rod_cleared;
+        let rod_cleared = self.branch.rod_cleared;
         let length_aerodynamic = self.model.header.length_aerodynamic;
         let aero_damping = self.aerodynamic_damping();
         let s = &self.stores[self.slot()];
         let jet = s
             .rocket_mass
-            .map(|m| self.motors.jet_damping(self.time, m.cm.x));
-        let Some(r) = self.rows.last_mut() else {
+            .map(|m| self.motors.jet_damping(self.branch.time, m.cm.x));
+        let Some(r) = self.branch.rows.last_mut() else {
             return;
         };
         let past_guide = rod_cleared && s.forces.is_some();
@@ -158,7 +173,7 @@ impl Flight<'_> {
         ]
         .iter()
         .fold(0, |bits, &(on, bit)| if on { bits | bit } else { bits });
-        self.stored |= stored;
+        self.branch.stored |= stored;
         r.thrust_force = s.thrust_force;
         r.thrust_correction = s.thrust_correction;
         r.gravity = s.gravity;
@@ -346,7 +361,7 @@ fn damping_ratio(damping: f64, corrective: f64, longitudinal_inertia: f64) -> f6
     if product.is_nan() || product <= 0.0 {
         return f64::NAN;
     }
-    let denominator = 2.0 * libm::sqrt(product);
+    let denominator = 2.0 * f64::sqrt(product);
     if denominator.is_nan() || denominator <= 0.0 {
         return f64::NAN;
     }
@@ -365,7 +380,7 @@ fn natural_frequency(corrective: f64, longitudinal_inertia: f64) -> f64 {
     if ratio.is_nan() || ratio < 0.0 {
         return f64::NAN;
     }
-    libm::sqrt(ratio)
+    f64::sqrt(ratio)
 }
 
 #[cfg(test)]
