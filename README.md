@@ -4,7 +4,7 @@ astra is the app's second engine, written for this project: a **TypeScript front
 
 **astra never falls back to OpenRocket.** It answers every contract read itself. There is no per-method routing: a read it did not implement would throw `AstraNotImplemented` (none does today), and a read while its kernel is not loaded (loading, reloading after a trap, or a failed load) throws `AstraKernelUnavailable`. A kernel that fails to load fails the engine's load, with Retry, as an OpenRocket load does.
 
-Users pick it in **Settings ▸ Simulation ▸ Engine** (`SELECTABLE_BACKENDS` in `web/src/engine/backend.ts`). The default, Automatic, stays OpenRocket (WASM, falling back to JS). The choice is a stored preference, applied by reloading the page; the address never picks the engine.
+Users pick it in **Settings ▸ Simulation ▸ Engine** (`SELECTABLE_BACKENDS` in `web/src/engine/backend.ts`), where it is offered as a beta: **Astra (beta)** in the picker and the badge's tooltip, in every locale. The default, Automatic, stays OpenRocket (WASM, falling back to JS). The choice is a stored preference, applied by reloading the page; the address never picks the engine.
 
 The committed outputs let the web app build without Rust:
 
