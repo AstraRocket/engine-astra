@@ -445,7 +445,8 @@ export async function loadKernel(source: KernelSource, options: LoadKernelOption
   if (version !== LAYOUT_VERSION) throw new KernelLayoutMismatch(version);
   const exported = raw as unknown as Record<string, unknown>;
   for (const name of NEWEST_EXPORTS) {
-    if (typeof exported[name] !== 'function') throw new Error(`astra kernel has no ${name}: it predates this front end`);
+    if (typeof exported[name] !== 'function')
+      throw new Error(`astra kernel has no ${name}: it predates this front end`);
   }
   const { k, dead } = guardExports(raw, (t) => options.onTrap?.(t));
 

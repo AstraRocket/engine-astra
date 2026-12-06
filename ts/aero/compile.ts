@@ -84,6 +84,9 @@ const AERO_MODELS = {
 
 export type AeroModel = keyof typeof AERO_MODELS;
 
+/** Every term replacement by name, in the registry's order. */
+export const AERO_MODEL_NAMES = Object.keys(AERO_MODELS) as AeroModel[];
+
 /** The models a design evaluates with; none is plain Barrowman. */
 export interface AeroOptions {
   models: readonly AeroModel[];

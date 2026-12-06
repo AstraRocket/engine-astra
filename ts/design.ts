@@ -13,6 +13,7 @@ import type {
   TableRowValues,
 } from './kernel';
 import type {
+  AeroModelId,
   AeroSweep,
   AeroSweepOptions,
   BatchRequest,
@@ -83,6 +84,8 @@ export interface AstraDesign {
   setMotorById(componentId: string, motor: MotorSpec): void;
   setMotorIgnitionById(componentId: string, event: IgnitionEvent, delayS?: number): void;
   setStageActiveById(componentId: string, active: boolean): void;
+  /** The app's aerodynamic model (aero/models.ts): exactly its term replacements, every other one off. */
+  setAeroModel(model: AeroModelId): void;
   setRogersKbf(enabled: boolean): void;
   /** astra only, with no contract setter yet: OpenRocket's setSupersonicAero. */
   setSupersonicAero(enabled: boolean): void;

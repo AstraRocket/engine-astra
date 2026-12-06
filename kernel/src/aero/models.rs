@@ -2,6 +2,11 @@
 //! model is a name and the terms it replaces; a term asks the selected set whether it is replaced, and with no model
 //! selected every term is plain Barrowman, as OpenRocket's calculators are with their flags off.
 //!
+//! Every aerodynamic calculation is a term, named for the function that holds it. A term with a replacement asks the
+//! selected set at its call site (`Term::has_replacement`); the others are slots: to replace one, write the
+//! alternative beside its function, branch on `m.replaces(Term::X)` at the call site named here, list it in
+//! `has_replacement`, and name it in a model. A model may list only terms that have a replacement (tested below).
+//!
 //! | model              | OpenRocket                                                          |
 //! | ------------------ | ------------------------------------------------------------------- |
 //! | `rogersKbf`        | RASAeroStabilityCalculator / RASAeroDragCalculator.setRogersKbf      |
@@ -9,10 +14,12 @@
 //! | `stubbyNoseFloor`  | RASAeroDragCalculator.setStubbyNoseFloor                             |
 use crate::layout::{MODEL_ROGERS_KBF, MODEL_STUBBY_NOSE_FLOOR, MODEL_SUPERSONIC_AERO};
 
-/// A term a model can replace.
+/// A term a model can replace. The slots are named but not yet read outside the tests.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
+#[cfg_attr(not(test), allow(dead_code))]
 pub enum Term {
+    // Terms with a replacement.
     /// FinSetCalc.calculateFinCNa1 above Mach 1.5: analytic Busemann terms scaled to 2D theory.
     FinNormalForceSupersonic,
     /// FinSetCalc body-fin interference: NACA 1307's exact slender-body split with the afterbody weight.
@@ -39,6 +46,121 @@ pub enum Term {
     FrictionCompressibility,
     /// RASAeroDragCalculator.effectiveBaseCD: the 1.2/M² cap.
     BaseDragCap,
+
+    // Slots: every other calculation, at the function named.
+    /// Body normal force and CP: slender-body CNa and CP for a changing radius (`body::body_cp`).
+    BodyNormalForce,
+    /// Body lift at angle of attack, Galejs (`body::lift_cp`).
+    BodyLift,
+    /// A body part's skin friction over its wetted area (`body_drag::friction_cd`).
+    BodyFriction,
+    /// A nose's pressure drag over Mach, the table built once per nose (`body_drag::NoseTable::build`).
+    NosePressure,
+    /// A shoulder's or a boattail's pressure drag (`body_drag::pressure_cd`).
+    BodyPressure,
+    /// An isolated fin's CNa below Mach 1.5, subsonic and transonic (`fin::fin_cna1`).
+    FinNormalForce,
+    /// A fin's CP along its mean aerodynamic chord (`cp_pos::cp_pos`).
+    FinCenterOfPressure,
+    /// Fin-fin interference by fin count (`fin::fin_set_terms`).
+    FinFinInterference,
+    /// The scalar body-fin interference factor where NACA 1307 does not apply (`fin::body_fin_interference_factor`).
+    FinBodyInterferenceScalar,
+    /// A fin's roll forcing from cant and its roll damping (`fin::fin_forces_from`, `fin::damping_moment`).
+    FinRoll,
+    /// A fin set's skin friction (`fin::friction_cd`).
+    FinFriction,
+    /// A fin's leading- and trailing-edge pressure drag (`fin::pressure_cd`).
+    FinPressure,
+    /// A fin's base drag at a blunt trailing edge (`fin::base_cd`).
+    FinBase,
+    /// A tube fin's Ribner CNa, CP and roll (`tube_fin::tube_fin_forces`).
+    TubeFinNormalForce,
+    /// A tube fin set's skin friction (`tube_fin::tube_fin_friction_cd`).
+    TubeFinFriction,
+    /// A tube fin set's pressure drag (`tube_fin::tube_fin_pressure_cd`).
+    TubeFinPressure,
+    /// The pipe-flow pressure drag through a launch lug or a tube (`tube_fin::tube_pressure_cd`).
+    LugPressure,
+    /// A rail button's pressure drag (`tube_fin::button_pressure_cd`).
+    ButtonPressure,
+    /// The skin-friction coefficient of Reynolds number and Mach (`drag::friction_coefficient`).
+    SkinFriction,
+    /// The roughness correction of Mach (`drag::roughness_correction`).
+    Roughness,
+    /// The stagnation pressure coefficient of Mach (`drag::stagnation_cd`).
+    StagnationPressure,
+    /// The base pressure coefficient of Mach (`drag::base_cd`).
+    BasePressure,
+    /// The axial share of the drag at angle of attack (`drag::axial_cd`).
+    AxialDrag,
+    /// Pitch and yaw damping moments (`damping::damping_moments`).
+    PitchYawDamping,
+}
+
+impl Term {
+    /// Every term, in declaration order.
+    #[cfg(test)]
+    pub const ALL: [Term; 37] = [
+        Term::FinNormalForceSupersonic,
+        Term::FinBodyInterference,
+        Term::FinBodyCarryover,
+        Term::NoseNormalForceGrowth,
+        Term::FinInterferenceDrag,
+        Term::FinSectionPressure,
+        Term::FinThicknessWave,
+        Term::BoattailWave,
+        Term::NoseOgiveWave,
+        Term::NoseWaveBeyondTable,
+        Term::NosePressureFloor,
+        Term::FrictionCompressibility,
+        Term::BaseDragCap,
+        Term::BodyNormalForce,
+        Term::BodyLift,
+        Term::BodyFriction,
+        Term::NosePressure,
+        Term::BodyPressure,
+        Term::FinNormalForce,
+        Term::FinCenterOfPressure,
+        Term::FinFinInterference,
+        Term::FinBodyInterferenceScalar,
+        Term::FinRoll,
+        Term::FinFriction,
+        Term::FinPressure,
+        Term::FinBase,
+        Term::TubeFinNormalForce,
+        Term::TubeFinFriction,
+        Term::TubeFinPressure,
+        Term::LugPressure,
+        Term::ButtonPressure,
+        Term::SkinFriction,
+        Term::Roughness,
+        Term::StagnationPressure,
+        Term::BasePressure,
+        Term::AxialDrag,
+        Term::PitchYawDamping,
+    ];
+
+    /// Whether the term's call site asks the selected set, so a model naming it changes what is computed.
+    #[cfg(test)]
+    pub const fn has_replacement(self) -> bool {
+        matches!(
+            self,
+            Term::FinNormalForceSupersonic
+                | Term::FinBodyInterference
+                | Term::FinBodyCarryover
+                | Term::NoseNormalForceGrowth
+                | Term::FinInterferenceDrag
+                | Term::FinSectionPressure
+                | Term::FinThicknessWave
+                | Term::BoattailWave
+                | Term::NoseOgiveWave
+                | Term::NoseWaveBeyondTable
+                | Term::NosePressureFloor
+                | Term::FrictionCompressibility
+                | Term::BaseDragCap
+        )
+    }
 }
 
 /// One model: its id in the model buffer, its name, and the terms it replaces.
@@ -88,7 +210,7 @@ pub const REGISTRY: &[ModelDef] = &[
 /// The selected models, as the set of terms they replace.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ModelSet {
-    terms: u32,
+    terms: u64,
 }
 
 impl ModelSet {
@@ -98,7 +220,7 @@ impl ModelSet {
         for id in ids {
             let def = REGISTRY.iter().find(|d| d.id == *id)?;
             for t in def.replaces {
-                terms |= 1 << (*t as u8);
+                terms |= 1u64 << (*t as u8);
             }
         }
         Some(Self { terms })
@@ -106,7 +228,7 @@ impl ModelSet {
 
     /// Whether a selected model replaces this term.
     pub fn replaces(&self, t: Term) -> bool {
-        self.terms & (1 << (t as u8)) != 0
+        self.terms & (1u64 << (t as u8)) != 0
     }
 
     #[cfg(test)]
@@ -132,6 +254,24 @@ mod tests {
         assert!(ModelSet::of(&[MODEL_ROGERS_KBF]).replaces(Term::FinInterferenceDrag));
         assert!(ModelSet::of(&[MODEL_SUPERSONIC_AERO]).replaces(Term::FinInterferenceDrag));
         assert!(!ModelSet::of(&[MODEL_STUBBY_NOSE_FLOOR]).replaces(Term::FinInterferenceDrag));
+    }
+
+    #[test]
+    fn every_term_fits_the_set_and_a_model_names_only_terms_with_a_replacement() {
+        for (i, t) in Term::ALL.iter().enumerate() {
+            assert_eq!(*t as usize, i, "Term::ALL is in declaration order");
+        }
+        assert!(Term::ALL.len() <= 64);
+        for def in REGISTRY {
+            for t in def.replaces {
+                assert!(
+                    t.has_replacement(),
+                    "{} names {:?}, which has no replacement",
+                    def.name,
+                    t
+                );
+            }
+        }
     }
 
     #[test]

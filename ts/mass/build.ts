@@ -2,6 +2,7 @@
 // the facade's static reads (OpenRocketEngine.getComponentMasses, getComponentInfo and getStaticInfo). The design keeps
 // its state between reads, as OpenRocket's does: a read can settle an automatic radius that the next read sees.
 import type {
+  AeroModelId,
   AeroSweep,
   AeroSweepOptions,
   BatchRequest,
@@ -24,7 +25,8 @@ import {
   type MotorTiming,
 } from '../design';
 import { checkGeometry } from '../aero/checkGeometry';
-import { compileAero, type AeroModel, type AeroOptions } from '../aero/compile';
+import { AERO_MODEL_NAMES, compileAero, type AeroModel, type AeroOptions } from '../aero/compile';
+import { AERO_MODEL_TERMS } from '../aero/models';
 import { aeroSweep, finiteArg, toDegrees, toRadians } from '../aero/sweep';
 import { aoaGrid, machGrid } from '../aero/table';
 import { FlightWarningList, warningPriority, warningText } from '../aero/warnings';
@@ -140,9 +142,8 @@ function configurationOf(rocket: Rocket, active: readonly boolean[]): FlightConf
 
 class Design implements AstraDesign {
   private readonly appIds = new Map<RocketComponent, string>();
-  private rogersKbf = false;
-  private supersonicAero = false;
-  private stubbyNoseFloor = false;
+  /** The kernel's term replacements this design evaluates with; none is OpenRocket's Extended Barrowman. */
+  private readonly models = new Set<AeroModel>();
   /**
    * The flight model last compiled and what it was compiled for (flightModelKey): a flight while the design stands
    * still flies it again. Every setter and every other read voids it, since a read can settle an automatic radius.
@@ -199,31 +200,44 @@ class Design implements AstraDesign {
     this.rocket.config.setStageActive(stage.getStageNumber(), active);
   }
 
-  /** RASAeroStabilityCalculator.setRogersKbf: read each time the aerodynamics are evaluated. */
+  /** One term replacement on or off: read each time the aerodynamics are evaluated. */
+  private setModel(model: AeroModel, enabled: boolean): void {
+    if (enabled === this.models.has(model)) return;
+    this.compiledModel = null;
+    if (enabled) this.models.add(model);
+    else this.models.delete(model);
+  }
+
+  /** The app's aerodynamic model: exactly its term replacements (aero/models.ts), every other one off. */
+  setAeroModel(model: AeroModelId): void {
+    const terms = AERO_MODEL_TERMS[model] as readonly AeroModel[] | undefined;
+    if (terms === undefined) throw new Error(`Unknown aerodynamic model '${String(model)}'`);
+    for (const m of AERO_MODEL_NAMES) this.setModel(m, terms.includes(m));
+  }
+
+  /** RASAeroStabilityCalculator.setRogersKbf. */
   setRogersKbf(enabled: boolean): void {
-    if (enabled !== this.rogersKbf) this.compiledModel = null;
-    this.rogersKbf = enabled;
+    this.setModel('rogersKbf', enabled);
   }
 
   /** RASAeroStabilityCalculator.setSupersonicAero. */
   setSupersonicAero(enabled: boolean): void {
-    if (enabled !== this.supersonicAero) this.compiledModel = null;
-    this.supersonicAero = enabled;
+    this.setModel('supersonicAero', enabled);
   }
 
   /** RASAeroDragCalculator.setStubbyNoseFloor. */
   setStubbyNoseFloor(enabled: boolean): void {
-    if (enabled !== this.stubbyNoseFloor) this.compiledModel = null;
-    this.stubbyNoseFloor = enabled;
+    this.setModel('stubbyNoseFloor', enabled);
   }
 
-  /** The models the flags select, in the registry's order. */
+  /** A flight's or a sample's model; it stays set on the design, as OpenRocket's does. */
+  private applyAero(options: SimulationOptions): void {
+    if (options.aeroModel !== undefined) this.setAeroModel(options.aeroModel);
+  }
+
+  /** The replacements set, in the registry's order. */
   private aeroOptions(): AeroOptions {
-    const models: AeroModel[] = [];
-    if (this.rogersKbf) models.push('rogersKbf');
-    if (this.supersonicAero) models.push('supersonicAero');
-    if (this.stubbyNoseFloor) models.push('stubbyNoseFloor');
-    return { models };
+    return { models: AERO_MODEL_NAMES.filter((m) => this.models.has(m)) };
   }
 
   /** OpenRocketEngine.getAeroSweep. Parts are keyed by the app's node ids, as componentMasses keys them. */
@@ -410,10 +424,7 @@ class Design implements AstraDesign {
    * with the launch configuration's motors and recovery devices numbered alike.
    */
   private flightInput(options: SimulationOptions) {
-    // As the app's OpenRocket backend: a flight's rogersKbf stays set on the design.
-    if (options.rogersKbf !== undefined) this.setRogersKbf(options.rogersKbf);
-    if (options.supersonicAero !== undefined) this.setSupersonicAero(options.supersonicAero);
-    if (options.stubbyNoseFloor !== undefined) this.setStubbyNoseFloor(options.stubbyNoseFloor);
+    this.applyAero(options);
     const setup = flightSetup(options, this.ruleTargets());
     return { setup, ...this.flightModel(setup.tables, options.rollControl?.controlFinName) };
   }
@@ -603,9 +614,7 @@ class Design implements AstraDesign {
         expressions,
       };
       try {
-        if (options.rogersKbf !== undefined) this.setRogersKbf(options.rogersKbf);
-        if (options.supersonicAero !== undefined) this.setSupersonicAero(options.supersonicAero);
-        if (options.stubbyNoseFloor !== undefined) this.setStubbyNoseFloor(options.stubbyNoseFloor);
+        this.applyAero(options);
         const setup = flightSetup(options, this.ruleTargets());
         const key = this.flightModelKey(setup.tables, options.rollControl?.controlFinName);
         let model = modelOf.get(key);
