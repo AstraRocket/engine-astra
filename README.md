@@ -17,6 +17,55 @@ The plan, the reasoning and the measured history of each slice are in [docs/ENGI
 
 > License: GPL-3.0, as the rest of the project. The kernel ports OpenRocket's Java, function by function.
 
+## How astra works
+
+The front end does the once-per-design work and writes flat buffers; the kernel does the hot work over them and writes result buffers back. Neither side holds a pointer into the other.
+
+```mermaid
+flowchart TD
+  app["App: designs, flights, reports"] --> eng["engine() in backend.ts"]
+  pref["Settings: stored preference"] -.->|"picked once per page load"| eng
+  eng -->|"auto, or-wasm, or-js"| or["OpenRocket adapter"]
+  eng -->|"astra"| ad["astra.ts adapter"]
+
+  subgraph front["TypeScript front end: engine-astra/ts"]
+    ad --> build["Build design: mass, CG, inertia, component info"]
+    build --> compile["Compile: flat model buffer, layout from layout.generated.ts"]
+    ad --> motors["Motor statistics and similarity"]
+    ad --> chk["checkExpressions"]
+    chk --> compileOps["Compile custom expressions: postfix ops"]
+    ad --> opts["Flight options: conditions, air start, stop, rules, roll control"]
+    results["Results: buffers to app types"]
+  end
+
+  subgraph kernel["Rust kernel: astra-kernel.wasm"]
+    aero["Aero terms, alternative models, sweeps, worst theta, tables"]
+    flight["Flight: integrator, events, staging, recovery, rules and custom expressions after each step"]
+    batch["Batch runner: many flights at once, each returning only its summary figures and reduced expression figures, no time series"]
+  end
+
+  compile -->|"model buffer"| aero
+  compile -->|"model buffer"| flight
+  compile -->|"model and sample buffers"| batch
+  compileOps -->|"options buffer"| flight
+  opts -->|"options buffer"| flight
+  compileOps -->|"sample options"| batch
+  aero --> flight
+  aero --> results
+  flight -->|"result buffer, recorded points and expression values"| results
+  batch -->|"summary and expression figures"| results
+  results --> ad
+  ad --> eng
+
+  pool["Worker pool, at most 4: one kernel and one compiled model per worker"] -.->|"splits a batch"| batch
+  clock["Host clock: performance.now"] -.->|"tc only"| flight
+```
+
+- **Build and compile** (`ts/mass/`, `ts/aero/compile.ts`): the design tree becomes a flat, immutable model (positions, reference areas, mass breakdown, motors with timing, recovery devices, stage and event setup), once per design. The buffer layouts are `#[repr(C)]` structs in `kernel/src/layout.rs`; `ts/layout.generated.ts` is generated from them.
+- **Aero** (`kernel/src/aero/`): one pure function per OpenRocket term, plus a registry of named term replacements (`models.rs`) that the model buffer's `ModelEntry` list selects.
+- **Flight** (`kernel/src/sim/flight/`): an integrator over the flat model with events and staging as an explicit state machine. A single flight records full series; a batch returns only figures.
+- **Determinism:** transcendental math goes through `libm` in the module, never the browser's `Math`, and random draws come from a seeded generator in the kernel.
+
 ## Layout
 
 ```
@@ -75,6 +124,44 @@ Each kernel area opens with a table of its functions against the OpenRocket clas
 | summary figures                       | `kernel/src/sim/summary.rs` (header) |
 
 On the front end, each file's header names the OpenRocket code it follows (`ts/mass/build.ts`, `ts/aero/compile.ts`, `ts/sim/flight.ts`, `ts/sim/motorCurve.ts`, `ts/expressions/expressions.ts`).
+
+### Where the shroud, drag bump, MMRocket model and flight extensions run
+
+The camera shroud and drag bump (both from mmrocket-sim), the MMRocket model and desktop's flight extensions run on astra only. The OpenRocket backends strip or refuse them; nothing falls back.
+
+```mermaid
+flowchart TD
+  sim["Simulation: aeroModel, airStart, stopSimulation, rules, rollControl"]
+  tree["Design tree, with fairing (camera shroud) and protuberance parts"]
+  sim -->|"flownAeroModel: MMRocket only on astra"| ad["astra.ts adapter"]
+  tree --> ad
+  sim -.->|"OpenRocket backends"| refuse["refuseAstraOnlyOptions: flight options refused"]
+  tree -.->|"OpenRocket backends"| strip["withoutProtuberances: fairing kept as mass alone"]
+
+  subgraph front["TypeScript front end: engine-astra/ts"]
+    ad --> carriers["ts/mass/bodyAttachments.ts: shroud to a 1-fin freeform strake, protuberance to a rail button that guides nothing, each with a CD_BODY override"]
+    carriers --> build["ts/mass/build.ts: build design, rule targets, control fin set"]
+    build --> compile["ts/aero/compile.ts: AeroPart cd_body_mode, ratio, reference radius; control fin row"]
+    ad -->|"MMRocket: rogersKbf, supersonicAero, stubbyNoseFloor"| models["ModelEntry list in the model buffer"]
+    ad --> options["ts/sim/rules.ts: airStartFields, stopFields, ruleRows, rollFields"]
+  end
+
+  subgraph kernel["Rust kernel: astra-kernel.wasm"]
+    aero["aero/mod.rs: body drag overrides, scaled from the body's drag at Mach 0.3"]
+    registry["aero/models.rs: registry swaps terms for the MMRocket model"]
+    flight["sim/flight: air start at launch, rules.rs after each step: stop, condition rules, roll control PI on the control fin cant"]
+    warn["staging.rs: separation under thrust warning"]
+  end
+
+  compile -->|"model buffer"| aero
+  models -->|"model buffer"| registry
+  registry --> aero
+  options -->|"FlightOptions and FlightRule rows"| flight
+  aero --> flight
+  flight --> warn
+```
+
+astra takes a tree with shrouds and drag bumps as it is: `buildAstraDesign` turns them into their carriers, and a shroud's ends are read by `ts/mass/fairingEnds.ts`, which the app's panel, drawing and `.ork` writer also use. `.ork` files carry the parts as mmrocket-sim writes them, and AirStart, StopSimulation and RollControl as desktop's extensions (`flightExtensions.ts`). The event rules are the app's own and are kept with the simulation. Each departure from desktop OpenRocket is recorded in [DIVERGENCE.md](./DIVERGENCE.md).
 
 ## Build
 
@@ -227,4 +314,4 @@ The contract run with or-wasm, the compare run, `npm run score:astra` (which rew
 - **An alternative aero model.** Add the terms it replaces to `Term` and an entry to `REGISTRY` in `kernel/src/aero/models.rs`, with its id as a `MODEL_*` constant in `layout.rs` (`npm run layout`). Each term asks the selected set whether it is replaced. On the front end, name it in `AERO_MODELS` (`ts/aero/compile.ts`) and select it from the design (`ts/mass/build.ts`). The contract suite runs every scenario per model alone and combined.
 - **A contract read.** The seam is `web/src/engine/contract.ts`: add the read there, implement it in the OpenRocket adapter and in astra (`web/src/engine/backends/astra.ts` over `ts/design.ts`), add it to the scenario runner (`web/tests/contract/scenario.ts`) and its golden files (`npm run contract:bless`, a deliberate change only), and to the checks in `web/src/engine/backends/compare.ts`.
 - **A kernel export.** An `extern "C"` function in `lib.rs` with a safe twin for the native tests, its signature in the `ts/kernel.ts` interface, and its buffers in `layout.rs`. Add it to `malformed_input.rs`.
-- **Flight events.** `sim/events.rs` holds the event kinds and the queue; `sim/flight/dispatch.rs` is where each handled event triggers what follows (ignition, separation, deployment, its own case); `sim/flight/listeners.rs` is the after-each-step hook; `sim/expressions/reduce.rs` holds a batch's reductions (`REDUCE_*`, value at apogee among them). These are where the planned uses of astra's events land (TODO.md, "Uses for astra's flight events": event-based figures, rules on events, event checks, per-event batch statistics).
+- **Flight events.** `sim/events.rs` holds the event kinds and the queue; `sim/flight/dispatch.rs` is where each handled event triggers what follows (ignition, separation, deployment, its own case); `sim/flight/listeners.rs` is the after-each-step hook; `sim/flight/rules.rs` holds astra's own listeners (desktop's StopSimulation extension and the event rules; AirStart only places the rocket in `Flight::new`); `sim/expressions/reduce.rs` holds a batch's reductions (`REDUCE_*`: the value at apogee, and astra's own values at the first burnout, deployment and stage separation, which the OpenRocket backends refuse). These are where the planned uses of astra's events land (TODO.md, "Uses for astra's flight events": event-based figures, rules on events, event checks, per-event batch statistics).

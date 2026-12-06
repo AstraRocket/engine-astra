@@ -166,6 +166,8 @@ export class RailButton extends ExternalComponent {
   private instanceSeparation = 0;
   private angleOffsetRad = Math.PI;
   private radialDistance = 0;
+  /** mmrocket-sim's carrier flag: false for a button that only carries a protuberance's drag, which guides nothing. */
+  launchGuide = true;
 
   constructor() {
     super('middle');

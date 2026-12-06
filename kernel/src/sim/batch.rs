@@ -113,7 +113,7 @@ mod tests {
             let first = &full.branches[0];
             for kind in [REDUCE_MAX, REDUCE_MIN, REDUCE_FINAL, REDUCE_APOGEE] {
                 let kinds = vec![kind; n];
-                let want = reduce(&kinds, &first.rows, &first.values);
+                let want = reduce(&kinds, &first.rows, &first.values, &first.events);
                 assert!(want.iter().any(|v| v.is_finite()), "{name}: no figure");
                 let (streamed, streamed_figures) = sample(&sets, &options, None, 0x3ff, &kinds);
                 assert_eq!(streamed.flown_again, 0, "{name}: streamed");

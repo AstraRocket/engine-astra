@@ -5,7 +5,7 @@ use crate::layout::{
     ABORT_NO_ACTIVE_STAGES, END_GROUND, FlightEventRow, SEPARATION_ALTITUDE_ASCENDING,
     SEPARATION_ALTITUDE_DESCENDING, SEPARATION_APOGEE, SEPARATION_BURNOUT, SEPARATION_EJECTION,
     SEPARATION_IGNITION, SEPARATION_LAUNCH, SEPARATION_UPPER_IGNITION, SOURCE_DEVICE, SOURCE_MOUNT,
-    SOURCE_STAGE, WARN_EARLY_SEPARATION, WARN_SEPARATION_ORDER,
+    SOURCE_STAGE, WARN_EARLY_SEPARATION, WARN_SEPARATION_ORDER, WARN_SEPARATION_UNDER_THRUST,
 };
 use crate::sim::events::{Event, Kind, Source};
 
@@ -84,6 +84,10 @@ impl Flight<'_> {
         }
         if !self.branch.rod_cleared {
             self.warn(WARN_EARLY_SEPARATION);
+        }
+        // astra's own check, which OpenRocket does not make: a stage that leaves with a motor still burning.
+        if self.motors.thrusting_from(k) {
+            self.warn(WARN_SEPARATION_UNDER_THRUST);
         }
         // The booster's status: SimulationStatus' copy constructor, which leaves the maximum altitude unset.
         let mut events: Vec<FlightEventRow> = self

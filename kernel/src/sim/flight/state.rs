@@ -9,7 +9,7 @@ use super::{
 };
 use crate::aero::damping::DampingBody;
 use crate::aero::{PartDrag, PartForces};
-use crate::layout::{END_GROUND, STATUS_BAD_INDEX};
+use crate::layout::{END_GROUND, RULE_DEPLOY, RULE_IGNITE, STATUS_BAD_INDEX, STATUS_BAD_OPTIONS};
 use crate::sim::environment::JavaRandom;
 use crate::sim::events::EventQueue;
 use crate::sim::expressions::Evaluator;
@@ -77,6 +77,27 @@ impl<'a> Flight<'a> {
         let curve_points: usize = motors.motors.iter().map(|m| m.point_count as usize).sum();
         let world = settings.site;
         let most_parts = sets.iter().map(|s| s.model.parts.len()).max().unwrap_or(0);
+        // The stages and devices the rules take over; a rule naming one the rocket does not have is refused.
+        let mut ruled_stages = vec![false; motors.stages.len()];
+        let mut ruled_devices = vec![false; motors.recovery.len()];
+        for r in &settings.rules {
+            let slot = match r.action {
+                RULE_IGNITE => ruled_stages.get_mut(r.target as usize),
+                RULE_DEPLOY => ruled_devices.get_mut(r.target as usize),
+                _ => continue,
+            };
+            *slot.ok_or(STATUS_BAD_OPTIONS)? = true;
+        }
+        let rules_fired = vec![false; settings.rules.len()];
+        let rules_held = vec![None; settings.rules.len()];
+        // AirStart's startSimulation: the rocket placed above the site, moving along its axis.
+        let (position, velocity) = match settings.air_start {
+            Some((altitude, speed)) => (
+                Vec3::new(0.0, 0.0, altitude),
+                o.rotate(Vec3::new(0.0, 0.0, speed)),
+            ),
+            None => (Vec3::ZERO, Vec3::ZERO),
+        };
         Ok(Self {
             sets,
             model,
@@ -91,14 +112,19 @@ impl<'a> Flight<'a> {
             damping_body: DampingBody::of(&model.header),
             damping_fins: &motors.damping_fins,
             missing_set: false,
+            stop_steps: 0,
+            roll_rate: 0.0,
+            roll: super::rules::RollState::default(),
+            ruled_stages,
+            ruled_devices,
             settings,
             branch: Status {
                 set: 0,
                 stage: model.header.top_stage,
                 separated: false,
                 time: 0.0,
-                position: Vec3::ZERO,
-                velocity: Vec3::ZERO,
+                position,
+                velocity,
                 orientation: o,
                 rotation: Vec3::ZERO,
                 world,
@@ -124,6 +150,8 @@ impl<'a> Flight<'a> {
                 end: END_GROUND,
                 abort_cause: 0,
                 probe,
+                rules_fired,
+                rules_held,
             },
             evaluator,
             expression_count,

@@ -41,6 +41,9 @@ impl Flight<'_> {
             && let Some(s) = self.summary.as_mut()
         {
             s.event(e.kind as u32, e.time);
+            if let Some(reducer) = self.reducer.as_mut() {
+                reducer.event_at(e.kind as u32, e.time);
+            }
         }
     }
 
@@ -79,11 +82,16 @@ impl Flight<'_> {
     /// flight forked in the middle of it carries.
     pub(super) fn more_events(&mut self) -> Result<bool, Failed> {
         while let Some(event) = self.next_event() {
-            // The motors this event ignites, each IGNITION at the simulation time plus its delay.
+            // The motors this event ignites, each IGNITION at the simulation time plus its delay; a stage a rule
+            // lights follows the rule alone.
             let entries = self.motors.entries();
             let queue = &mut self.branch.queue;
+            let ruled = &self.ruled_stages;
             self.motors
                 .for_each_ignition(Self::trigger(&event), self.branch.time, |motor, at| {
+                    if ruled.get(entries[motor].stage as usize) == Some(&true) {
+                        return;
+                    }
                     let stage = i64::from(entries[motor].stage);
                     queue.add(
                         Event::new(Kind::Ignition, at, Source::Mount(motor as u32), stage)
@@ -99,6 +107,7 @@ impl Flight<'_> {
             if self.coast && event.kind == Kind::RecoveryDeviceDeployment {
                 continue;
             }
+            self.stop_rules(&event);
             // Each active stage but the sustainer that this event separates, at the event's time plus its delay.
             for stage in 1..self.motors.active.len() {
                 if self.motors.active[stage] && self.separates(stage, &event) {
@@ -113,7 +122,10 @@ impl Flight<'_> {
             }
             // A device deploys once: a later trigger (another motor's charge) is ignored.
             for r in self.recovery {
-                if !self.branch.deployed.contains(&r.id) && self.deploys(r, &event) {
+                if !self.branch.deployed.contains(&r.id)
+                    && self.ruled_devices.get(r.id as usize) != Some(&true)
+                    && self.deploys(r, &event)
+                {
                     let at = event.time + jmax(0.001, r.deploy_delay);
                     self.branch.queue.add(Event::new(
                         Kind::RecoveryDeviceDeployment,

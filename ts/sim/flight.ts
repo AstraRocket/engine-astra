@@ -18,6 +18,7 @@ import type {
 import { degreeText, velocityText } from '../aero/units';
 import { compileExpressions } from '../expressions/expressions';
 import { lookupTable, type LookupTable } from './lookup';
+import { airStartFields, rollFields, ruleRows, stopFields, type RuleTargets } from './rules';
 import { javaDouble } from '../javaText';
 import type { MassBodyValues } from './motors';
 import {
@@ -64,6 +65,7 @@ import {
   FAIL_VALUES_TOO_LARGE,
   FlightLevel,
   FlightOptions,
+  FlightRule,
   FlightTableRow,
   GEODETIC_FLAT,
   GEODETIC_SPHERICAL,
@@ -88,6 +90,7 @@ import {
   WARN_RECOVERY_HIGH_SPEED,
   WARN_RECOVERY_LAUNCH_ROD,
   WARN_SEPARATION_ORDER,
+  WARN_SEPARATION_UNDER_THRUST,
 } from '../layout.generated';
 
 /** ExtendedISAModel's standard day. */
@@ -233,7 +236,10 @@ type FlightTableRowValues = Record<keyof typeof FlightTableRow.fields, number>;
  * Custom expressions are read once every other option has been checked, as simulateJson reads them after
  * buildConditions; the rail exit probe's flight calculates none.
  */
-export function flightSetup(o: SimulationOptions): FlightSetup {
+/**
+ * `targets` resolves the stages and recovery devices the event rules name; a flight with rules and no targets is refused.
+ */
+export function flightSetup(o: SimulationOptions, targets?: RuleTargets): FlightSetup {
   const series = o.series ?? 'summary';
   if (series !== 'summary' && series !== 'full') throw new Error(`Unknown series mode: ${String(series)}`);
   const stepper = stepperOf(o);
@@ -272,13 +278,22 @@ export function flightSetup(o: SimulationOptions): FlightSetup {
   const rows = tableRows([drag, stability]);
   const maxTime = dbl(o.maxTime, 1200);
   const railExitMinSpeed = dbl(o.railExitMinSpeed, Number.NaN);
+  // astra's own (sim/rules.ts): desktop's AirStart and StopSimulation, and the event rules; the probe's flight too.
+  const air = airStartFields(o.airStart);
+  const stop = stopFields(o.stopSimulation);
+  const ruled = ruleRows(o.rules, targets);
+  const roll = rollFields(o.rollControl);
   const write = (
     rodLength: number,
     flightMaxTime: number,
     railProbeSpeed: number,
     program: Uint8Array | null,
   ): Uint8Array => {
-    const tablesEnd = FlightOptions.size + levels.length * FlightLevel.size + rows.length * FlightTableRow.size;
+    const tablesEnd =
+      FlightOptions.size +
+      levels.length * FlightLevel.size +
+      rows.length * FlightTableRow.size +
+      ruled.length * FlightRule.size;
     const bytes = new Uint8Array(tablesEnd + (program?.byteLength ?? 0));
     const view = new DataView(bytes.buffer);
     writeStruct(view, 0, FlightOptions, {
@@ -296,6 +311,12 @@ export function flightSetup(o: SimulationOptions): FlightSetup {
       stabilityRowCount: stability?.rows.length ?? 0,
       stabilityHasAoa: stability?.hasAoa === true ? 1 : 0,
       expressions: program === null ? 0 : 1,
+      airStart: air.airStart,
+      stopSimulation: stop.stop,
+      stopStep: stop.step,
+      ruleCount: ruled.length,
+      rollControl: roll.roll,
+      rollReserved: 0,
       rodLength,
       rodAngle: dbl(o.launchRodAngle, 0),
       rodDirection: dbl(o.launchRodDirection, Math.PI / 2),
@@ -316,6 +337,15 @@ export function flightSetup(o: SimulationOptions): FlightSetup {
       mainHighSpeedWarning: dbl(o.mainHighSpeedWarn, 30.48),
       mainLowSpeedWarning: dbl(o.mainLowSpeedWarn, 15.24),
       railProbeSpeed,
+      airStartAltitude: air.altitude,
+      airStartVelocity: air.velocity,
+      stopTime: stop.time,
+      rollStartTime: roll.startTime,
+      rollSetPoint: roll.setPoint,
+      rollFinRate: roll.finRate,
+      rollMaxFinAngle: roll.maxFinAngle,
+      rollKp: roll.kp,
+      rollKi: roll.ki,
     });
     let at = FlightOptions.size;
     for (const [altitude, a, b, c] of levels) {
@@ -325,6 +355,10 @@ export function flightSetup(o: SimulationOptions): FlightSetup {
     for (const row of rows) {
       writeStruct(view, at, FlightTableRow, row);
       at += FlightTableRow.size;
+    }
+    for (const rule of ruled) {
+      writeStruct(view, at, FlightRule, rule);
+      at += FlightRule.size;
     }
     if (program !== null) bytes.set(program, tablesEnd);
     return bytes;
@@ -651,6 +685,9 @@ function warning(w: FlightWarningRowValues, who: FlightSources): ListedWarning {
       return fixed('SEPARATION_ORDER', 'NORMAL');
     case WARN_EARLY_SEPARATION:
       return fixed('EARLY_SEPARATION', 'HIGH');
+    // astra's own check: OpenRocket does not warn of it.
+    case WARN_SEPARATION_UNDER_THRUST:
+      return fixed('SEPARATION_UNDER_THRUST', 'HIGH');
     case WARN_RECOVERY_LAUNCH_ROD:
       return fixed('RECOVERY_LAUNCH_ROD', 'HIGH');
     case WARN_LARGE_AOA:

@@ -89,6 +89,7 @@ pub(super) fn fixture(events: [u32; 4], delays: [f64; 4], ejection: [f64; 4]) ->
             pool,
             roughness_limits: vec![],
             end: 0,
+            body_reference: None,
         }
         .with_roughness_limits(),
         motors: MotorModel {

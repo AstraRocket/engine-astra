@@ -72,7 +72,7 @@ export function guideGeometry(config: FlightConfiguration): { flags: number; ove
         const aft = x + c.getLength();
         if (Number.isNaN(lugX) || aft > lugX) lugX = aft;
       }
-    } else if (c instanceof RailButton) {
+    } else if (c instanceof RailButton && c.launchGuide) {
       // A button's origin is its axial center, so its aft edge is half its outer diameter behind.
       const radius = c.getOuterDiameter() / 2.0;
       for (const x of c.getComponentLocationsX()) {

@@ -21,9 +21,12 @@ import {
   BatchModel,
   BatchSample,
   REDUCE_APOGEE,
+  REDUCE_BURNOUT,
+  REDUCE_DEPLOYMENT,
   REDUCE_FINAL,
   REDUCE_MAX,
   REDUCE_MIN,
+  REDUCE_SEPARATION,
   STATUS_FLIGHT_FAILED,
   STATUS_OK,
 } from '../layout.generated';
@@ -36,6 +39,9 @@ const REDUCTIONS: Record<ExpressionReduction, number> = {
   min: REDUCE_MIN,
   final: REDUCE_FINAL,
   apogee: REDUCE_APOGEE,
+  atBurnout: REDUCE_BURNOUT,
+  atDeployment: REDUCE_DEPLOYMENT,
+  atSeparation: REDUCE_SEPARATION,
 };
 
 /**

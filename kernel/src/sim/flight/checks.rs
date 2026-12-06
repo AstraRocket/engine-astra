@@ -76,7 +76,10 @@ impl Flight<'_> {
         let n = self.model.parts.len();
         let (cp_x, cna) = match &self.settings.stability_table {
             Some(t) => (t.interpolate(c.mach, c.aoa * RADIANS_TO_DEGREES, 2), 1.0),
-            None => non_axial_into(self.model, &c, &mut self.parts[..n]).cp(),
+            None => {
+                let cant = self.control_cant();
+                non_axial_into(self.model, &c, &mut self.parts[..n], cant).cp()
+            }
         };
         if cna < EPSILON {
             if self.motors.active.first().copied().unwrap_or(true) {

@@ -10,8 +10,9 @@
 //! `ASTRA_WRITE_GOLDEN=1 cargo test --test batch_golden` rewrites golden.txt after a deliberate change.
 use astra_kernel::layout::{
     BatchHeader, BatchModel, BatchResultRow, BatchSample, FlightBranchRow, FlightEventRow,
-    FlightHeader, FlightRow, FlightWarningRow, REDUCE_APOGEE, REDUCE_FINAL, REDUCE_MAX, REDUCE_MIN,
-    STATUS_BAD_BATCH, STATUS_BAD_INDEX, STATUS_OK, STATUS_SHORT_OUTPUT,
+    FlightHeader, FlightRow, FlightWarningRow, REDUCE_APOGEE, REDUCE_BURNOUT, REDUCE_DEPLOYMENT,
+    REDUCE_FINAL, REDUCE_MAX, REDUCE_MIN, REDUCE_SEPARATION, STATUS_BAD_BATCH, STATUS_BAD_INDEX,
+    STATUS_OK, STATUS_SHORT_OUTPUT,
 };
 use astra_kernel::sim::expressions::reduce;
 use std::path::PathBuf;
@@ -102,8 +103,9 @@ fn fly(model: &[u8], samples: &mut [u8]) -> Vec<u8> {
     out
 }
 
-/// A flight answer's first branch: its rows and its expression values, the header's count of them per row.
-fn first_branch(answer: &[u8]) -> (Vec<FlightRow>, Vec<f64>, usize) {
+/// A flight answer's first branch: its rows, its expression values (the header's count of them per row) and its
+/// events.
+fn first_branch(answer: &[u8]) -> (Vec<FlightRow>, Vec<f64>, usize, Vec<FlightEventRow>) {
     let h: FlightHeader = read(answer, 0);
     let n = h.expression_count as usize;
     let first: FlightBranchRow = read(answer, size_of::<FlightHeader>());
@@ -119,23 +121,39 @@ fn first_branch(answer: &[u8]) -> (Vec<FlightRow>, Vec<f64>, usize) {
     let values = (0..first.row_count as usize * n)
         .map(|i| read(answer, values_at + i * size_of::<f64>()))
         .collect();
-    (rows, values, n)
+    let events_at = rows_at + h.row_count as usize * size_of::<FlightRow>();
+    let events = (0..first.event_count as usize)
+        .map(|i| read(answer, events_at + i * size_of::<FlightEventRow>()))
+        .collect();
+    (rows, values, n, events)
 }
 
 #[test]
 fn a_batch_reduces_the_expressions_its_single_flight_calculates_to_the_bit() {
     let dir = flights_dir();
     let mut checked = 0;
+    let mut at_events = [0; 3];
     for name in recorded(&dir, ".model.bin") {
         let model = std::fs::read(dir.join(format!("{name}.model.bin"))).expect("model");
         let options = std::fs::read(dir.join(format!("{name}.options.bin"))).expect("options");
-        let (rows, values, n) = first_branch(&astra_kernel::flight(&model, &options));
+        let (rows, values, n, events) = first_branch(&astra_kernel::flight(&model, &options));
         if n == 0 {
             continue;
         }
-        for kind in [REDUCE_MAX, REDUCE_MIN, REDUCE_FINAL, REDUCE_APOGEE] {
+        for kind in [
+            REDUCE_MAX,
+            REDUCE_MIN,
+            REDUCE_FINAL,
+            REDUCE_APOGEE,
+            REDUCE_BURNOUT,
+            REDUCE_DEPLOYMENT,
+            REDUCE_SEPARATION,
+        ] {
             let kinds = vec![kind; n];
-            let want = reduce(&kinds, &rows, &values);
+            let want = reduce(&kinds, &rows, &values, &events);
+            if kind >= REDUCE_BURNOUT && want.iter().any(|v| v.is_finite()) {
+                at_events[(kind - REDUCE_BURNOUT) as usize] += 1;
+            }
             let out = fly(&model, &mut samples_reducing(&[&options], &kinds));
             let row: BatchResultRow = read(&out, 0);
             assert_eq!(row.status, STATUS_OK, "{name}");
@@ -152,6 +170,11 @@ fn a_batch_reduces_the_expressions_its_single_flight_calculates_to_the_bit() {
         }
     }
     assert!(checked > 0, "no recorded flight calculates expressions");
+    // Each event-based reduction read a value in some recorded flight.
+    assert!(
+        at_events.iter().all(|&c| c > 0),
+        "flights with a value at burnout, deployment, separation: {at_events:?}"
+    );
 }
 
 fn flights_dir() -> PathBuf {

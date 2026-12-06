@@ -14,7 +14,7 @@ export interface StructLayout<F extends string> {
   readonly fields: Readonly<Record<F, FieldLayout>>;
 }
 
-export const LAYOUT_VERSION = 16;
+export const LAYOUT_VERSION = 17;
 
 export const MODEL_MAGIC = 1381258049;
 
@@ -150,10 +150,22 @@ export const WARN_MAIN_HIGH_SPEED = 8;
 export const WARN_MAIN_LOW_SPEED = 9;
 export const WARN_EVENT_AFTER_LANDING = 10;
 export const WARN_EMPTY_BRANCH = 11;
+export const WARN_SEPARATION_UNDER_THRUST = 12;
 export const MODEL_GUIDED = 4;
 export const MODEL_UNGUIDED_BUTTONS = 8;
 export const STEPPER_RK4 = 0;
 export const STEPPER_RK6 = 1;
+export const NO_CONTROL_FIN = 4294967295;
+export const CD_BODY_NONE = 0;
+export const CD_BODY_RATIO = 1;
+export const CD_BODY_SCALED = 2;
+export const RULE_STOP = 0;
+export const RULE_IGNITE = 1;
+export const RULE_DEPLOY = 2;
+export const RULE_ALTITUDE = 0;
+export const RULE_SPEED = 1;
+export const RULE_ABOVE = 0;
+export const RULE_BELOW = 1;
 export const FAIL_NAN_RESULT = 1;
 export const FAIL_VALUES_TOO_LARGE = 2;
 export const FAIL_BACKWARDS = 3;
@@ -232,6 +244,9 @@ export const REDUCE_MAX = 0;
 export const REDUCE_MIN = 1;
 export const REDUCE_FINAL = 2;
 export const REDUCE_APOGEE = 3;
+export const REDUCE_BURNOUT = 4;
+export const REDUCE_DEPLOYMENT = 5;
+export const REDUCE_SEPARATION = 6;
 
 export const EXPRESSION_SYMBOLS: readonly string[] = [
   't',
@@ -344,8 +359,10 @@ export const ModelHeader: StructLayout<
   | 'flags'
   | 'topStage'
   | 'guideOverhang'
+  | 'controlFinRow'
+  | 'reserved'
 > = {
-  size: 192,
+  size: 200,
   align: 8,
   fields: {
     magic: { offset: 0, type: 'u32' },
@@ -384,6 +401,8 @@ export const ModelHeader: StructLayout<
     flags: { offset: 176, type: 'u32' },
     topStage: { offset: 180, type: 'u32' },
     guideOverhang: { offset: 184, type: 'f64' },
+    controlFinRow: { offset: 192, type: 'u32' },
+    reserved: { offset: 196, type: 'u32' },
   },
 };
 
@@ -463,8 +482,12 @@ export const AeroPart: StructLayout<
   | 'cdOverriddenByAncestor'
   | 'overrideCd'
   | 'roughness'
+  | 'cdBodyMode'
+  | 'cdBodyIncludesBase'
+  | 'cdBodyRatio'
+  | 'cdReferenceRadius'
 > = {
-  size: 40,
+  size: 64,
   align: 8,
   fields: {
     kind: { offset: 0, type: 'u32' },
@@ -475,6 +498,10 @@ export const AeroPart: StructLayout<
     cdOverriddenByAncestor: { offset: 20, type: 'u32' },
     overrideCd: { offset: 24, type: 'f64' },
     roughness: { offset: 32, type: 'f64' },
+    cdBodyMode: { offset: 40, type: 'u32' },
+    cdBodyIncludesBase: { offset: 44, type: 'u32' },
+    cdBodyRatio: { offset: 48, type: 'f64' },
+    cdReferenceRadius: { offset: 56, type: 'f64' },
   },
 };
 
@@ -983,6 +1010,12 @@ export const FlightOptions: StructLayout<
   | 'stabilityRowCount'
   | 'stabilityHasAoa'
   | 'expressions'
+  | 'airStart'
+  | 'stopSimulation'
+  | 'stopStep'
+  | 'ruleCount'
+  | 'rollControl'
+  | 'rollReserved'
   | 'rodLength'
   | 'rodAngle'
   | 'rodDirection'
@@ -1003,8 +1036,17 @@ export const FlightOptions: StructLayout<
   | 'mainHighSpeedWarning'
   | 'mainLowSpeedWarning'
   | 'railProbeSpeed'
+  | 'airStartAltitude'
+  | 'airStartVelocity'
+  | 'stopTime'
+  | 'rollStartTime'
+  | 'rollSetPoint'
+  | 'rollFinRate'
+  | 'rollMaxFinAngle'
+  | 'rollKp'
+  | 'rollKi'
 > = {
-  size: 216,
+  size: 312,
   align: 8,
   fields: {
     geodetic: { offset: 0, type: 'u32' },
@@ -1021,26 +1063,58 @@ export const FlightOptions: StructLayout<
     stabilityRowCount: { offset: 44, type: 'u32' },
     stabilityHasAoa: { offset: 48, type: 'u32' },
     expressions: { offset: 52, type: 'u32' },
-    rodLength: { offset: 56, type: 'f64' },
-    rodAngle: { offset: 64, type: 'f64' },
-    rodDirection: { offset: 72, type: 'f64' },
-    launchLatitude: { offset: 80, type: 'f64' },
-    launchLongitude: { offset: 88, type: 'f64' },
-    launchAltitude: { offset: 96, type: 'f64' },
-    temperature: { offset: 104, type: 'f64' },
-    pressure: { offset: 112, type: 'f64' },
-    relativeHumidity: { offset: 120, type: 'f64' },
-    constantGravity: { offset: 128, type: 'f64' },
-    maxAngleStep: { offset: 136, type: 'f64' },
-    timeStep: { offset: 144, type: 'f64' },
-    maxTime: { offset: 152, type: 'f64' },
-    windAverage: { offset: 160, type: 'f64' },
-    windStdDeviation: { offset: 168, type: 'f64' },
-    windDirection: { offset: 176, type: 'f64' },
-    recoverySpeedWarning: { offset: 184, type: 'f64' },
-    mainHighSpeedWarning: { offset: 192, type: 'f64' },
-    mainLowSpeedWarning: { offset: 200, type: 'f64' },
-    railProbeSpeed: { offset: 208, type: 'f64' },
+    airStart: { offset: 56, type: 'u32' },
+    stopSimulation: { offset: 60, type: 'u32' },
+    stopStep: { offset: 64, type: 'u32' },
+    ruleCount: { offset: 68, type: 'u32' },
+    rollControl: { offset: 72, type: 'u32' },
+    rollReserved: { offset: 76, type: 'u32' },
+    rodLength: { offset: 80, type: 'f64' },
+    rodAngle: { offset: 88, type: 'f64' },
+    rodDirection: { offset: 96, type: 'f64' },
+    launchLatitude: { offset: 104, type: 'f64' },
+    launchLongitude: { offset: 112, type: 'f64' },
+    launchAltitude: { offset: 120, type: 'f64' },
+    temperature: { offset: 128, type: 'f64' },
+    pressure: { offset: 136, type: 'f64' },
+    relativeHumidity: { offset: 144, type: 'f64' },
+    constantGravity: { offset: 152, type: 'f64' },
+    maxAngleStep: { offset: 160, type: 'f64' },
+    timeStep: { offset: 168, type: 'f64' },
+    maxTime: { offset: 176, type: 'f64' },
+    windAverage: { offset: 184, type: 'f64' },
+    windStdDeviation: { offset: 192, type: 'f64' },
+    windDirection: { offset: 200, type: 'f64' },
+    recoverySpeedWarning: { offset: 208, type: 'f64' },
+    mainHighSpeedWarning: { offset: 216, type: 'f64' },
+    mainLowSpeedWarning: { offset: 224, type: 'f64' },
+    railProbeSpeed: { offset: 232, type: 'f64' },
+    airStartAltitude: { offset: 240, type: 'f64' },
+    airStartVelocity: { offset: 248, type: 'f64' },
+    stopTime: { offset: 256, type: 'f64' },
+    rollStartTime: { offset: 264, type: 'f64' },
+    rollSetPoint: { offset: 272, type: 'f64' },
+    rollFinRate: { offset: 280, type: 'f64' },
+    rollMaxFinAngle: { offset: 288, type: 'f64' },
+    rollKp: { offset: 296, type: 'f64' },
+    rollKi: { offset: 304, type: 'f64' },
+  },
+};
+
+export const FlightRule: StructLayout<
+  'action' | 'event' | 'target' | 'quantity' | 'comparison' | 'reserved' | 'value' | 'delay'
+> = {
+  size: 40,
+  align: 8,
+  fields: {
+    action: { offset: 0, type: 'u32' },
+    event: { offset: 4, type: 'u32' },
+    target: { offset: 8, type: 'u32' },
+    quantity: { offset: 12, type: 'u32' },
+    comparison: { offset: 16, type: 'u32' },
+    reserved: { offset: 20, type: 'u32' },
+    value: { offset: 24, type: 'f64' },
+    delay: { offset: 32, type: 'f64' },
   },
 };
 

@@ -2,6 +2,7 @@
 // the same defaults, the same setter order and the same post-attach passes, because OpenRocket's setters clamp
 // against whatever the part's neighbors say at the moment each one runs.
 import type { RocketTree } from '../../../web/src/engine/types';
+import { CD_BODY_RATIO, CD_BODY_SCALED } from '../layout.generated';
 import {
   AxialStage,
   ExternalComponent,
@@ -508,6 +509,8 @@ function create(node: Node): RocketComponent {
       if (!Number.isNaN(rbId)) rb.setInnerDiameter(rbId);
       const rbScrew = dbl(node, 'screwHeight', Number.NaN);
       if (!Number.isNaN(rbScrew)) rb.setScrewHeight(rbScrew);
+      // astra's own: a protuberance carrier guides nothing.
+      rb.launchGuide = bool(node, 'launchGuide', true);
       c = rb;
       break;
     }
@@ -576,17 +579,6 @@ function create(node: Node): RocketComponent {
       t.setForeShoulderCapped(bool(node, 'foreShoulderCapped', false));
       t.setAftShoulderCapped(bool(node, 'aftShoulderCapped', bool(node, 'shoulderCapped', false)));
       c = t;
-      break;
-    }
-    // App-only element (desktop skips it): a mass component with no frontal drag.
-    case 'fairing': {
-      const f = new MassComponent();
-      f.setComponentMass(dbl(node, 'mass', 0.03));
-      f.setLength(dbl(node, 'length', 0.08));
-      const w = dbl(node, 'width', 0.025);
-      const hgt = dbl(node, 'height', 0.02);
-      f.setRadius(Math.max(w, hgt) / 2);
-      c = f;
       break;
     }
     case 'masscomponent': {
@@ -769,6 +761,16 @@ function applyOverrides(c: RocketComponent, node: Node): void {
   if (bool(node, 'overrideSubcomponentsMass', false)) c.setSubcomponentsOverriddenMass(true);
   if (bool(node, 'overrideSubcomponentsCG', false)) c.setSubcomponentsOverriddenCG(true);
   if (bool(node, 'overrideSubcomponentsCD', false)) c.setSubcomponentsOverriddenCD(true);
+  // astra's own: set only by the shroud and drag bump carriers (bodyAttachments.ts).
+  const mode = str(node, 'cdBodyMode');
+  if (mode === 'ratio' || mode === 'scaled') {
+    c.cdBody = {
+      mode: mode === 'ratio' ? CD_BODY_RATIO : CD_BODY_SCALED,
+      includesBase: bool(node, 'cdBodyIncludesBase', true),
+      ratio: dbl(node, 'cdBodyRatio', Number.NaN),
+      referenceRadius: dbl(node, 'cdReferenceRadius', Number.NaN),
+    };
+  }
 }
 
 /** ComponentFactory.attachChildren. */

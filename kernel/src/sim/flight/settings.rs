@@ -4,7 +4,9 @@ use crate::aero::lookup::{Lookup, LookupRow};
 use crate::bytes::{read_at, read_rows, read_table, rows_end};
 use crate::layout::{
     ATMOSPHERE_PROFILE, ATMOSPHERE_SITE, ATMOSPHERE_STANDARD, FlightLevel, FlightOptions,
-    FlightTableRow, GRAVITY_CONSTANT, GRAVITY_WGS, STATUS_BAD_OPTIONS, STEPPER_RK4, STEPPER_RK6,
+    FlightRule, FlightTableRow, GRAVITY_CONSTANT, GRAVITY_WGS, RULE_ABOVE, RULE_ALTITUDE,
+    RULE_BELOW, RULE_DEPLOY, RULE_IGNITE, RULE_SPEED, RULE_STOP, STATUS_BAD_OPTIONS, STEPPER_RK4,
+    STEPPER_RK6,
 };
 use crate::sim::environment::{
     AtmosphereModel, AtmosphereProfile, ExtendedIsa, Gravity, MultiLevelWind, PinkNoiseWind, Wind,
@@ -53,6 +55,25 @@ pub struct Settings {
     pub stall_angle: f64,
     /// The custom expressions the flight calculates, if any.
     pub expressions: Option<Program>,
+    /// AirStart: the start's altitude above the site (m) and speed along the rocket's axis (m/s).
+    pub air_start: Option<(f64, f64)>,
+    /// StopSimulation: the time (s) and the step count, over every branch, that end the flight.
+    pub stop: Option<(f64, u32)>,
+    /// The event rules, astra's own.
+    pub rules: Vec<FlightRule>,
+    /// RollControl's config, when the flight runs it.
+    pub roll: Option<RollSettings>,
+}
+
+/// Desktop's RollControl extension's config (RollControl.getStartTime and the rest), in SI.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RollSettings {
+    pub start_time: f64,
+    pub set_point: f64,
+    pub fin_rate: f64,
+    pub max_fin_angle: f64,
+    pub kp: f64,
+    pub ki: f64,
 }
 
 impl Settings {
@@ -149,13 +170,20 @@ impl Settings {
             Some(_) => f64::INFINITY,
             None => barrowman_stall_angle(),
         };
+        // The rules follow the table rows, the expressions follow the rules.
+        let rows = (o.drag_row_count as usize)
+            .checked_add(o.stability_row_count as usize)
+            .ok_or(bad)?;
+        let rules_at = rows_end(tables_at, rows, table_row).ok_or(bad)?;
+        let rules = read_rows::<FlightRule>(bytes, rules_at, o.rule_count as usize).ok_or(bad)?;
+        if !rules.iter().all(valid_rule) {
+            return Err(bad);
+        }
         let expressions = if o.expressions == 0 {
             None
         } else {
-            let rows = (o.drag_row_count as usize)
-                .checked_add(o.stability_row_count as usize)
-                .ok_or(bad)?;
-            let program_at = rows_end(tables_at, rows, table_row).ok_or(bad)?;
+            let program_at =
+                rows_end(rules_at, o.rule_count as usize, size_of::<FlightRule>()).ok_or(bad)?;
             Some(Program::read(bytes, program_at)?)
         };
         Ok(Self {
@@ -181,7 +209,33 @@ impl Settings {
             stability_table,
             stall_angle,
             expressions,
+            air_start: (o.air_start != 0).then_some((o.air_start_altitude, o.air_start_velocity)),
+            stop: (o.stop_simulation != 0).then_some((o.stop_time, o.stop_step)),
+            rules,
+            roll: (o.roll_control != 0).then_some(RollSettings {
+                start_time: o.roll_start_time,
+                set_point: o.roll_set_point,
+                fin_rate: o.roll_fin_rate,
+                max_fin_angle: o.roll_max_fin_angle,
+                kp: o.roll_kp,
+                ki: o.roll_ki,
+            }),
         })
+    }
+}
+
+/// A rule the flight can act on: a known action, comparison and quantity, and finite figures.
+fn valid_rule(r: &FlightRule) -> bool {
+    match r.action {
+        RULE_STOP => true,
+        RULE_IGNITE | RULE_DEPLOY => {
+            (r.quantity == RULE_ALTITUDE || r.quantity == RULE_SPEED)
+                && (r.comparison == RULE_ABOVE || r.comparison == RULE_BELOW)
+                && r.value.is_finite()
+                && r.delay.is_finite()
+                && r.delay >= 0.0
+        }
+        _ => false,
     }
 }
 

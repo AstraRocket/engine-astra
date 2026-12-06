@@ -42,9 +42,9 @@ pub mod tube_fin;
 
 use crate::bytes::read_table;
 use crate::layout::{
-    AeroInstance, AeroPart, AeroResult, BodyAero, ButtonAero, FinAero, KIND_ASSEMBLY, KIND_BODY,
-    KIND_BUTTON, KIND_FIN, KIND_LUG, KIND_TUBE_FIN, LugAero, ModelHeader, SHAPE_NONE,
-    STATUS_BAD_INDEX, STATUS_OK, TubeFinAero,
+    AeroInstance, AeroPart, AeroResult, BodyAero, ButtonAero, CD_BODY_NONE, CD_BODY_RATIO,
+    CD_BODY_SCALED, FinAero, KIND_ASSEMBLY, KIND_BODY, KIND_BUTTON, KIND_FIN, KIND_LUG,
+    KIND_TUBE_FIN, LugAero, ModelHeader, SHAPE_NONE, STATUS_BAD_INDEX, STATUS_OK, TubeFinAero,
 };
 use body_drag::NoseTable;
 use conditions::Conditions;
@@ -82,6 +82,24 @@ pub struct Model {
     /// The byte offset where the aero tables and the pool end in the model buffer, where its motor tables
     /// (`MotorModel::read`) begin.
     pub end: usize,
+    /// The body's drag shares at the model's reference conditions (Mach 0.3, sea level, no angle of attack), which a
+    /// CD_BODY_SCALED override divides by; worked out once (`with_body_reference`) when a part needs it.
+    pub body_reference: Option<BodyDrag>,
+}
+
+/// The airframe's own drag, its nose cones, body tubes and transitions' (SymmetricComponent) shares: friction with its
+/// fineness correction, pressure with any plain override on them, and base.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct BodyDrag {
+    pub friction: f64,
+    pub pressure: f64,
+    pub base: f64,
+}
+
+impl BodyDrag {
+    fn total(&self, with_base: bool) -> f64 {
+        self.friction + self.pressure + if with_base { self.base } else { 0.0 }
+    }
 }
 
 impl Model {
@@ -125,9 +143,22 @@ impl Model {
                 pool,
                 roughness_limits: Vec::new(),
                 end: at,
+                body_reference: None,
             }
             .with_roughness_limits(),
         )
+    }
+
+    /// The model with `body_reference` worked out, when a part's override follows the body's drag; read only once
+    /// the model is valid.
+    pub fn with_body_reference(mut self) -> Self {
+        if self.parts.iter().any(|p| p.cd_body_mode == CD_BODY_SCALED) {
+            let mut noses = vec![None; self.bodies.len()];
+            let mut parts = vec![PartDrag::default(); self.parts.len()];
+            let t = rocket_drag_into(&self, &self.conditions(), &mut noses, &mut parts, None);
+            self.body_reference = Some(t.body);
+        }
+        self
     }
 
     /// Every index a calculation follows exists.
@@ -264,7 +295,7 @@ impl NonAxial {
 /// BarrowmanStabilityCalculator.calculateNonAxialForces at the conditions given.
 pub fn rocket_forces_at(model: &Model, c: &Conditions) -> RocketForces {
     let mut parts = vec![PartForces::default(); model.parts.len()];
-    let total = non_axial_into(model, c, &mut parts);
+    let total = non_axial_into(model, c, &mut parts, None);
     let (cp, cna) = total.cp();
     RocketForces {
         cp,
@@ -275,8 +306,14 @@ pub fn rocket_forces_at(model: &Model, c: &Conditions) -> RocketForces {
 }
 
 /// calculateNonAxialForces into a part table the caller keeps, so a flight's steps allocate nothing: each part's own
-/// sums (calculateComponentNonAxialForces) and the rocket's.
-pub fn non_axial_into(model: &Model, c: &Conditions, parts: &mut [PartForces]) -> NonAxial {
+/// sums (calculateComponentNonAxialForces) and the rocket's. `cant`, when given, is a fin row and the cant it flies
+/// in place of its own: desktop's RollControl turning its fin set (FinSet.setCantAngle) mid-flight.
+pub fn non_axial_into(
+    model: &Model,
+    c: &Conditions,
+    parts: &mut [PartForces],
+    cant: Option<(u32, f64)>,
+) -> NonAxial {
     let m = &model.models;
     parts.fill(PartForces::default());
     let mut total = NonAxial::default();
@@ -291,7 +328,17 @@ pub fn non_axial_into(model: &Model, c: &Conditions, parts: &mut [PartForces]) -
             let inst = &model.instances[i];
             let f = match inst.kind {
                 KIND_FIN => {
-                    let fin = &model.fins[inst.index as usize];
+                    let turned;
+                    let fin = match cant {
+                        Some((row, angle)) if row == inst.index => {
+                            turned = FinAero {
+                                cant_angle: angle,
+                                ..model.fins[inst.index as usize]
+                            };
+                            &turned
+                        }
+                        _ => &model.fins[inst.index as usize],
+                    };
                     let terms = match fin_set {
                         Some((index, terms)) if index == inst.index => terms,
                         _ => {
@@ -428,6 +475,8 @@ pub struct DragTotals {
     pub base: f64,
     pub override_cd: f64,
     pub total: f64,
+    /// The airframe's own share, which a CD_BODY_* override follows.
+    pub body: BodyDrag,
 }
 
 /// BarrowmanDragCalculator.calculateDrag at the conditions given. `noses` holds each body's nose table, built on
@@ -517,6 +566,7 @@ pub fn rocket_drag_into(
     let stagnation = drag::stagnation_cd(mach);
     let base = drag::effective_base_cd(mach, m.replaces(Term::BaseDragCap));
     let mut pressure = 0.0;
+    let mut body_pressure = 0.0;
     for (n, p) in model.parts.iter().enumerate() {
         if !aerodynamic(p) || overridden(p) {
             continue;
@@ -566,10 +616,12 @@ pub fn rocket_drag_into(
         parts[n].pressure = cd;
         pressure += cd * count;
         if p.kind == KIND_BODY {
+            body_pressure += cd * count;
             let disk_area = model.bodies[i].disk_area;
             if !disk_area.is_nan() {
                 let disk_cd = stagnation * disk_area / c.ref_area;
                 pressure += count * disk_cd;
+                body_pressure += count * disk_cd;
                 parts[n].pressure += disk_cd;
             }
         }
@@ -577,6 +629,7 @@ pub fn rocket_drag_into(
 
     // calculateBaseCD
     let mut base_total = 0.0;
+    let mut body_base = 0.0;
     for (n, p) in model.parts.iter().enumerate() {
         if overridden(p) {
             continue;
@@ -600,6 +653,7 @@ pub fn rocket_drag_into(
                 }
                 let cd = base * area * area_scale / c.ref_area;
                 base_total += count * cd;
+                body_base += count * cd;
                 parts[n].base = cd;
             }
         } else if p.kind == KIND_FIN {
@@ -611,11 +665,24 @@ pub fn rocket_drag_into(
         }
     }
 
-    // calculateOverrideCD
+    // calculateOverrideCD. The airframe's own share counts a plain override on one of its parts as pressure drag, as
+    // mmrocket-sim's patched calculator does.
+    let own = |p: &AeroPart| p.cd_overridden != 0 && p.cd_overridden_by_ancestor == 0;
+    let body_overrides: f64 = model
+        .parts
+        .iter()
+        .filter(|p| own(p) && p.kind == KIND_BODY && p.cd_body_mode == CD_BODY_NONE)
+        .map(|p| p.active_instances as f64 * p.override_cd)
+        .sum();
+    let body = BodyDrag {
+        friction: correction * body_friction,
+        pressure: body_pressure + body_overrides,
+        base: body_base,
+    };
     let mut override_total = 0.0;
     for (n, p) in model.parts.iter().enumerate() {
-        if p.cd_overridden != 0 && p.cd_overridden_by_ancestor == 0 {
-            let cd = p.active_instances as f64 * p.override_cd;
+        if own(p) {
+            let cd = body_override_cd(model, p, &body, c.ref_length);
             parts[n].override_cd = cd;
             override_total += cd;
         }
@@ -626,7 +693,41 @@ pub fn rocket_drag_into(
         base: base_total,
         override_cd: override_total,
         total: friction + pressure + base_total + override_total,
+        body,
     }
+}
+
+/// A part's overridden drag. A plain override is the part's CD times its copies. mmrocket-sim's carriers' follow the
+/// airframe's drag: a protuberance (CD_BODY_RATIO) is a fixed share of it now; a shroud (CD_BODY_SCALED) is its
+/// override scaled by the airframe's drag now over its drag at the model's reference conditions, the plain override
+/// when that reference is not a positive number. Either keeps the drag area it was worked out for when a separation
+/// changes the reference radius.
+fn body_override_cd(model: &Model, p: &AeroPart, body: &BodyDrag, ref_length: f64) -> f64 {
+    let count = p.active_instances as f64;
+    let with_base = p.cd_body_includes_base != 0;
+    let mut cd = match p.cd_body_mode {
+        CD_BODY_RATIO => count * p.cd_body_ratio * body.total(with_base),
+        CD_BODY_SCALED => match model.body_reference.map(|r| r.total(with_base)) {
+            Some(r0) if r0 > 0.0 && r0.is_finite() => {
+                count * p.override_cd * body.total(with_base) / r0
+            }
+            _ => count * p.override_cd,
+        },
+        _ => count * p.override_cd,
+    };
+    // None unless positive: the front end writes NaN for a plain override, and never less than 0.005 m.
+    if p.cd_reference_radius > 0.0 {
+        let mut l0 = 2.0 * p.cd_reference_radius;
+        if l0 < 0.001 {
+            l0 = 0.01;
+        }
+        let r_live = ref_length / 2.0;
+        if l0 / 2.0 != r_live {
+            let k = (l0 / 2.0) / r_live;
+            cd *= k * k;
+        }
+    }
+    cd
 }
 
 /// A part's drag as getForceAnalysis reports it: NaN fields zeroed, the override getters applied.
@@ -777,6 +878,7 @@ mod tests {
             pool: vec![0.04; fin::DIVISIONS],
             roughness_limits: vec![],
             end: 0,
+            body_reference: None,
         }
         .with_roughness_limits()
     }

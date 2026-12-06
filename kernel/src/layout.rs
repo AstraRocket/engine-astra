@@ -12,7 +12,7 @@
 //! can leave, each with the same motors in the same order.
 //!
 //! A flight reads a `FlightOptions` buffer, which `FlightLevel` rows follow (the atmosphere's, then the wind's), then
-//! `FlightTableRow` rows (the drag lookup table's, then the stability table's), then, when it calculates custom
+//! `FlightTableRow` rows (the drag lookup table's, then the stability table's), then its `FlightRule` rows, then, when it calculates custom
 //! expressions, an `ExpressionSet` with its `ExpressionEntry`, `ExpressionPart` and `ExpressionOp` rows and its `f64`
 //! constants. It answers with a `FlightHeader` buffer, which `FlightBranchRow` rows, then every branch's `FlightRow`
 //! rows, then every branch's `FlightEventRow` rows, then `FlightWarningRow` rows follow, and last every branch's
@@ -24,7 +24,7 @@
 //! order, then each sample's expression figures: an `f64` per expression, sample by sample.
 
 /// Bumped on any change to a struct below; the kernel refuses a buffer written for another version.
-pub const LAYOUT_VERSION: u32 = 16;
+pub const LAYOUT_VERSION: u32 = 17;
 
 /// `ASTR`, little-endian, at the front of every model buffer.
 pub const MODEL_MAGIC: u32 = u32::from_le_bytes(*b"ASTR");
@@ -97,7 +97,13 @@ pub struct ModelHeader {
     /// m: how far the airframe reaches aft of its last launch guide (MODEL_GUIDED): the farther of the lugs' aft end
     /// and the guiding station of the best rail button line, from the configuration's aftmost point.
     pub guide_overhang: f64,
+    /// The fin row of the fin set desktop's RollControl extension turns (astra's own); NO_CONTROL_FIN for none.
+    pub control_fin_row: u32,
+    pub reserved: u32,
 }
+
+/// `ModelHeader.control_fin_row` when the model has no controlled fin set.
+pub const NO_CONTROL_FIN: u32 = u32::MAX;
 
 /// `ModelHeader.flags`: FlightConfiguration.hasRecoveryDevice.
 pub const MODEL_HAS_RECOVERY: u32 = 1;
@@ -159,7 +165,24 @@ pub struct AeroPart {
     pub override_cd: f64,
     /// m: the surface finish's roughness (ExternalComponent.Finish.getRoughnessSize); 0 for an assembly.
     pub roughness: f64,
+    /// CD_BODY_*: an override that follows the body's own drag, as mmrocket-sim's shroud and protuberance carriers'
+    /// are flown (astra's own); CD_BODY_NONE for a plain override.
+    pub cd_body_mode: u32,
+    /// Nonzero when the body drag it follows includes the base drag.
+    pub cd_body_includes_base: u32,
+    /// CD_BODY_RATIO: the part's drag as a share of the body's.
+    pub cd_body_ratio: f64,
+    /// m: the reference radius the override was worked out at, its drag area kept after a separation changes the
+    /// live reference; NaN (or anything not positive) for none.
+    pub cd_reference_radius: f64,
 }
+
+/// `AeroPart.cd_body_mode`: a plain override; the part's drag a fixed share of the body's drag at the moment
+/// (a protuberance); or the override scaled by the body's drag at the moment over its drag at the model's reference
+/// conditions, Mach 0.3 at sea level (a shroud).
+pub const CD_BODY_NONE: u32 = 0;
+pub const CD_BODY_RATIO: u32 = 1;
+pub const CD_BODY_SCALED: u32 = 2;
 
 /// One copy of a part (an InstanceContext): its calculation and where its transformation puts the local CP. The
 /// copies of one part are consecutive and share `component`, the part's index in the part table.
@@ -692,8 +715,21 @@ pub struct FlightOptions {
     /// The stability lookup table's rows, after the drag table's; 0 flies the calculated stability.
     pub stability_row_count: u32,
     pub stability_has_aoa: u32,
-    /// Nonzero when an `ExpressionSet` follows the table rows: the custom expressions the flight calculates.
+    /// Nonzero when an `ExpressionSet` follows the rule rows: the custom expressions the flight calculates.
     pub expressions: u32,
+    /// Nonzero for desktop's AirStart extension: the flight starts at `air_start_altitude` and `air_start_velocity`.
+    /// astra's own: the OpenRocket backends never fly it.
+    pub air_start: u32,
+    /// Nonzero for desktop's StopSimulation extension: the flight ends once its time reaches `stop_time` or its steps,
+    /// counted over every branch, reach `stop_step`. astra's own.
+    pub stop_simulation: u32,
+    pub stop_step: u32,
+    /// The event rules' rows (`FlightRule`, after the table rows). astra's own.
+    pub rule_count: u32,
+    /// Nonzero for desktop's RollControl extension: a PI controller turns the model's control fin set (its
+    /// `ModelHeader.control_fin_row`) toward `roll_set_point` from `roll_start_time`. astra's own.
+    pub roll_control: u32,
+    pub roll_reserved: u32,
     /// m.
     pub rod_length: f64,
     /// rad from vertical.
@@ -727,7 +763,53 @@ pub struct FlightOptions {
     pub main_low_speed_warning: f64,
     /// m/s: the rail exit probe's speed (RailSpeedProbe), which ends the flight once reached; NaN for no probe.
     pub rail_probe_speed: f64,
+    /// m above the launch site and m/s along the rocket's axis: AirStart's start (getLaunchAltitude,
+    /// getLaunchVelocity).
+    pub air_start_altitude: f64,
+    pub air_start_velocity: f64,
+    /// s: StopSimulation's time, a whole number as its config's getInt reads it.
+    pub stop_time: f64,
+    /// RollControl's config: s, rad/s, rad/s, rad, and the proportional and integral gains.
+    pub roll_start_time: f64,
+    pub roll_set_point: f64,
+    pub roll_fin_rate: f64,
+    pub roll_max_fin_angle: f64,
+    pub roll_kp: f64,
+    pub roll_ki: f64,
 }
+
+/// One event rule, astra's own: when its event happens or its condition first holds once the rocket has left the
+/// launch guide, its action, in every branch, once per branch.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct FlightRule {
+    /// RULE_*.
+    pub action: u32,
+    /// RULE_STOP: the EVENT_* it stops at.
+    pub event: u32,
+    /// RULE_IGNITE: the stage number whose motors it lights; RULE_DEPLOY: the device's recovery id.
+    pub target: u32,
+    /// RULE_ALTITUDE or RULE_SPEED: what the condition reads (RULE_IGNITE, RULE_DEPLOY).
+    pub quantity: u32,
+    /// RULE_ABOVE or RULE_BELOW.
+    pub comparison: u32,
+    pub reserved: u32,
+    /// m above the launch site, or m/s.
+    pub value: f64,
+    /// s after the condition holds.
+    pub delay: f64,
+}
+
+/// A rule's action: end the flight at an event, light a stage's motors, or deploy a recovery device. A stage or device
+/// a rule names no longer follows its own configured ignition or deployment.
+pub const RULE_STOP: u32 = 0;
+pub const RULE_IGNITE: u32 = 1;
+pub const RULE_DEPLOY: u32 = 2;
+/// What a rule's condition reads: the altitude above the launch site, or the total speed.
+pub const RULE_ALTITUDE: u32 = 0;
+pub const RULE_SPEED: u32 = 1;
+pub const RULE_ABOVE: u32 = 0;
+pub const RULE_BELOW: u32 = 1;
 
 /// RK4SimulationStepper.
 pub const STEPPER_RK4: u32 = 0;
@@ -882,12 +964,17 @@ pub const PART_INDEX: u32 = 0;
 /// A RangeExpression: the series' samples from its start to its end.
 pub const PART_RANGE: u32 = 1;
 
-/// A batch's expression figures: the largest and smallest value of the first branch, its last value, and its value at
-/// the point FlightData takes as apogee (the first whose altitude equals the highest within MathUtil.EPSILON).
+/// A batch's expression figures: the largest and smallest value of the first branch, its last value, its value at
+/// the point FlightData takes as apogee (the first whose altitude equals the highest within MathUtil.EPSILON), and its
+/// value at the branch's first burnout, recovery device deployment or stage separation, interpolated at the event's
+/// time. The event-based ones are astra's own; the OpenRocket backends refuse them.
 pub const REDUCE_MAX: u32 = 0;
 pub const REDUCE_MIN: u32 = 1;
 pub const REDUCE_FINAL: u32 = 2;
 pub const REDUCE_APOGEE: u32 = 3;
+pub const REDUCE_BURNOUT: u32 = 4;
+pub const REDUCE_DEPLOYMENT: u32 = 5;
+pub const REDUCE_SEPARATION: u32 = 6;
 
 /// A built-in type no branch has: OpenRocket never stores the yaw damping moment coefficient.
 pub const STORED_NEVER: u32 = u32::MAX;
@@ -1133,6 +1220,9 @@ pub const WARN_MAIN_LOW_SPEED: u32 = 9;
 pub const WARN_EVENT_AFTER_LANDING: u32 = 10;
 /// Added to the flight's set with no SIM_WARN event.
 pub const WARN_EMPTY_BRANCH: u32 = 11;
+/// astra's own: a stage separated while a motor in it, or in a stage below it, was still burning. OpenRocket does not
+/// make this check.
+pub const WARN_SEPARATION_UNDER_THRUST: u32 = 12;
 
 /// The flight ended on the ground (SIMULATION_END after GROUND_HIT).
 pub const END_GROUND: u32 = 0;
@@ -1547,10 +1637,22 @@ pub const CONSTANTS: &[(&str, u32)] = &[
     ("WARN_MAIN_LOW_SPEED", WARN_MAIN_LOW_SPEED),
     ("WARN_EVENT_AFTER_LANDING", WARN_EVENT_AFTER_LANDING),
     ("WARN_EMPTY_BRANCH", WARN_EMPTY_BRANCH),
+    ("WARN_SEPARATION_UNDER_THRUST", WARN_SEPARATION_UNDER_THRUST),
     ("MODEL_GUIDED", MODEL_GUIDED),
     ("MODEL_UNGUIDED_BUTTONS", MODEL_UNGUIDED_BUTTONS),
     ("STEPPER_RK4", STEPPER_RK4),
     ("STEPPER_RK6", STEPPER_RK6),
+    ("NO_CONTROL_FIN", NO_CONTROL_FIN),
+    ("CD_BODY_NONE", CD_BODY_NONE),
+    ("CD_BODY_RATIO", CD_BODY_RATIO),
+    ("CD_BODY_SCALED", CD_BODY_SCALED),
+    ("RULE_STOP", RULE_STOP),
+    ("RULE_IGNITE", RULE_IGNITE),
+    ("RULE_DEPLOY", RULE_DEPLOY),
+    ("RULE_ALTITUDE", RULE_ALTITUDE),
+    ("RULE_SPEED", RULE_SPEED),
+    ("RULE_ABOVE", RULE_ABOVE),
+    ("RULE_BELOW", RULE_BELOW),
     ("FAIL_NAN_RESULT", FAIL_NAN_RESULT),
     ("FAIL_VALUES_TOO_LARGE", FAIL_VALUES_TOO_LARGE),
     ("FAIL_BACKWARDS", FAIL_BACKWARDS),
@@ -1644,6 +1746,9 @@ pub const CONSTANTS: &[(&str, u32)] = &[
     ("REDUCE_MIN", REDUCE_MIN),
     ("REDUCE_FINAL", REDUCE_FINAL),
     ("REDUCE_APOGEE", REDUCE_APOGEE),
+    ("REDUCE_BURNOUT", REDUCE_BURNOUT),
+    ("REDUCE_DEPLOYMENT", REDUCE_DEPLOYMENT),
+    ("REDUCE_SEPARATION", REDUCE_SEPARATION),
 ];
 
 #[cfg(test)]
@@ -1728,6 +1833,8 @@ mod generate {
                 flags: u32,
                 top_stage: u32,
                 guide_overhang: f64,
+                control_fin_row: u32,
+                reserved: u32,
             }),
             describe!(ModelWarning {
                 id: u32,
@@ -1769,6 +1876,10 @@ mod generate {
                 cd_overridden_by_ancestor: u32,
                 override_cd: f64,
                 roughness: f64,
+                cd_body_mode: u32,
+                cd_body_includes_base: u32,
+                cd_body_ratio: f64,
+                cd_reference_radius: f64,
             }),
             describe!(AeroInstance {
                 component: u32,
@@ -2026,6 +2137,12 @@ mod generate {
                 stability_row_count: u32,
                 stability_has_aoa: u32,
                 expressions: u32,
+                air_start: u32,
+                stop_simulation: u32,
+                stop_step: u32,
+                rule_count: u32,
+                roll_control: u32,
+                roll_reserved: u32,
                 rod_length: f64,
                 rod_angle: f64,
                 rod_direction: f64,
@@ -2046,6 +2163,25 @@ mod generate {
                 main_high_speed_warning: f64,
                 main_low_speed_warning: f64,
                 rail_probe_speed: f64,
+                air_start_altitude: f64,
+                air_start_velocity: f64,
+                stop_time: f64,
+                roll_start_time: f64,
+                roll_set_point: f64,
+                roll_fin_rate: f64,
+                roll_max_fin_angle: f64,
+                roll_kp: f64,
+                roll_ki: f64,
+            }),
+            describe!(FlightRule {
+                action: u32,
+                event: u32,
+                target: u32,
+                quantity: u32,
+                comparison: u32,
+                reserved: u32,
+                value: f64,
+                delay: f64,
             }),
             describe!(FlightTableRow {
                 mach: f64,

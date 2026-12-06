@@ -253,6 +253,7 @@ mod tests {
             pool: vec![0.04; fin::DIVISIONS],
             roughness_limits: vec![],
             end: 0,
+            body_reference: None,
         }
         .with_roughness_limits()
     }

@@ -9,6 +9,7 @@
 // runs, because positions and caches are only refreshed there.
 import { Coord, Transformation, equals, must } from './math';
 import type { CurveMotor } from './motor';
+import { CD_BODY_NONE } from '../layout.generated';
 
 export type AxialMethod = 'absolute' | 'after' | 'top' | 'middle' | 'bottom';
 
@@ -111,6 +112,11 @@ export abstract class RocketComponent {
   private overrideCD = 0;
   private cdOverridden = false;
   private overrideSubcomponentsCD = false;
+  /**
+   * astra's own: an overridden CD that follows the airframe's drag, as mmrocket-sim flies its shroud and protuberance
+   * carriers (AeroPart.cd_body_*). Only the app's lowering of those parts sets it.
+   */
+  cdBody = { mode: CD_BODY_NONE, includesBase: true, ratio: Number.NaN, referenceRadius: Number.NaN };
   private bypassChangeEvent = false;
   /** getComponentLocations()[0].getX(), cached as OpenRocket caches the locations. */
   private cachedLocationX: number | null = null;

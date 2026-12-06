@@ -84,6 +84,15 @@ impl<'a> MotorSet<'a> {
         self.states.iter().any(|s| s.is_thrusting())
     }
 
+    /// Whether a motor mounted in an active stage numbered `stage` or higher (the stages a separation at `stage` drops)
+    /// is thrusting.
+    pub fn thrusting_from(&self, stage: usize) -> bool {
+        self.states.iter().enumerate().any(|(i, s)| {
+            let at = self.model.motors[i].stage as usize;
+            s.is_thrusting() && at >= stage && self.active.get(at).copied().unwrap_or(false)
+        })
+    }
+
     /// SimulationStatus.getActiveMotors: the mount's stage is active.
     pub fn is_active(&self, motor: usize) -> bool {
         self.active[self.model.motors[motor].stage as usize]

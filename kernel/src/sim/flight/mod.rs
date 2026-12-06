@@ -65,6 +65,7 @@ mod landing;
 mod listeners;
 mod record;
 mod recovery;
+mod rules;
 mod settings;
 mod simulate;
 mod staging;
@@ -162,6 +163,10 @@ struct Status {
     abort_cause: u32,
     /// RailSpeedProbe's state for the branch, when the flight is the rail exit probe's.
     probe: Option<Probe>,
+    /// Which of the settings' event rules have acted in this branch (a separated branch inherits its parent's).
+    rules_fired: Vec<bool>,
+    /// Whether each condition rule's condition held at its last check; None before the first check past the guide.
+    rules_held: Vec<Option<bool>>,
 }
 
 /// Which stepper is moving the rocket.
@@ -214,6 +219,15 @@ pub struct Flight<'a> {
     damping_fins: &'a [crate::layout::DampingFin],
     /// A separation left a set of stages the front end compiled no model for.
     missing_set: bool,
+    /// StopSimulation's step count, over every branch (one listener serves the whole flight).
+    stop_steps: u32,
+    /// By stage number and by recovery id: the stages whose motors and the devices that only a rule triggers.
+    ruled_stages: Vec<bool>,
+    ruled_devices: Vec<bool>,
+    /// RollControl: the roll rate the last calculateFlightConditions found (its postFlightConditions), and the
+    /// controller, which one listener keeps for every branch.
+    roll_rate: f64,
+    roll: rules::RollState,
 
     /// SimulationStatus: the branch being flown.
     branch: Status,

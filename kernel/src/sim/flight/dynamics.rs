@@ -113,6 +113,8 @@ impl Flight<'_> {
         }
         let rot = k.orientation.inv_rotate(k.rotation);
         c.set_roll_rate(rot.z);
+        // RollControl.postFlightConditions: before a landing stepper overwrites its copy.
+        self.roll_rate = rot.z;
         if len < 0.001 {
             c.set_pitch_rate(0.0);
             c.set_yaw_rate(0.0);
@@ -155,7 +157,8 @@ impl Flight<'_> {
             };
             (non_axial, 0.0, 0.0)
         } else {
-            let non_axial = non_axial_into(self.model, c, &mut self.parts[..n]);
+            let cant = self.control_cant();
+            let non_axial = non_axial_into(self.model, c, &mut self.parts[..n], cant);
             let (pitch, yaw) = damping_moments(
                 &self.damping_body,
                 self.damping_fins,
@@ -174,6 +177,7 @@ impl Flight<'_> {
                 base: 0.0,
                 override_cd: 0.0,
                 total: cd,
+                body: Default::default(),
             };
             (drag, lookup_axial_cd(c.aoa, cd))
         } else {

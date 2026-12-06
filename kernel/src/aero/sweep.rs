@@ -163,6 +163,7 @@ mod tests {
             pool: vec![],
             roughness_limits: vec![],
             end: 0,
+            body_reference: None,
         }
         .with_roughness_limits()
     }

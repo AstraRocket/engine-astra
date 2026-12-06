@@ -91,6 +91,10 @@ impl Flight<'_> {
                 .queue
                 .add(Event::bare(Kind::LaunchRod, self.branch.time));
         }
+        // astra's own listeners (sim/flight/rules.rs): desktop's StopSimulation extension, then the event rules.
+        self.stop_simulation();
+        self.roll_control();
+        self.condition_rules();
         let Some(mut p) = self.branch.probe else {
             return;
         };

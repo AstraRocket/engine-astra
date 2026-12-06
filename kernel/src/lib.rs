@@ -156,7 +156,7 @@ fn read_model(bytes: &[u8]) -> Result<aero::Model, u32> {
     if !model.valid() {
         return Err(STATUS_BAD_INDEX);
     }
-    Ok(model)
+    Ok(model.with_body_reference())
 }
 
 /// A model buffer's aero tables and its motor tables, or the status that refuses it.
@@ -456,7 +456,7 @@ pub fn batch(models: &[u8], samples: &[u8], out: &mut [u8]) -> u32 {
     let Some(reductions) = read_rows::<u32>(samples, reductions_at, expressions) else {
         return STATUS_BAD_BATCH;
     };
-    if reductions.iter().any(|&r| r > layout::REDUCE_APOGEE) {
+    if reductions.iter().any(|&r| r > layout::REDUCE_SEPARATION) {
         return STATUS_BAD_BATCH;
     }
     // Each model's stage sets are read once, when a sample first flies it.

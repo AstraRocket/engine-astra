@@ -133,7 +133,7 @@ pub fn fly_summary(
                 let first = &record.branches[0];
                 (
                     record.header,
-                    reduce(reductions, &first.rows, &first.values),
+                    reduce(reductions, &first.rows, &first.values, &first.events),
                 )
             }),
             true,
