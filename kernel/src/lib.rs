@@ -1,4 +1,4 @@
-//! The astra kernel (docs/ENGINE_PROPOSAL.md, "Inside astra"): the shared buffer layout, memory the front end can
+//! The astra kernel (docs/ENGINE.md, "Inside astra"): the shared buffer layout, memory the front end can
 //! write into, a check that a model buffer arrived intact, and the aerodynamic terms evaluated over a compiled model
 //! (CP and CNa, the aero sweep, the worst roll angle, the aero tables), the motors with the mass model that moves
 //! with them, a flight to the ground, staging, recovery, tumbling and warnings included, every branch recorded in

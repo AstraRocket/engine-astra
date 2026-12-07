@@ -1,4 +1,4 @@
-//! Aero tables (docs/ENGINE_PROPOSAL.md, "Inside astra"): a design's CP, CNa, CN and drag tabulated once over a
+//! Aero tables (docs/ENGINE.md, "Inside astra"): a design's CP, CNa, CN and drag tabulated once over a
 //! Mach by angle-of-attack grid and interpolated bilinearly, with direct evaluation (`direct`) kept beside them. Every
 //! node is a direct evaluation at the fresh FlightConditions defaults (standard 20 °C sea-level air, zero roll angle
 //! and roll rate), so a table is exact at its nodes.

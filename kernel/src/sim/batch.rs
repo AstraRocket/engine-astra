@@ -1,4 +1,4 @@
-//! The batch runner (docs/ENGINE_PROPOSAL.md, "Inside astra"): many samples of one compiled design, each with its
+//! The batch runner (docs/ENGINE.md, "Inside astra"): many samples of one compiled design, each with its
 //! own options, flown for the summary figures alone. A sample is what the single flight flies for the same options,
 //! with every point streamed into its summary instead of recorded (`flight::fly_summary`), so each figure is the
 //! single flight's to the bit. The stage sets are read once per model and shared by every sample that flies it.
