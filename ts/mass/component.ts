@@ -7,41 +7,51 @@
 // transformation here is a translation plus rolls about the axis, whose first row is exactly [1, 0, 0]. Setters keep
 // OpenRocket's early returns and clamps, which are order dependent; change events run the same update pass OpenRocket
 // runs, because positions and caches are only refreshed there.
-import { Coord, Transformation, equals, must } from './math';
-import type { CurveMotor } from './motor';
-import { CD_BODY_NONE } from '../layout.generated';
+import { Coord, Transformation, equals, must } from "./math";
+import type { CurveMotor } from "./motor";
+import { CD_BODY_NONE } from "../layout.generated";
 
-export type AxialMethod = 'absolute' | 'after' | 'top' | 'middle' | 'bottom';
+export type AxialMethod = "absolute" | "after" | "top" | "middle" | "bottom";
 
 /**
  * position/AxialMethod.getAsPosition, in the Java source's operation order. The TeaVM JavaScript build (or-js) prints
  * BOTTOM's `offset + (outerLength - innerLength)` without its parentheses, so it can differ from this by rounding.
  */
-export function asPosition(method: AxialMethod, offset: number, innerLength: number, outerLength: number): number {
+export function asPosition(
+  method: AxialMethod,
+  offset: number,
+  innerLength: number,
+  outerLength: number,
+): number {
   switch (method) {
-    case 'absolute':
-    case 'top':
+    case "absolute":
+    case "top":
       return offset;
-    case 'after':
+    case "after":
       return outerLength + offset;
-    case 'middle':
+    case "middle":
       return offset + (outerLength - innerLength) / 2;
-    case 'bottom':
+    case "bottom":
       return offset + (outerLength - innerLength);
   }
 }
 
 /** position/AxialMethod.getAsOffset, in the Java source's order; or-js drops BOTTOM's parentheses here too. */
-export function asOffset(method: AxialMethod, position: number, innerLength: number, outerLength: number): number {
+export function asOffset(
+  method: AxialMethod,
+  position: number,
+  innerLength: number,
+  outerLength: number,
+): number {
   switch (method) {
-    case 'absolute':
-    case 'top':
+    case "absolute":
+    case "top":
       return position;
-    case 'after':
+    case "after":
       return position - outerLength;
-    case 'middle':
+    case "middle":
       return position + (innerLength - outerLength) / 2;
-    case 'bottom':
+    case "bottom":
       return position + (innerLength - outerLength);
   }
 }
@@ -55,7 +65,7 @@ export const TREE_CHANGE = 8;
 export const TREE_CHANGE_CHILDREN = 16;
 export const MOTOR_CHANGE = 32;
 
-export type MaterialType = 'bulk' | 'surface' | 'line';
+export type MaterialType = "bulk" | "surface" | "line";
 
 /** material/Material, as far as mass goes. */
 export class Material {
@@ -67,15 +77,24 @@ export class Material {
 
   /** Material.equals: same type and name, density within MathUtil.equals. */
   equals(o: Material | null): boolean {
-    return o !== null && o.type === this.type && o.name === this.name && equals(o.density, this.density);
+    return (
+      o !== null &&
+      o.type === this.type &&
+      o.name === this.name &&
+      equals(o.density, this.density)
+    );
   }
 }
 
 /** The shim Databases' densities for the materials OpenRocket's preferences default to. */
-export const DEFAULT_BULK = new Material('bulk', 'Cardboard', 680);
-export const DEFAULT_SURFACE = new Material('surface', 'Ripstop nylon', 0.067);
-export const DEFAULT_LINE = new Material('line', 'Elastic cord (round 2 mm, 1/16 in)', 0.0018);
-export const DELRIN = new Material('bulk', 'Delrin', 1420);
+export const DEFAULT_BULK = new Material("bulk", "Cardboard", 680);
+export const DEFAULT_SURFACE = new Material("surface", "Ripstop nylon", 0.067);
+export const DEFAULT_LINE = new Material(
+  "line",
+  "Elastic cord (round 2 mm, 1/16 in)",
+  0.0018,
+);
+export const DELRIN = new Material("bulk", "Delrin", 1420);
 
 /** The engine's translator is a bare DebugTranslator, so every default name is its key in brackets. */
 export const defaultName = (key: string): string => `[${key}]`;
@@ -92,6 +111,8 @@ export interface MotorConfig {
   ejectionDelay: number;
   /** m: the nozzle exit diameter for powered base drag; 0 when unknown. */
   nozzleExitDiameter: number;
+  /** m: the motor's published exit, flown in place of a blank stage exit on the MMRocket model; 0 when none. */
+  publishedNozzleExit?: number;
 }
 
 export abstract class RocketComponent {
@@ -116,7 +137,12 @@ export abstract class RocketComponent {
    * astra's own: an overridden CD that follows the airframe's drag, as mmrocket-sim flies its shroud and protuberance
    * carriers (AeroPart.cd_body_*). Only the app's lowering of those parts sets it.
    */
-  cdBody = { mode: CD_BODY_NONE, includesBase: true, ratio: Number.NaN, referenceRadius: Number.NaN };
+  cdBody = {
+    mode: CD_BODY_NONE,
+    includesBase: true,
+    ratio: Number.NaN,
+    referenceRadius: Number.NaN,
+  };
   private bypassChangeEvent = false;
   /** getComponentLocations()[0].getX(), cached as OpenRocket caches the locations. */
   private cachedLocationX: number | null = null;
@@ -254,7 +280,7 @@ export abstract class RocketComponent {
   }
 
   isAfter(): boolean {
-    return this.axialMethod === 'after';
+    return this.axialMethod === "after";
   }
 
   // ---- overrides ----
@@ -268,15 +294,18 @@ export abstract class RocketComponent {
   /** getSectionMass: this part and everything under it, stopping at a subtree mass override. */
   getSectionMass(): number {
     let massSubtotal = this.getMass();
-    if (this.massOverridden && this.overrideSubcomponentsMass) return massSubtotal;
+    if (this.massOverridden && this.overrideSubcomponentsMass)
+      return massSubtotal;
     for (const rc of this.children) massSubtotal += rc.getSectionMass();
     return massSubtotal;
   }
 
   /** getCG: the possibly overridden CG, weighted with the possibly overridden mass. */
   getCG(): Coord {
-    if (this.cgOverridden) return this.getOverrideCG().setWeight(this.getMass());
-    if (this.massOverridden) return this.getComponentCG().setWeight(this.getMass());
+    if (this.cgOverridden)
+      return this.getOverrideCG().setWeight(this.getMass());
+    if (this.massOverridden)
+      return this.getComponentCG().setWeight(this.getMass());
     return this.getComponentCG();
   }
 
@@ -315,7 +344,9 @@ export abstract class RocketComponent {
   setOverrideCGX(x: number): void {
     if (equals(this.overrideCGX, x)) return;
     this.overrideCGX = x;
-    this.fireComponentChangeEvent(this.isCGOverridden() ? MASS_CHANGE : NONFUNCTIONAL_CHANGE);
+    this.fireComponentChangeEvent(
+      this.isCGOverridden() ? MASS_CHANGE : NONFUNCTIONAL_CHANGE,
+    );
   }
 
   isCGOverridden(): boolean {
@@ -359,7 +390,11 @@ export abstract class RocketComponent {
   /** isCDOverriddenByAncestor: an ancestor overrides its CD with its subcomponents'. */
   isCDOverriddenByAncestor(): boolean {
     const p = this.parent;
-    return p !== null && (p.isCDOverriddenByAncestor() || (p.isCDOverridden() && p.isSubcomponentsOverriddenCD()));
+    return (
+      p !== null &&
+      (p.isCDOverriddenByAncestor() ||
+        (p.isCDOverridden() && p.isSubcomponentsOverriddenCD()))
+    );
   }
 
   /** getAssembly: the nearest stage or pod set, this part included. */
@@ -368,7 +403,9 @@ export abstract class RocketComponent {
     for (let cur = this.parent; cur !== null; cur = cur.parent) {
       if (cur instanceof ComponentAssembly) return cur;
     }
-    throw new Error('getAssembly() called on hierarchy without a ComponentAssembly.');
+    throw new Error(
+      "getAssembly() called on hierarchy without a ComponentAssembly.",
+    );
   }
 
   isSubcomponentsOverriddenMass(): boolean {
@@ -403,7 +440,9 @@ export abstract class RocketComponent {
   getRocket(): Rocket {
     const r = this.getRoot();
     if (r instanceof Rocket) return r;
-    throw new Error(`getRocket() called with root component ${r.getComponentName()}`);
+    throw new Error(
+      `getRocket() called with root component ${r.getComponentName()}`,
+    );
   }
 
   getStage(): AxialStage {
@@ -411,7 +450,7 @@ export abstract class RocketComponent {
     for (let cur = this.parent; cur !== null; cur = cur.parent) {
       if (cur instanceof AxialStage) return cur;
     }
-    throw new Error('getStage() called on hierarchy without an AxialStage.');
+    throw new Error("getStage() called on hierarchy without an AxialStage.");
   }
 
   getStageNumber(): number {
@@ -420,7 +459,10 @@ export abstract class RocketComponent {
 
   /** RocketComponent.addChild(component): appends, refusing what isCompatible refuses. */
   addChild(component: RocketComponent): void {
-    if (component.parent !== null) throw new Error(`component ${component.getComponentName()} is already in a tree`);
+    if (component.parent !== null)
+      throw new Error(
+        `component ${component.getComponentName()} is already in a tree`,
+      );
     if (!this.isCompatible(component)) {
       throw new Error(
         `Component: ${component.getComponentName()} not currently compatible with component: ${this.getComponentName()}`,
@@ -472,8 +514,9 @@ export abstract class RocketComponent {
   /** getAxialOffset(AxialMethod): side-effect free. */
   getAxialOffsetAs(method: AxialMethod): number {
     let parentLength = 0;
-    if (this.parent !== null && !(this.parent instanceof Rocket)) parentLength = this.parent.getLength();
-    if (method === 'absolute') return this.getLocationX();
+    if (this.parent !== null && !(this.parent instanceof Rocket))
+      parentLength = this.parent.getLength();
+    if (method === "absolute") return this.getLocationX();
     return asOffset(method, this.positionX, this.getLength(), parentLength);
   }
 
@@ -496,19 +539,26 @@ export abstract class RocketComponent {
     let newX: number;
     if (this.parent === null) {
       newX = offset;
-    } else if (method === 'absolute') {
+    } else if (method === "absolute") {
       newX = offset - this.parent.getLocationX();
     } else if (this.isAfter()) {
       this.setAfter();
       return;
     } else {
-      newX = asPosition(method, offset, this.getLength(), this.parent.getLength());
+      newX = asPosition(
+        method,
+        offset,
+        this.getLength(),
+        this.parent.getLength(),
+      );
     }
     // Snapped to zero under 1 micron, as RocketComponent.setAxialOffset does.
     const SNAP = 0.000001;
     if (SNAP > Math.abs(newX)) newX = 0.0;
     else if (Number.isNaN(newX))
-      throw new Error(`setAxialOffset is broken -- attempted to update as NaN: ${this.name}`);
+      throw new Error(
+        `setAxialOffset is broken -- attempted to update as NaN: ${this.name}`,
+      );
     this.axialMethod = method;
     this.axialOffset = offset;
     this.positionX = newX;
@@ -517,7 +567,7 @@ export abstract class RocketComponent {
   /** Package-private in OpenRocket: ComponentAssembly.updateChildSequence calls it on its children. */
   setAfter(): void {
     if (this.parent === null) return;
-    this.axialMethod = 'after';
+    this.axialMethod = "after";
     this.axialOffset = 0.0;
     const thisIndex = this.parent.children.indexOf(this);
     if (thisIndex === 0) {
@@ -565,7 +615,9 @@ export abstract class RocketComponent {
   getComponentLocationsX(): number[] {
     if (this.parent === null) return this.getInstanceOffsetsX();
     const own = this.getInstanceLocationsX();
-    return this.parent.getComponentLocationsX().flatMap((p) => own.map((x) => p + x));
+    return this.parent
+      .getComponentLocationsX()
+      .flatMap((p) => own.map((x) => p + x));
   }
 
   /** toRelative(c, dest)[0].getX() for a point at x along this component. */
@@ -577,7 +629,7 @@ export abstract class RocketComponent {
 }
 
 export abstract class ComponentAssembly extends RocketComponent {
-  constructor(axialMethod: AxialMethod = 'after') {
+  constructor(axialMethod: AxialMethod = "after") {
     super(axialMethod);
   }
 
@@ -618,43 +670,45 @@ export abstract class ComponentAssembly extends RocketComponent {
   /** The length is the sum of the AFTER-placed children. */
   updateBounds(): void {
     this.length = 0;
-    for (const c of this.children) if (c.isAfter()) this.length += c.getLength();
+    for (const c of this.children)
+      if (c.isAfter()) this.length += c.getLength();
   }
 
   protected updateChildSequence(): void {
-    for (const c of this.children) if (c.getAxialMethod() === 'after') c.setAfter();
+    for (const c of this.children)
+      if (c.getAxialMethod() === "after") c.setAfter();
   }
 }
 
 /** StageSeparationConfiguration.SeparationEvent, by the facade's key. */
 export type SeparationEvent =
-  | 'launch'
-  | 'ignition'
-  | 'burnout'
-  | 'ejection'
-  | 'upperignition'
-  | 'altitudeascending'
-  | 'apogee'
-  | 'altitudedescending'
-  | 'never';
+  | "launch"
+  | "ignition"
+  | "burnout"
+  | "ejection"
+  | "upperignition"
+  | "altitudeascending"
+  | "apogee"
+  | "altitudedescending"
+  | "never";
 
 export class AxialStage extends ComponentAssembly {
   private stageNumber = 0;
   /** m: the stage's nozzle exit diameter, applied to its motors as they are set (0 when unknown). */
   nozzleExitDiameter = 0;
   /** StageSeparationConfiguration's defaults: at the stage's own ejection charge, no delay, 200 m. */
-  separationEvent: SeparationEvent = 'ejection';
+  separationEvent: SeparationEvent = "ejection";
   /** s. */
   separationDelay = 0;
   /** m above the launch site. */
   separationAltitude = 200;
 
   constructor() {
-    super('after');
+    super("after");
   }
 
   getComponentName(): string {
-    return defaultName('Stage.Stage');
+    return defaultName("Stage.Stage");
   }
 
   isCompatible(c: RocketComponent): boolean {
@@ -689,7 +743,10 @@ interface ExtentX {
   max: number;
 }
 
-const emptyExtent = (): ExtentX => ({ min: Number.MAX_VALUE, max: -Number.MAX_VALUE });
+const emptyExtent = (): ExtentX => ({
+  min: Number.MAX_VALUE,
+  max: -Number.MAX_VALUE,
+});
 
 function updateExtent(e: ExtentX, x: number): void {
   if (e.min > x) e.min = x;
@@ -705,7 +762,11 @@ function mergeExtent(into: ExtentX, other: ExtentX): void {
 export class FlightConfiguration {
   private readonly inactive = new Set<number>();
   /** The bounds cache: OpenRocket recomputes it only after a change event or a stage toggle. */
-  private bounds: { length: number; lengthAerodynamic: number; maxXAerodynamic: number } | null = null;
+  private bounds: {
+    length: number;
+    lengthAerodynamic: number;
+    maxXAerodynamic: number;
+  } | null = null;
   /** getActiveInstances' answer, kept while a compile that moves no part reads it (memoizeInstances). */
   private instances: Map<RocketComponent, InstanceContext[]> | null = null;
   private memoizing = false;
@@ -748,7 +809,10 @@ export class FlightConfiguration {
   getActiveInstances(): Map<RocketComponent, InstanceContext[]> {
     if (this.instances !== null) return this.instances;
     const map = new Map<RocketComponent, InstanceContext[]>();
-    const visit = (component: RocketComponent, parentTransform: Transformation): void => {
+    const visit = (
+      component: RocketComponent,
+      parentTransform: Transformation,
+    ): void => {
       const instanceCount = component.getInstanceCount();
       const allOffsets = component.getInstanceOffsets();
       const allAngles = component.getInstanceAngles();
@@ -762,7 +826,12 @@ export class FlightConfiguration {
         if (this.isComponentActive(component)) {
           let list = map.get(component);
           if (list === undefined) map.set(component, (list = []));
-          list.push({ component, instanceNumber: i, transform: current, parentTransform });
+          list.push({
+            component,
+            instanceNumber: i,
+            transform: current,
+            parentTransform,
+          });
         }
         for (const child of component.children) visit(child, current);
       }
@@ -791,7 +860,11 @@ export class FlightConfiguration {
    * FlightConfiguration.calculateBounds. A BoxBounded part's box is moved by each copy's transformation. The mass
    * objects take the legacy path, whose transformed copy is discarded: their own-frame bounds count, once.
    */
-  private calculateBounds(): { length: number; lengthAerodynamic: number; maxXAerodynamic: number } {
+  private calculateBounds(): {
+    length: number;
+    lengthAerodynamic: number;
+    maxXAerodynamic: number;
+  } {
     if (this.bounds !== null) return this.bounds;
     const rocketAero = emptyExtent();
     const rocketAll = emptyExtent();
@@ -835,7 +908,11 @@ export class FlightConfiguration {
   isStageActive(stageNumber: number): boolean {
     if (stageNumber === -1) return true;
     const stage = this.rocket.getStageByNumber(stageNumber);
-    return stage !== null && stage.children.length > 0 && !this.inactive.has(stageNumber);
+    return (
+      stage !== null &&
+      stage.children.length > 0 &&
+      !this.inactive.has(stageNumber)
+    );
   }
 
   isComponentActive(c: RocketComponent): boolean {
@@ -844,7 +921,8 @@ export class FlightConfiguration {
 
   /** clearAllStages: every stage inactive. */
   clearAllStages(): void {
-    for (const s of this.rocket.getStages()) this.inactive.add(s.getStageNumber());
+    for (const s of this.rocket.getStages())
+      this.inactive.add(s.getStageNumber());
     this.invalidateBounds();
   }
 
@@ -859,15 +937,19 @@ export class FlightConfiguration {
   setStageActive(stageNumber: number, active: boolean): void {
     const stage = this.rocket.getStageByNumber(stageNumber);
     if (stage === null) return;
-    const apply = (n: number) => (active ? this.inactive.delete(n) : this.inactive.add(n));
+    const apply = (n: number) =>
+      active ? this.inactive.delete(n) : this.inactive.add(n);
     apply(stageNumber);
-    for (const sub of stage.iterate(false)) if (sub instanceof AxialStage) apply(sub.getStageNumber());
+    for (const sub of stage.iterate(false))
+      if (sub instanceof AxialStage) apply(sub.getStageNumber());
     this.invalidateBounds();
   }
 
   /** getActiveStages, in stage-number order. */
   getActiveStages(): AxialStage[] {
-    return this.rocket.getStages().filter((s) => this.isStageActive(s.getStageNumber()));
+    return this.rocket
+      .getStages()
+      .filter((s) => this.isStageActive(s.getStageNumber()));
   }
 
   /** getActiveComponents: breadth first from each active stage, never crossing into another stage. */
@@ -875,9 +957,10 @@ export class FlightConfiguration {
     const queue: RocketComponent[] = [...this.getActiveStages()];
     const out: RocketComponent[] = [];
     while (queue.length > 0) {
-      const c = must(queue.shift(), 'queued part');
+      const c = must(queue.shift(), "queued part");
       out.push(c);
-      for (const child of c.children) if (!(child instanceof AxialStage)) queue.push(child);
+      for (const child of c.children)
+        if (!(child instanceof AxialStage)) queue.push(child);
     }
     return out;
   }
@@ -894,11 +977,11 @@ export class Rocket extends ComponentAssembly {
   private stages: readonly AxialStage[] | null = null;
 
   constructor() {
-    super('absolute');
+    super("absolute");
   }
 
   getComponentName(): string {
-    return defaultName('Rocket.compname.Rocket');
+    return defaultName("Rocket.compname.Rocket");
   }
 
   isCompatible(c: RocketComponent): boolean {
@@ -926,7 +1009,8 @@ export class Rocket extends ComponentAssembly {
   /** Stages are numbered in tree order (updateStageNumbers). */
   private updateStageNumbers(): void {
     let n = 0;
-    for (const c of this.iterate(false)) if (c instanceof AxialStage) c.setStageNumber(n++);
+    for (const c of this.iterate(false))
+      if (c instanceof AxialStage) c.setStageNumber(n++);
   }
 
   invalidateStages(): void {
@@ -936,7 +1020,8 @@ export class Rocket extends ComponentAssembly {
   getStages(): readonly AxialStage[] {
     if (this.stages === null) {
       const out: AxialStage[] = [];
-      for (const c of this.iterate(false)) if (c instanceof AxialStage) out.push(c);
+      for (const c of this.iterate(false))
+        if (c instanceof AxialStage) out.push(c);
       this.stages = out;
     }
     return this.stages;
@@ -980,14 +1065,17 @@ export const FINISH_ROUGHNESS: Readonly<Record<string, number>> = {
 export abstract class ExternalComponent extends RocketComponent {
   protected material: Material = DEFAULT_BULK;
   /** m: the surface finish's roughness; regular paint by default. */
-  roughness = FINISH_ROUGHNESS['normal']!;
+  roughness = FINISH_ROUGHNESS["normal"]!;
 
   getMaterial(): Material {
     return this.material;
   }
 
   setMaterial(mat: Material): void {
-    if (mat.type !== 'bulk') throw new Error(`ExternalComponent requires a bulk material type=${mat.type}`);
+    if (mat.type !== "bulk")
+      throw new Error(
+        `ExternalComponent requires a bulk material type=${mat.type}`,
+      );
     if (this.material.equals(mat)) return;
     this.material = mat;
     this.fireComponentChangeEvent(MASS_CHANGE);
@@ -1014,7 +1102,7 @@ export abstract class ExternalComponent extends RocketComponent {
 
 export abstract class InternalComponent extends RocketComponent {
   constructor() {
-    super('bottom');
+    super("bottom");
   }
 
   override setAxialMethod(method: AxialMethod): void {
@@ -1039,7 +1127,8 @@ export abstract class StructuralComponent extends InternalComponent {
   }
 
   setMaterial(mat: Material): void {
-    if (mat.type !== 'bulk') throw new Error(`Attempted to set non-bulk material ${mat.name}`);
+    if (mat.type !== "bulk")
+      throw new Error(`Attempted to set non-bulk material ${mat.name}`);
     if (mat.equals(this.material)) return;
     this.material = mat;
     this.fireComponentChangeEvent(MASS_CHANGE);
@@ -1066,5 +1155,8 @@ export interface RadialParent {
   getInnerRadiusAt(x: number): number;
 }
 
-export const isRadialParent = (c: RocketComponent | null): c is RocketComponent & RadialParent =>
-  c !== null && typeof (c as Partial<RadialParent>).getInnerRadiusAt === 'function';
+export const isRadialParent = (
+  c: RocketComponent | null,
+): c is RocketComponent & RadialParent =>
+  c !== null &&
+  typeof (c as Partial<RadialParent>).getInnerRadiusAt === "function";

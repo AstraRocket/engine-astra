@@ -47,6 +47,12 @@ export interface MotorSpec {
   /** A save embeds this curve even under a catalog motor's name. */
   imported?: true;
   type?: MotorType;
+  /**
+   * m: the manufacturer's published nozzle exit, for the MMRocket model only. Flown when the stage leaves its nozzle
+   * exit diameter blank and the aerodynamic model is `mmrocket`; never on OpenRocket's model, which flies a blank as
+   * no nozzle, as desktop does.
+   */
+  publishedNozzleExit?: number;
 }
 
 export type MotorType = "SU" | "reload" | "hybrid";
