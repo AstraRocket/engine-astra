@@ -1,7 +1,7 @@
 // The aero sweep (OpenRocketEngine.getAeroSweep): the facade's option handling and Mach list, the kernel's sweep of
 // the compiled model, and the result in the facade's shape: whole-rocket CP, CNa and drag power off and on, and each
 // part's drag, roll and CP per Mach number. Non-finite cells are null, as the facade's JSON writes them.
-import type { AeroSweep, AeroSweepOptions } from '../../../web/src/engine/types';
+import type { AeroSweep, AeroSweepOptions } from '../../contract/types';
 import { BodyTube, NoseCone, Transition } from '../mass/body';
 import type { Rocket, RocketComponent } from '../mass/component';
 import { LaunchLug, RailButton } from '../mass/external';

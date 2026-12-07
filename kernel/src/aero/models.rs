@@ -1,4 +1,4 @@
-//! The alternative aero models as named term replacements (docs/ENGINE_REWRITE.md, "Alternative models"). Each
+//! The alternative aero models as named term replacements (docs/ENGINE.md, "Alternative models"). Each
 //! model is a name and the terms it replaces; a term asks the selected set whether it is replaced, and with no model
 //! selected every term is plain Barrowman, as OpenRocket's calculators are with their flags off.
 //!

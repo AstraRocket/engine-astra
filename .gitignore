@@ -1,0 +1,6 @@
+# Cargo; the release .wasm is vendored into web/public/engine/
+kernel/target/
+
+node_modules/
+.DS_Store
+Thumbs.db

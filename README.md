@@ -4,7 +4,7 @@ astra is the app's second engine, written for this project: a **TypeScript front
 
 **astra never falls back to OpenRocket.** It answers every contract read itself. There is no per-method routing: a read it did not implement would throw `AstraNotImplemented` (none does today), and a read while its kernel is not loaded (loading, reloading after a trap, or a failed load) throws `AstraKernelUnavailable`. A kernel that fails to load fails the engine's load, with Retry, as an OpenRocket load does.
 
-Users pick it in **Settings ▸ Simulation ▸ Engine** (`SELECTABLE_BACKENDS` in `web/src/engine/backend.ts`), where it is offered as a beta: **Astra (beta)** in the picker and the badge's tooltip, in every locale. The default, Automatic, stays OpenRocket (WASM, falling back to JS). The choice is a stored preference, applied by reloading the page; the address never picks the engine.
+Users pick it in **Settings ▸ Simulation ▸ Engine** as **Astra (beta)** (`SELECTABLE_BACKENDS` in `web/src/engine/backend.ts`); the default stays OpenRocket. How the choice is stored and applied is in [docs/ENGINE.md, Selection](../docs/ENGINE.md#4-selection).
 
 The committed outputs let the web app build without Rust:
 
@@ -13,9 +13,9 @@ The committed outputs let the web app build without Rust:
 
 You only need a Rust toolchain to change the kernel.
 
-The plan, the reasoning and the measured history of each slice are in [docs/ENGINE_PROPOSAL.md](../docs/ENGINE_PROPOSAL.md). Its [Inside astra](../docs/ENGINE_PROPOSAL.md#5-inside-astra) section has the diagram of the two layers and the buffers between them. Every known difference from OpenRocket is in [DIVERGENCE.md](./DIVERGENCE.md).
+How the engines fit together, why astra exists, how it is verified, its performance budgets and the measured history of each slice are in [docs/ENGINE.md](../docs/ENGINE.md). Every known difference from OpenRocket is in [DIVERGENCE.md](./DIVERGENCE.md).
 
-> License: GPL-3.0, as the rest of the project. The kernel ports OpenRocket's Java, function by function.
+> License: GPL-3.0, as the rest of the project.
 
 ## How astra works
 
@@ -64,7 +64,27 @@ flowchart TD
 - **Build and compile** (`ts/mass/`, `ts/aero/compile.ts`): the design tree becomes a flat, immutable model (positions, reference areas, mass breakdown, motors with timing, recovery devices, stage and event setup), once per design. The buffer layouts are `#[repr(C)]` structs in `kernel/src/layout.rs`; `ts/layout.generated.ts` is generated from them.
 - **Aero** (`kernel/src/aero/`): one pure function per OpenRocket term, plus a registry of named term replacements (`models.rs`) that the model buffer's `ModelEntry` list selects.
 - **Flight** (`kernel/src/sim/flight/`): an integrator over the flat model with events and staging as an explicit state machine. A single flight records full series; a batch returns only figures.
-- **Determinism:** transcendental math goes through `libm` in the module, never the browser's `Math`, and random draws come from a seeded generator in the kernel.
+
+## Performance
+
+astra is much faster than the OpenRocket engine on the same work, with the same answers within the contract's bands. Measured in Node on one worker against or-wasm, the faster OpenRocket build; each cell is astra / or-wasm:
+
+| design                      | one flight     | 100-sample batch | 1000-sample batch |
+| --------------------------- | -------------- | ---------------- | ----------------- |
+| a-simple-model-rocket       | 2.6 ms / 85 ms | 0.22 s / 16.4 s  | 2.2 s / 160 s     |
+| dual-parachute-deployment   | 2.9 ms / 89 ms | 0.18 s / 10.8 s  | 1.7 s / 109 s     |
+| two-stage-high-power-rocket | 4.5 ms / 87 ms | 0.26 s / 11.0 s  | 2.6 s / 109 s     |
+
+That is 19 to 33 times faster for a flight and 42 to 75 times for a batch. A batch gains the most because the kernel compiles each design once, flies every sample in one call and records no series, only the summary figures asked for. Optimization and sweeps run through that batch path, so they get the full speedup. On top of that, the sim worker pool splits a batch across up to four workers.
+
+From `web/`:
+
+```bash
+npm run bench:astra          # astra against its budgets: one flight, batches of 100 and 1000
+npm run bench:astra -- --or  # the same work on or-wasm beside it (prints only; its 1000-sample batch takes minutes per design)
+```
+
+Run it alone, never beside other tests: timings taken while other files share the machine are not a budget's. The budgets, each performance pass and the timings with custom expressions on are in [docs/ENGINE.md, Performance](../docs/ENGINE.md#performance).
 
 ## Layout
 
@@ -73,9 +93,10 @@ engine-astra/
   package.json            no deps, nothing to install: named entry points for build-kernel.mjs
   build-kernel.mjs        test the kernel natively, build the release .wasm, vendor it into web/
   rust-toolchain.toml     the pinned Rust toolchain and WASM target
-  eslint.config.js        re-exports web's config, which lints ts/ as app source
+  eslint.config.js        re-exports web's config, which lints ts/ and contract/ as app source
   DIVERGENCE.md           every measured difference from OpenRocket, with its bound
   validation/             the aero scorecards npm run score:astra writes (classic and supersonic)
+  contract/               the shapes the app and every engine share (types.ts); web re-exports it
   ts/                     the front end (not on the hot path)
     design.ts             AstraDesign, buildAstraDesign, AstraNotImplemented, AstraKernelUnavailable
     kernel.ts             loads the .wasm, moves buffers in and out of its memory (the only caller of the kernel)
@@ -107,7 +128,7 @@ engine-astra/
       flights/, batches/  the recorded buffers (*.bin) and each golden.txt
 ```
 
-The adapter `web/src/engine/backends/astra.ts` loads the kernel once per page or worker and builds designs with the front end. The front end imports nothing from the app except type-only imports from `web/src/engine/types.ts` (the contract's shapes); `web/eslint.config.js` enforces that and lints `ts/` to the same rules as `web/src`.
+The adapter `web/src/engine/backends/astra.ts` loads the kernel once per page or worker and builds designs with the front end. The front end imports nothing from the app. The contract's shapes are astra's own, in `contract/types.ts`, which the app re-exports as `web/src/engine/types.ts`; `web/eslint.config.js` lints `ts/` and `contract/` to the same rules as `web/src`.
 
 ### Where OpenRocket maps to astra
 
@@ -179,6 +200,12 @@ npm run layout   # rewrite ts/layout.generated.ts from the kernel's structs, the
 Every web test that touches astra reads the vendored `web/public/engine/astra-kernel.wasm`, so a kernel change shows in them only after `npm run build`. The rebuilt `.wasm` ships with the kernel change that made it.
 
 The release profile (`kernel/Cargo.toml`) is `opt-level = 3`, `lto`, one codegen unit and `panic = "abort"`. The crate's one dependency is `libm`.
+
+### The version
+
+astra's version is the `[package] version` in `kernel/Cargo.toml`, and that is its only copy. `web/vite.config.ts` reads it at build time and the app's About dialog shows it beside the OpenRocket engine's version (from `engine-java/extract/UPSTREAM`); the build fails if it is missing. Bump it by hand when a kernel or front-end change ships that changes what astra computes or flies, then run `npm run build` so `Cargo.lock` and the vendored `.wasm` carry it.
+
+It is not `LAYOUT_VERSION`. That number (below) is the buffer contract between the kernel and `ts/`, bumped on any layout change whether or not users would see a difference.
 
 ### The buffer layout
 
@@ -296,23 +323,23 @@ The contract run with or-wasm, the compare run, `npm run score:astra` (which rew
 5. **Contract**: `npm run contract`, and `npm run contract -- --wasm` to include or-wasm.
 6. **Compare run**: `npm run compare:astra` flies astra against or-js over the sample designs and every `.ork` in the repo. Name groups to keep it short: `npm run compare:astra -- examples` (also `fixtures`, `engine-java`, or several).
 7. **Scorecard**: `npm run score:astra` holds `engine-java/validation/floors.json`, classic and supersonic, and rewrites `engine-astra/validation/`; an aero change that moves a score shows there.
-8. **Budgets**: `npm run bench:astra`, run alone, never beside other tests. It times one flight and batches of 100 and 1000 against the budgets in `astraBench.kernel.test.ts`, each about three times what was measured; `-- --or` also times or-wasm (prints only).
+8. **Budgets**: `npm run bench:astra`, run alone (see [Performance](#performance)).
 9. **Docs**: `npm run check -- format spell` for the prose, and `npm run check -- repo` after editing a guide under `docs/`.
 
 ## Policies
 
 - **Follow the Java, operation order included.** Ports are close to verbatim: sums and products in the order OpenRocket's source has them, the same branches and clamps, the same messages. Where the TeaVM runtime departs from the Java source, astra follows the source (degree conversions are the worked example). Update the mapping table when you port a new function.
-- **Deterministic math.** Every transcendental in the kernel goes through the `libm` crate, never the host's math, so native and WASM builds, every browser and every worker give the same bits. The one exception is the square root, taken from `f64::sqrt` (WASM's `f64.sqrt` instruction): IEEE 754 requires it to be correctly rounded, as `libm::sqrt` is, so the result is the same for every argument (`kernel/src/aero/math.rs`; ENGINE_PROPOSAL.md, "Inside astra", Determinism). Random draws come from the kernel's `JavaRandom` (`sim/environment.rs`). The host clock reaches a flight only as the computation time a `tc` expression reads, which the golden hash leaves out.
+- **Deterministic math.** Every transcendental goes through `libm` (`kernel/src/aero/math.rs`), the square root aside, and random draws come from the kernel's `JavaRandom` (`sim/environment.rs`); why, and why the square root is safe, is in [docs/ENGINE.md, Inside astra](../docs/ENGINE.md#5-inside-astra). The host clock reaches a flight only as the computation time a `tc` expression reads, which the golden hash leaves out.
 - **No allocation in the step loop.** Tables are sized when a flight starts; only recorded points, events and warnings grow.
 - **The kernel never panics on input.** Every read goes through `bytes.rs`'s checked offsets and answers a status; `malformed_input.rs` holds that.
-- **Every measured difference is recorded.** A difference from OpenRocket goes in `DIVERGENCE.md` with what it is, why, what it affects, its measured bound and the test that measures it. A difference with no entry is a bug. Bands only tighten; loosening one needs an entry.
+- **Every measured difference is recorded.** A difference from OpenRocket goes in `DIVERGENCE.md` with what it is, why, what it affects, its measured bound and the test that measures it. Loosening a band needs an entry ([docs/ENGINE.md, Verification](../docs/ENGINE.md#verification)).
 - **No unmeasured claims.** A figure in a doc, a comment or a band comes from a named test or run.
 - **Result-neutral changes are proven, not argued.** A refactor or speedup leaves both goldens byte-identical, native and WASM.
 
 ## Extension points
 
 - **An alternative aero model.** Every aerodynamic calculation is already a `Term` in `kernel/src/aero/models.rs`, named for the function that holds it (37: 13 with a replacement, 24 slots). To replace a slot, write the alternative beside its function, branch on `m.replaces(Term::X)` at that call site and list it in `Term::has_replacement`; a test refuses a model that names a term with none. Then add an entry to `REGISTRY`, with its id as a `MODEL_*` constant in `layout.rs` (`npm run layout`). Each term asks the selected set whether it is replaced. On the front end, name it in `AERO_MODELS` (`ts/aero/compile.ts`); the design selects it by name (`ts/mass/build.ts`). The contract suite runs every scenario per model alone and combined.
-- **An aerodynamic model the app offers.** A model is a set of those term replacements. Add its id to `AeroModelId` (`web/src/engine/types.ts`) and its row to `AERO_MODEL_TERMS` (`ts/aero/models.ts`), then its label and translations in the app (`services/flight/aeroModel.ts`). The contract carries only the id (`aeroModel`, `setAeroModel`, `setAeroModelDefault`), so nothing between the app and the kernel changes.
+- **An aerodynamic model the app offers.** A model is a set of those term replacements. Add its id to `AeroModelId` (`contract/types.ts`) and its row to `AERO_MODEL_TERMS` (`ts/aero/models.ts`), then its label and translations in the app (`services/flight/aeroModel.ts`). The contract carries only the id (`aeroModel`, `setAeroModel`, `setAeroModelDefault`), so nothing between the app and the kernel changes.
 - **A contract read.** The seam is `web/src/engine/contract.ts`: add the read there, implement it in the OpenRocket adapter and in astra (`web/src/engine/backends/astra.ts` over `ts/design.ts`), add it to the scenario runner (`web/tests/contract/scenario.ts`) and its golden files (`npm run contract:bless`, a deliberate change only), and to the checks in `web/src/engine/backends/compare.ts`.
 - **A kernel export.** An `extern "C"` function in `lib.rs` with a safe twin for the native tests, its signature in the `ts/kernel.ts` interface, and its buffers in `layout.rs`. Add it to `malformed_input.rs`.
 - **Flight events.** `sim/events.rs` holds the event kinds and the queue; `sim/flight/dispatch.rs` is where each handled event triggers what follows (ignition, separation, deployment, its own case); `sim/flight/listeners.rs` is the after-each-step hook; `sim/flight/rules.rs` holds astra's own listeners (desktop's StopSimulation extension and the event rules; AirStart only places the rocket in `Flight::new`); `sim/expressions/reduce.rs` holds a batch's reductions (`REDUCE_*`: the value at apogee, and astra's own values at the first burnout, deployment and stage separation, which the OpenRocket backends refuse). These are where the planned uses of astra's events land (TODO.md, "Uses for astra's flight events": event-based figures, rules on events, event checks, per-event batch statistics).

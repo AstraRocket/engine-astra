@@ -1,4 +1,4 @@
-//! The flight simulation (docs/ENGINE_PROPOSAL.md, Phase 4): the environment models, the motors and the mass model
+//! The flight simulation (docs/ENGINE.md, Phase 4): the environment models, the motors and the mass model
 //! that moves with them, the vector and geodetic arithmetic, the event queue, and the flight with its recovery,
 //! staging and warnings, and the batch runner that flies many samples of one compiled design for their summaries.
 // `!(a > b)` is kept where OpenRocket writes it: it is also true for NaN, which the Java relies on.

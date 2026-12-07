@@ -1,7 +1,7 @@
 // astra's own flight rules written for the kernel (kernel/src/sim/flight/rules.rs): desktop's AirStart and
 // StopSimulation extensions as FlightOptions fields, and the event rules as FlightRule rows. The OpenRocket backends
 // never fly any of them (web/src/engine/astraOnly.ts).
-import type { AirStart, FlightRule, FlightRuleEvent, RollControl, StopSimulation } from '../../../web/src/engine/types';
+import type { AirStart, FlightRule, FlightRuleEvent, RollControl, StopSimulation } from '../../contract/types';
 import {
   EVENT_APOGEE,
   EVENT_BURNOUT,

@@ -1,7 +1,7 @@
 // mmrocket-sim's camera shroud (`fairing`) and drag bump (`protuberance`), turned into the parts astra builds, as
 // mmrocket-sim's treeModel.engineTree turns them into the carriers its patched kernel flies. The carriers' drag is
 // flown by the kernel's CD_BODY_* overrides (kernel/src/aero/mod.rs). buildAstraDesign applies this to every tree.
-import type { ComponentNode, ComponentPosition, RocketTree } from '../../../web/src/engine/types';
+import type { ComponentNode, ComponentPosition, RocketTree } from '../../contract/types';
 import { fairingEnds } from './fairingEnds';
 
 /** Hoerner's frontal-area drag coefficients for a shroud's ends (mmrocket-sim FAIRING_CD_FRONTAL). */
