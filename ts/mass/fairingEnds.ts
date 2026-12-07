@@ -1,4 +1,4 @@
-import type { ComponentNode } from '../../../web/src/engine/types';
+import type { ComponentNode } from '../../contract/types';
 
 type FairingEnd = 'streamlined' | 'halfround' | 'box';
 

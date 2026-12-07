@@ -14,7 +14,7 @@ import type {
   RocketTree,
   SimulationOptions,
   StaticInfo,
-} from '../../../web/src/engine/types';
+} from '../../contract/types';
 import {
   AstraKernelUnavailable,
   type AeroTable,
@@ -47,7 +47,7 @@ import { CurveMotor } from './motor';
 import { mmax, must } from './math';
 import { withAttachmentCarriers } from './bodyAttachments';
 
-/** The contract's PLUGGED_DELAY (web/src/engine/types.ts): an ejection delay at or above it means a plugged motor. */
+/** The contract's PLUGGED_DELAY (contract/types.ts): an ejection delay at or above it means a plugged motor. */
 const PLUGGED_DELAY = 1e9;
 
 /** AtmosphericConditions.STANDARD_PRESSURE (Pa): the pressure thrust curves are measured at. */

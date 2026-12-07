@@ -73,9 +73,10 @@ engine-astra/
   package.json            no deps, nothing to install: named entry points for build-kernel.mjs
   build-kernel.mjs        test the kernel natively, build the release .wasm, vendor it into web/
   rust-toolchain.toml     the pinned Rust toolchain and WASM target
-  eslint.config.js        re-exports web's config, which lints ts/ as app source
+  eslint.config.js        re-exports web's config, which lints ts/ and contract/ as app source
   DIVERGENCE.md           every measured difference from OpenRocket, with its bound
   validation/             the aero scorecards npm run score:astra writes (classic and supersonic)
+  contract/               the shapes the app and every engine share (types.ts); web re-exports it
   ts/                     the front end (not on the hot path)
     design.ts             AstraDesign, buildAstraDesign, AstraNotImplemented, AstraKernelUnavailable
     kernel.ts             loads the .wasm, moves buffers in and out of its memory (the only caller of the kernel)
@@ -107,7 +108,7 @@ engine-astra/
       flights/, batches/  the recorded buffers (*.bin) and each golden.txt
 ```
 
-The adapter `web/src/engine/backends/astra.ts` loads the kernel once per page or worker and builds designs with the front end. The front end imports nothing from the app except type-only imports from `web/src/engine/types.ts` (the contract's shapes); `web/eslint.config.js` enforces that and lints `ts/` to the same rules as `web/src`.
+The adapter `web/src/engine/backends/astra.ts` loads the kernel once per page or worker and builds designs with the front end. The front end imports nothing from the app. The contract's shapes are astra's own, in `contract/types.ts`, which the app re-exports as `web/src/engine/types.ts`; `web/eslint.config.js` lints `ts/` and `contract/` to the same rules as `web/src`.
 
 ### Where OpenRocket maps to astra
 
@@ -312,7 +313,7 @@ The contract run with or-wasm, the compare run, `npm run score:astra` (which rew
 ## Extension points
 
 - **An alternative aero model.** Every aerodynamic calculation is already a `Term` in `kernel/src/aero/models.rs`, named for the function that holds it (37: 13 with a replacement, 24 slots). To replace a slot, write the alternative beside its function, branch on `m.replaces(Term::X)` at that call site and list it in `Term::has_replacement`; a test refuses a model that names a term with none. Then add an entry to `REGISTRY`, with its id as a `MODEL_*` constant in `layout.rs` (`npm run layout`). Each term asks the selected set whether it is replaced. On the front end, name it in `AERO_MODELS` (`ts/aero/compile.ts`); the design selects it by name (`ts/mass/build.ts`). The contract suite runs every scenario per model alone and combined.
-- **An aerodynamic model the app offers.** A model is a set of those term replacements. Add its id to `AeroModelId` (`web/src/engine/types.ts`) and its row to `AERO_MODEL_TERMS` (`ts/aero/models.ts`), then its label and translations in the app (`services/flight/aeroModel.ts`). The contract carries only the id (`aeroModel`, `setAeroModel`, `setAeroModelDefault`), so nothing between the app and the kernel changes.
+- **An aerodynamic model the app offers.** A model is a set of those term replacements. Add its id to `AeroModelId` (`contract/types.ts`) and its row to `AERO_MODEL_TERMS` (`ts/aero/models.ts`), then its label and translations in the app (`services/flight/aeroModel.ts`). The contract carries only the id (`aeroModel`, `setAeroModel`, `setAeroModelDefault`), so nothing between the app and the kernel changes.
 - **A contract read.** The seam is `web/src/engine/contract.ts`: add the read there, implement it in the OpenRocket adapter and in astra (`web/src/engine/backends/astra.ts` over `ts/design.ts`), add it to the scenario runner (`web/tests/contract/scenario.ts`) and its golden files (`npm run contract:bless`, a deliberate change only), and to the checks in `web/src/engine/backends/compare.ts`.
 - **A kernel export.** An `extern "C"` function in `lib.rs` with a safe twin for the native tests, its signature in the `ts/kernel.ts` interface, and its buffers in `layout.rs`. Add it to `malformed_input.rs`.
 - **Flight events.** `sim/events.rs` holds the event kinds and the queue; `sim/flight/dispatch.rs` is where each handled event triggers what follows (ignition, separation, deployment, its own case); `sim/flight/listeners.rs` is the after-each-step hook; `sim/flight/rules.rs` holds astra's own listeners (desktop's StopSimulation extension and the event rules; AirStart only places the rocket in `Flight::new`); `sim/expressions/reduce.rs` holds a batch's reductions (`REDUCE_*`: the value at apogee, and astra's own values at the first burnout, deployment and stage separation, which the OpenRocket backends refuse). These are where the planned uses of astra's events land (TODO.md, "Uses for astra's flight events": event-based figures, rules on events, event checks, per-event batch statistics).

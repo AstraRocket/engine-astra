@@ -2,7 +2,7 @@
 // built as curveMotor builds it, through ThrustCurveMotor.Builder.build's checks and computeStatistics, and two such
 // curves compared by utils/MotorCorrelation. Every sum and product is in Java's order, so the answers agree to the
 // bit; an error carries the Java exception's message.
-import type { MotorStatistics } from '../../../web/src/engine/types';
+import type { MotorStatistics } from '../../contract/types';
 import { equals } from '../mass/math';
 import { javaDouble } from '../javaText';
 

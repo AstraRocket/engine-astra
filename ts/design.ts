@@ -2,8 +2,7 @@
 // grounded stages), and read through the same methods. A read astra does not implement yet throws
 // AstraNotImplemented; astra never hands a read to another engine.
 //
-// Type-only imports from web/src/engine/types.ts are the one allowed reach into the app: they are the contract's
-// shapes, erased at build time.
+// The contract's shapes are astra's own (../contract/types.ts), so the front end imports nothing from the app.
 import type {
   AstraKernel,
   MotorEvalResultValues,
@@ -11,7 +10,7 @@ import type {
   MotorTimelineRowValues,
   PlacementEvalRowValues,
   TableRowValues,
-} from './kernel';
+} from "./kernel";
 import type {
   AeroModelId,
   AeroSweep,
@@ -24,10 +23,10 @@ import type {
   MotorSpec,
   SimulationOptions,
   StaticInfo,
-} from '../../web/src/engine/types';
-import type { AstraFlight } from './sim/flight';
+} from "../contract/types";
+import type { AstraFlight } from "./sim/flight";
 
-export type { AstraFlight, FlightEnd } from './sim/flight';
+export type { AstraFlight, FlightEnd } from "./sim/flight";
 
 /** What a design reads from its backend: the loaded kernel, and the length unit warnings compare text in. */
 export interface DesignEnvironment {
@@ -65,7 +64,7 @@ export interface MotorState {
 export class AstraNotImplemented extends Error {
   constructor(readonly method: string) {
     super(`astra does not implement ${method} yet`);
-    this.name = 'AstraNotImplemented';
+    this.name = "AstraNotImplemented";
   }
 }
 
@@ -75,14 +74,20 @@ export class AstraNotImplemented extends Error {
  */
 export class AstraKernelUnavailable extends Error {
   constructor(readonly method: string) {
-    super(`astra cannot answer ${method}: its kernel is not loaded (it is loading, or its load failed)`);
-    this.name = 'AstraKernelUnavailable';
+    super(
+      `astra cannot answer ${method}: its kernel is not loaded (it is loading, or its load failed)`,
+    );
+    this.name = "AstraKernelUnavailable";
   }
 }
 
 export interface AstraDesign {
   setMotorById(componentId: string, motor: MotorSpec): void;
-  setMotorIgnitionById(componentId: string, event: IgnitionEvent, delayS?: number): void;
+  setMotorIgnitionById(
+    componentId: string,
+    event: IgnitionEvent,
+    delayS?: number,
+  ): void;
   setStageActiveById(componentId: string, active: boolean): void;
   /** The app's aerodynamic model (aero/models.ts): exactly its term replacements, every other one off. */
   setAeroModel(model: AeroModelId): void;
@@ -109,7 +114,11 @@ export interface AstraDesign {
    * The whole rocket's CP (m), CNa and CN from the kernel at a Mach number, angle of attack and roll angle (rad): what
    * BarrowmanStabilityCalculator.calculateNonAxialForces gives a fresh FlightConditions moved to them.
    */
-  aeroForces(mach: number, aoaRad: number, thetaRad: number): { cp: number; cna: number; cn: number };
+  aeroForces(
+    mach: number,
+    aoaRad: number,
+    thetaRad: number,
+  ): { cp: number; cna: number; cn: number };
   /**
    * astra only, with no contract read: each loaded motor's ignition, burnout and ejection from launch, the motor
    * events handled alone with the simulation time landing on each event (kernel/src/sim/motor/timeline.rs,
@@ -155,4 +164,4 @@ export interface AstraDesign {
   };
 }
 
-export { buildAstraDesign } from './mass/build';
+export { buildAstraDesign } from "./mass/build";

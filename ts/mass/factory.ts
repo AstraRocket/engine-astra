@@ -1,7 +1,7 @@
 // The facade's tree builder (engine-java/src/api/java/api/ComponentFactory.java and OpenRocketEngine.buildRocket):
 // the same defaults, the same setter order and the same post-attach passes, because OpenRocket's setters clamp
 // against whatever the part's neighbors say at the moment each one runs.
-import type { RocketTree } from '../../../web/src/engine/types';
+import type { RocketTree } from '../../contract/types';
 import { CD_BODY_RATIO, CD_BODY_SCALED } from '../layout.generated';
 import {
   AxialStage,

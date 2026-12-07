@@ -4,7 +4,7 @@
 // flight did not reach is null, and a sample that failed reports the message its single flight throws. The batch's
 // expressions fly in every sample's options, each reduced by the kernel (REDUCE_*) as reduceExpressions reduces a
 // flight's series.
-import type { BatchExpression, BatchMetric, BatchSummary, ExpressionReduction } from '../../../web/src/engine/types';
+import type { BatchExpression, BatchMetric, BatchSummary, ExpressionReduction } from '../../contract/types';
 import { KernelRefused, writeStruct, type BatchResultRowValues } from '../kernel';
 import {
   BATCH_DEPLOYMENT_VELOCITY,

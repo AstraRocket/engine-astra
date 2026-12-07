@@ -14,7 +14,7 @@ import type {
   FlightResult,
   FlightSeries,
   SimulationOptions,
-} from '../../../web/src/engine/types';
+} from '../../contract/types';
 import { degreeText, velocityText } from '../aero/units';
 import { compileExpressions } from '../expressions/expressions';
 import { lookupTable, type LookupTable } from './lookup';
