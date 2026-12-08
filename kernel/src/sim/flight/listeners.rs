@@ -17,6 +17,8 @@ pub(super) struct Probe {
     pub(super) prev_speed: f64,
     pub(super) prev_distance: f64,
     pub(super) max_speed: f64,
+    /// m: the farthest travel reached so far.
+    pub(super) reach: f64,
     pub(super) done: bool,
 }
 
@@ -28,8 +30,41 @@ impl Probe {
             prev_speed: f64::NAN,
             prev_distance: f64::NAN,
             max_speed: 0.0,
+            reach: 0.0,
             done: false,
         }
+    }
+
+    /// RailSpeedProbe.firstPassage: the travel at which this step reached `min_speed` on guide travel never covered
+    /// before, or none. A rocket that slides back and climbs again passes travel it already covered, and a speed
+    /// reached there does not count. Without a slide-back this is the plain crossing, interpolated between the steps.
+    /// The same arithmetic in the same order as the bridge's, so the two answer bit for bit alike.
+    fn first_passage(&self, speed: f64, distance: f64, min_speed: f64) -> Option<f64> {
+        if self.prev_speed.is_nan() {
+            return (speed >= min_speed).then_some(distance);
+        }
+        if distance <= self.reach {
+            return None;
+        }
+        // Where this step's new travel starts, and the speed there.
+        let mut from_distance = self.prev_distance;
+        let mut from_speed = self.prev_speed;
+        if self.reach > self.prev_distance {
+            from_distance = self.reach;
+            from_speed = self.prev_speed
+                + (speed - self.prev_speed) * (self.reach - self.prev_distance)
+                    / (distance - self.prev_distance);
+        }
+        if from_speed >= min_speed {
+            return Some(from_distance);
+        }
+        if speed < min_speed {
+            return None;
+        }
+        Some(
+            from_distance
+                + (distance - from_distance) * (min_speed - from_speed) / (speed - from_speed),
+        )
     }
 }
 
@@ -107,26 +142,21 @@ impl Flight<'_> {
         let min_speed = self.settings.rail_probe_speed;
         let speed = self.branch.velocity.length();
         let distance = self.branch.position.minus(origin).length();
-        if speed >= min_speed {
-            let mut at = distance;
-            if !p.prev_speed.is_nan() && speed > p.prev_speed {
-                at = p.prev_distance
-                    + (distance - p.prev_distance) * (min_speed - p.prev_speed)
-                        / (speed - p.prev_speed);
-            }
+        if let Some(at) = p.first_passage(speed, distance, min_speed) {
             self.probe_result = at + p.offset;
             self.probe_written = true;
             p.done = true;
             self.branch
                 .queue
                 .add(Event::bare(Kind::SimulationEnd, self.branch.time));
-        } else if speed < p.max_speed && !self.motors.any_thrusting() {
+        } else if speed < min_speed && speed < p.max_speed && !self.motors.any_thrusting() {
             p.done = true;
             self.branch
                 .queue
                 .add(Event::bare(Kind::SimulationEnd, self.branch.time));
         } else {
             p.max_speed = jmax(p.max_speed, speed);
+            p.reach = jmax(p.reach, distance);
             p.prev_speed = speed;
             p.prev_distance = distance;
         }
@@ -159,5 +189,49 @@ mod tests {
         assert!(guide_offset(&header(MODEL_UNGUIDED_BUTTONS, 0.0)).is_nan());
         assert_eq!(effective_rod_length(&header(0, 0.0), 1.0), 1.0);
         assert_eq!(guide_offset(&header(0, 0.0)), 0.0);
+    }
+
+    fn probe_at(prev_speed: f64, prev_distance: f64, reach: f64) -> Probe {
+        Probe {
+            prev_speed,
+            prev_distance,
+            reach,
+            ..Probe::new()
+        }
+    }
+
+    // The bridge's parity golden pins the same cases: rail.firstPassage.climb|1.5|NaN|0.1.
+    #[test]
+    fn a_steady_climb_crosses_where_the_speed_does() {
+        assert_eq!(
+            probe_at(10.0, 1.0, 1.0).first_passage(20.0, 2.0, 15.0),
+            Some(1.5)
+        );
+        assert_eq!(
+            probe_at(10.0, 1.0, 1.0).first_passage(14.0, 2.0, 15.0),
+            None
+        );
+        // The first step answers where it is when it is already fast enough.
+        assert_eq!(Probe::new().first_passage(16.0, 0.1, 15.0), Some(0.1));
+    }
+
+    // rail.firstPassage.slideBack|NaN|2.0|2.5.
+    #[test]
+    fn a_speed_reached_over_travel_already_covered_does_not_count() {
+        // Still behind the farthest point reached: nothing counts yet.
+        assert_eq!(
+            probe_at(10.0, 1.0, 2.0).first_passage(20.0, 1.5, 15.0),
+            None
+        );
+        // Fast enough by the time it passes the farthest point: the answer is that point.
+        assert_eq!(
+            probe_at(10.0, 1.0, 2.0).first_passage(30.0, 3.0, 15.0),
+            Some(2.0)
+        );
+        // Crosses the speed in the new travel: interpolated from the farthest point.
+        assert_eq!(
+            probe_at(10.0, 1.0, 2.0).first_passage(14.0, 3.0, 13.0),
+            Some(2.5)
+        );
     }
 }
