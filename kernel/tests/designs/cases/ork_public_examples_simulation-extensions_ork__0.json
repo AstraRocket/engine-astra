@@ -1,0 +1,763 @@
+{
+ "id": "ork/public_examples_simulation-extensions_ork__0",
+ "source": "public/examples/simulation-extensions.ork [487170d2-211b-49a5-b58b-9c222d926522]",
+ "input": {
+  "tree": {
+   "name": "Simulation extensions",
+   "components": [
+    {
+     "type": "stage",
+     "id": "00000000-0000-4000-8000-000000000002",
+     "name": "Primary stage",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "00000000-0000-4000-8000-000000000003",
+       "name": "Nose cone",
+       "density": 690,
+       "materialName": "Cardboard",
+       "materialGroup": "Custom",
+       "shearModulus": 0,
+       "appearance": {
+        "paint": "#ffffff",
+        "alpha": 255,
+        "shine": 0.3
+       },
+       "overrideMass": 0.61,
+       "length": 0.53,
+       "aftRadiusAuto": true,
+       "aftRadius": 0.07,
+       "thickness": 0.005,
+       "shape": "ogive",
+       "shapeParameter": 1,
+       "shoulderRadius": 0.025,
+       "shoulderLength": 0.11,
+       "children": [
+        {
+         "type": "masscomponent",
+         "id": "00000000-0000-4000-8000-000000000004",
+         "name": "Nose cone payload",
+         "position": {
+          "method": "bottom",
+          "offset": 0.11
+         },
+         "mass": 0.65,
+         "length": 0.5,
+         "radius": 0.03
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000005",
+       "name": "Body tube",
+       "density": 690,
+       "materialName": "Cardboard",
+       "materialGroup": "Custom",
+       "shearModulus": 0,
+       "appearance": {
+        "paint": "#ed2207",
+        "alpha": 255,
+        "shine": 0.30000001192092896
+       },
+       "overrideMass": 0.366,
+       "length": 0.505,
+       "outerRadius": 0.07,
+       "thickness": 0.005,
+       "children": [
+        {
+         "type": "parachute",
+         "id": "00000000-0000-4000-8000-000000000006",
+         "name": "Main parachute",
+         "overrideMass": 0.130124311029,
+         "position": {
+          "method": "top",
+          "offset": 0.17
+         },
+         "length": 0.03406957873988164,
+         "radiusAuto": true,
+         "radius": 0.065,
+         "diameter": 1.524,
+         "cd": 1.5,
+         "lineCount": 16,
+         "lineLength": 2.286,
+         "surfaceDensity": 0.035653924,
+         "surfaceMaterialName": "Ripstop nylon, lightweight, 3 mil",
+         "lineDensity": 0.000656168,
+         "lineMaterialName": "Spectra #200 [Round 1.5 mm, 1/16 in]",
+         "deployEvent": "altitude",
+         "deployAltitude": 250,
+         "deployDelay": 0
+        },
+        {
+         "type": "shockcord",
+         "id": "00000000-0000-4000-8000-000000000007",
+         "name": "Shock cord",
+         "position": {
+          "method": "top",
+          "offset": 0.21
+         },
+         "length": 0.027999999999999997,
+         "radius": 0.05,
+         "cordLength": 7.62,
+         "lineDensity": 0.016,
+         "lineMaterialName": "Tubular nylon (14 mm, 9/16 in)"
+        },
+        {
+         "type": "masscomponent",
+         "id": "00000000-0000-4000-8000-000000000008",
+         "name": "Payload",
+         "position": {
+          "method": "top",
+          "offset": 0.25
+         },
+         "mass": 1.1,
+         "length": 0.4,
+         "radius": 0.061
+        },
+        {
+         "type": "trapezoidfinset",
+         "id": "00000000-0000-4000-8000-000000000009",
+         "name": "CONTROL",
+         "comment": "These fins are used to control the roll of the rocket.  The simulation listeners modifies the cant of these fins based on a PID-controller, attempting to reduce the roll rate to zero.",
+         "density": 690,
+         "materialName": "Cardboard",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "appearance": {
+          "paint": "#ff0000",
+          "alpha": 255,
+          "shine": 0
+         },
+         "position": {
+          "method": "top",
+          "offset": 0.28
+         },
+         "finCount": 2,
+         "rootChord": 0.05,
+         "tipChord": 0.05,
+         "sweep": 0,
+         "height": 0.1,
+         "thickness": 0.008,
+         "cant": -0.06949816508916591,
+         "crossSection": "airfoil",
+         "filletDensity": 680,
+         "filletMaterialGroup": "PaperProducts",
+         "filletMaterialName": "Cardboard",
+         "filletShearModulus": 400000000,
+         "rotation": 1.5707963267948966
+        },
+        {
+         "type": "bulkhead",
+         "id": "00000000-0000-4000-8000-000000000010",
+         "name": "Bulkhead",
+         "density": 680,
+         "materialName": "Cardboard",
+         "materialGroup": "PaperProducts",
+         "shearModulus": 400000000,
+         "position": {
+          "method": "bottom",
+          "offset": -0.256
+         },
+         "length": 0.005,
+         "outerRadiusAuto": true,
+         "instanceSeparation": 0,
+         "outerRadius": 0.065
+        },
+        {
+         "type": "tubecoupler",
+         "id": "00000000-0000-4000-8000-000000000011",
+         "name": "Tube coupler",
+         "density": 690,
+         "materialName": "Cardboard",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "overrideMass": 0.36,
+         "position": {
+          "method": "bottom",
+          "offset": 0.15
+         },
+         "length": 0.28,
+         "thickness": 0.004,
+         "outerRadiusAuto": true,
+         "outerRadius": 0.065
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000012",
+       "name": "Body tube",
+       "density": 690,
+       "materialName": "Cardboard",
+       "materialGroup": "Custom",
+       "shearModulus": 0,
+       "appearance": {
+        "paint": "#d4b991",
+        "alpha": 255,
+        "shine": 0.30000001192092896,
+        "decal": {
+         "name": "decals/skunk.jpg",
+         "offset": [
+          -0.30000000000000004,
+          0
+         ],
+         "center": [
+          0,
+          0
+         ],
+         "scale": [
+          2.499999999999999,
+          1
+         ],
+         "rotation": 0,
+         "edgeMode": "CLAMP",
+         "hash": "ykjbj2n7vb1fz2jmfy9xuc1d"
+        }
+       },
+       "overrideMass": 0.67,
+       "length": 0.605,
+       "outerRadius": 0.07,
+       "thickness": 0.005,
+       "children": [
+        {
+         "type": "parachute",
+         "id": "00000000-0000-4000-8000-000000000013",
+         "name": "Drogue parachute",
+         "overrideMass": 0.032034961103,
+         "position": {
+          "method": "top",
+          "offset": 0.22
+         },
+         "length": 0.009680973193846155,
+         "radiusAuto": true,
+         "radius": 0.065,
+         "diameter": 0.6095999999999999,
+         "cd": 1.5,
+         "lineCount": 12,
+         "lineLength": 0.9144,
+         "surfaceDensity": 0.035653924,
+         "surfaceMaterialName": "Ripstop nylon, lightweight, 3 mil",
+         "lineDensity": 0.000656168,
+         "lineMaterialName": "Spectra #200 [Round 1.5 mm, 1/16 in]",
+         "drogue": true,
+         "deployEvent": "apogee",
+         "deployAltitude": 200,
+         "deployDelay": 0
+        },
+        {
+         "type": "shockcord",
+         "id": "00000000-0000-4000-8000-000000000014",
+         "name": "Shock cord",
+         "position": {
+          "method": "top",
+          "offset": 0.26
+         },
+         "length": 0.027999999999999997,
+         "radius": 0.05,
+         "cordLength": 7.62,
+         "lineDensity": 0.016,
+         "lineMaterialName": "Tubular nylon (14 mm, 9/16 in)"
+        },
+        {
+         "type": "tubecoupler",
+         "id": "00000000-0000-4000-8000-000000000015",
+         "name": "Tube coupler",
+         "density": 690,
+         "materialName": "Cardboard",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "overrideMass": 0.36,
+         "position": {
+          "method": "top",
+          "offset": 0.47
+         },
+         "length": 0.28,
+         "thickness": 0.004,
+         "outerRadiusAuto": true,
+         "outerRadius": 0.065
+        },
+        {
+         "type": "bulkhead",
+         "id": "00000000-0000-4000-8000-000000000016",
+         "name": "Bulkhead",
+         "density": 690,
+         "materialName": "Cardboard",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "overrideMass": 0.05,
+         "position": {
+          "method": "top",
+          "offset": 0.29000000000000004
+         },
+         "length": 0.002,
+         "outerRadiusAuto": true,
+         "instanceSeparation": 0,
+         "outerRadius": 0.065
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000017",
+       "name": "Body tube",
+       "density": 690,
+       "materialName": "Cardboard",
+       "materialGroup": "Custom",
+       "shearModulus": 0,
+       "appearance": {
+        "paint": "#fac902",
+        "alpha": 255,
+        "shine": 0.30000001192092896
+       },
+       "overrideMass": 1.268,
+       "length": 1.065,
+       "outerRadius": 0.07,
+       "thickness": 0.005,
+       "children": [
+        {
+         "type": "innertube",
+         "id": "00000000-0000-4000-8000-000000000018",
+         "name": "Inner Tube",
+         "density": 690,
+         "materialName": "Cardboard",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "overrideMass": 0.388,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "length": 0.86,
+         "outerRadius": 0.04,
+         "thickness": 0.001899999999999999,
+         "motorMount": true,
+         "motorOverhang": 0.02
+        },
+        {
+         "type": "centeringring",
+         "id": "00000000-0000-4000-8000-000000000019",
+         "name": "Centering ring",
+         "density": 690,
+         "materialName": "Cardboard",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "appearance": {
+          "paint": "#ccaf00",
+          "alpha": 255,
+          "shine": 0
+         },
+         "overrideMass": 0.038,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "length": 0.005,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "instanceSeparation": 0,
+         "outerRadius": 0.065,
+         "innerRadius": 0.04
+        },
+        {
+         "type": "centeringring",
+         "id": "00000000-0000-4000-8000-000000000020",
+         "name": "Centering ring",
+         "density": 690,
+         "materialName": "Cardboard",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "overrideMass": 0.038,
+         "position": {
+          "method": "top",
+          "offset": 0.28
+         },
+         "length": 0.005,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "instanceSeparation": 0,
+         "outerRadius": 0.065,
+         "innerRadius": 0.04
+        },
+        {
+         "type": "centeringring",
+         "id": "00000000-0000-4000-8000-000000000021",
+         "name": "Centering ring",
+         "density": 690,
+         "materialName": "Cardboard",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "overrideMass": 0.038,
+         "position": {
+          "method": "top",
+          "offset": 0.83
+         },
+         "length": 0.005,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "instanceSeparation": 0,
+         "outerRadius": 0.065,
+         "innerRadius": 0.04
+        },
+        {
+         "type": "trapezoidfinset",
+         "id": "00000000-0000-4000-8000-000000000022",
+         "name": "Main fin set #1",
+         "density": 690,
+         "materialName": "Cardboard",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "appearance": {
+          "paint": "#cccccc",
+          "alpha": 255,
+          "shine": 0
+         },
+         "position": {
+          "method": "bottom",
+          "offset": -0.03
+         },
+         "finCount": 1,
+         "rootChord": 0.495,
+         "tipChord": 0.1,
+         "sweep": 0.3,
+         "height": 0.185,
+         "thickness": 0.005,
+         "cant": 0.017453292519943295,
+         "filletDensity": 680,
+         "filletMaterialGroup": "PaperProducts",
+         "filletMaterialName": "Cardboard",
+         "filletShearModulus": 400000000,
+         "rotation": 1.5707963267948966
+        },
+        {
+         "type": "trapezoidfinset",
+         "id": "00000000-0000-4000-8000-000000000023",
+         "name": "Main fin set #2",
+         "density": 690,
+         "materialName": "Cardboard",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "appearance": {
+          "paint": "#cccccc",
+          "alpha": 255,
+          "shine": 0,
+          "decal": {
+           "name": "decals/sticker.gif",
+           "offset": [
+            -0.5,
+            0
+           ],
+           "center": [
+            0,
+            0
+           ],
+           "scale": [
+            3.3333333333333317,
+            2.499999999999999
+           ],
+           "rotation": 0,
+           "edgeMode": "STICKER",
+           "hash": "19vy9s4zbqu1rnih3sey6zut"
+          }
+         },
+         "position": {
+          "method": "bottom",
+          "offset": -0.03
+         },
+         "finCount": 1,
+         "rootChord": 0.495,
+         "tipChord": 0.1,
+         "sweep": 0.3,
+         "height": 0.185,
+         "thickness": 0.005,
+         "cant": 0.017453292519943295,
+         "filletDensity": 680,
+         "filletMaterialGroup": "PaperProducts",
+         "filletMaterialName": "Cardboard",
+         "filletShearModulus": 400000000,
+         "rotation": -2.617993877991495
+        },
+        {
+         "type": "trapezoidfinset",
+         "id": "00000000-0000-4000-8000-000000000024",
+         "name": "Main fin set #3",
+         "density": 690,
+         "materialName": "Cardboard",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "appearance": {
+          "paint": "#cccccc",
+          "alpha": 255,
+          "shine": 0
+         },
+         "position": {
+          "method": "bottom",
+          "offset": -0.03
+         },
+         "finCount": 1,
+         "rootChord": 0.495,
+         "tipChord": 0.1,
+         "sweep": 0.3,
+         "height": 0.185,
+         "thickness": 0.005,
+         "cant": 0.017453292519943295,
+         "filletDensity": 680,
+         "filletMaterialGroup": "PaperProducts",
+         "filletMaterialName": "Cardboard",
+         "filletShearModulus": 400000000,
+         "rotation": -0.5235987755982991
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "designer": "Sampo Niskanen (based on HyperLOC 1600)",
+   "comment": "This design demonstrates active roll control and air-start using simulation extensions.  The main fins are slightly misaligned, which causes roll to occur.\n\nThe fin set named CONTROL acts as a canard to control the rocket's roll.  The simulation listener checks the current roll rate during flight and applies a PID controller to control the angle of these fins, counter-acting the roll caused by the main fins.\n\nThis is the first configuration of the Iso-Haisu hybrid rocket which was used to demonstrate active control of a rocket by the Finnish Astronautical Society.  This canard-style control failed to work due to interference between the control and main fins, which is not simulated by OpenRocket.\n-----------------------------------------------------------\nSimulation #1 has no extensions added.\nSimulation #2 has an active roll control extension.\nSimulation #3 has both active roll control and air-start extensions.\nThe code for both extensions can be found in core/src/net/sf/openrocket/simulation/extension/example/\nTheir configuration GUIs are in swing/src/net/sf/openrocket/simulation/extension/example/",
+   "revision": "Switched from plain listeners to listeners encapsulated in extensions. by Joe Pfeiffer, January 2023",
+   "designType": "original",
+   "docExtra": [
+    "<docprefs>\n    \n  </docprefs>"
+   ],
+   "documentMaterials": [
+    {
+     "name": "Cardboard",
+     "type": "bulk",
+     "density": 680,
+     "group": "Custom"
+    },
+    {
+     "name": "Cardboard",
+     "type": "bulk",
+     "density": 690,
+     "group": "Custom"
+    },
+    {
+     "name": "Ripstop nylon, lightweight, 3 mil",
+     "type": "surface",
+     "density": 0.035653924,
+     "group": "Custom"
+    },
+    {
+     "name": "Spectra #200 [Round 1.5 mm, 1/16 in]",
+     "type": "line",
+     "density": 0.000656168,
+     "group": "Custom"
+    },
+    {
+     "name": "Tubular nylon (14 mm, 9/16 in)",
+     "type": "line",
+     "density": 0.016,
+     "group": "Custom"
+    }
+   ],
+   "photoStudio": {}
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "00000000-0000-4000-8000-000000000018",
+   {
+    "designation": "2800CC172L-L540",
+    "manufacturer": "HyperTEK",
+    "diameter": 0.111,
+    "length": 0.876,
+    "times": [
+     0,
+     0.191,
+     0.574,
+     0.957,
+     1.341,
+     1.725,
+     2.109,
+     2.493,
+     2.876,
+     3.26,
+     3.645,
+     4.028,
+     4.411,
+     4.796,
+     5.18,
+     5.564,
+     5.947,
+     6.331,
+     6.716,
+     7.099,
+     7.482,
+     7.867,
+     8.251,
+     8.634,
+     9.018,
+     9.402,
+     9.786
+    ],
+    "thrusts": [
+     0,
+     685.548,
+     665.171,
+     635.467,
+     634.122,
+     656.225,
+     706.931,
+     696.526,
+     777.726,
+     775.919,
+     781.611,
+     712.736,
+     695.555,
+     701.251,
+     645.985,
+     607.757,
+     546.408,
+     387.372,
+     234.214,
+     181.086,
+     139.253,
+     106.109,
+     78.293,
+     54.851,
+     36.384,
+     20.375,
+     0
+    ],
+    "masses": [
+     5.656,
+     5.620001,
+     5.477774999999999,
+     5.340822,
+     5.206789,
+     5.070564,
+     4.926654,
+     4.778488,
+     4.623254,
+     4.459233,
+     4.294372999999999,
+     4.137023,
+     3.988735,
+     3.8408870000000004,
+     3.6986570000000003,
+     3.566297,
+     3.4447669999999997,
+     3.3461860000000003,
+     3.280394,
+     3.236664,
+     3.202933,
+     3.176962,
+     3.157495,
+     3.143475,
+     3.1338429999999997,
+     3.127851,
+     3.1256999999999997
+    ],
+    "cgX": 0.438,
+    "ejectionDelay": 1000000000,
+    "imported": true,
+    "type": "hybrid"
+   }
+  ],
+  [
+   "setMotorIgnitionById",
+   "00000000-0000-4000-8000-000000000018",
+   "automatic",
+   0
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.1,
+  "machMax": 2,
+  "machStep": 0.1
+ },
+ "flights": [
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "stepper": "rk6"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "windLevels": [
+    {
+     "altitude": 0,
+     "speed": 3,
+     "direction": 1,
+     "stddev": 0.5
+    },
+    {
+     "altitude": 500,
+     "speed": 8,
+     "direction": 1.4,
+     "stddev": 1
+    }
+   ],
+   "geodetic": "wgs84",
+   "gravityModel": "wgs"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0.08,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "guideAwareRodClearance": true,
+   "railExitMinSpeed": 15
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full"
+  },
+  "samples": [
+   {
+    "windAverage": 0
+   },
+   {
+    "windAverage": 4
+   },
+   {
+    "windAverage": 8,
+    "launchRodAngle": 0.05
+   }
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "timeToApogee",
+   "flightTime",
+   "groundHitVelocity"
+  ]
+ }
+}

@@ -1,0 +1,273 @@
+{
+ "id": "fuzz/1-183",
+ "source": "drawCase(1, 183)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-8",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "ogive",
+       "length": 0.1377468066478658,
+       "aftRadius": 0.029231654837261888,
+       "thickness": 0.002319405830814503,
+       "shoulderLength": 0.03815679423639843,
+       "shoulderRadius": 0.026113731699947677,
+       "shoulderThickness": 0.0019244363696780055,
+       "materialName": "Balsa",
+       "density": 170,
+       "overrideMass": 0.17093648915342055,
+       "overrideSubcomponentsCD": true
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-2",
+       "name": "Body tube",
+       "length": 0.2668066166198425,
+       "outerRadius": 0.029231654837261888,
+       "thickness": 0.0013392085411353036,
+       "motorMount": true,
+       "children": [
+        {
+         "type": "trapezoidfinset",
+         "id": "fins-3",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 3,
+         "thickness": 0.00564577411999926,
+         "crossSection": "airfoil",
+         "rootChord": 0.1554395560667838,
+         "tipChord": 0.05277608506382685,
+         "sweep": 0.035772863707325464,
+         "height": 0.017984250762985775
+        },
+        {
+         "type": "streamer",
+         "id": "streamer-4",
+         "name": "Streamer",
+         "stripLength": 0.41500430037267505,
+         "stripWidth": 0.03542394259478897,
+         "cdAuto": true,
+         "length": 0.09401900162963732,
+         "radius": 0.011160952969038525,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "deployEvent": "apogee",
+         "overrideSubcomponentsMass": true,
+         "points": [
+          [
+           0,
+           0
+          ]
+         ]
+        },
+        {
+         "type": "shockcord",
+         "id": "cord-5",
+         "name": "Shock cord",
+         "length": 0.046516968996974814,
+         "cordLength": 2.7328402114100756,
+         "position": {
+          "method": "after",
+          "offset": 0
+         }
+        },
+        {
+         "type": "masscomponent",
+         "id": "mass-6",
+         "name": "Mass",
+         "mass": 0.1564756221110001,
+         "length": 0.017106061550612017,
+         "radius": 0.011012591888196768,
+         "massComponentType": "masscomponent",
+         "position": {
+          "method": "after",
+          "offset": 0
+         }
+        },
+        {
+         "type": "launchlug",
+         "id": "lug-7",
+         "name": "Launch lug",
+         "length": 0.07620012442224687,
+         "outerRadius": 0.006822177821789197,
+         "thickness": 0.0006341051114723086,
+         "angleOffset": 3.0527437932230534,
+         "position": {
+          "method": "top",
+          "offset": 0.198906856242199
+         },
+         "materialName": "Cardboard",
+         "density": 680
+        }
+       ],
+       "materialName": "Fiberglass",
+       "density": 1850
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "tube-2",
+   {
+    "designation": "J110",
+    "manufacturer": "Ellis",
+    "diameter": 0.054,
+    "length": 0.276,
+    "times": [
+     0,
+     0.1082,
+     0.3864,
+     1.0046,
+     4.034,
+     5.0077,
+     6.0124,
+     6.5379,
+     6.8
+    ],
+    "thrusts": [
+     0,
+     193.784,
+     147.54,
+     139.833,
+     116.711,
+     94.69,
+     67.164,
+     37.435,
+     0
+    ],
+    "masses": [
+     0.8754,
+     0.8695307401991763,
+     0.8429503036692709,
+     0.7932209151165858,
+     0.5756721412494739,
+     0.5180525246388492,
+     0.47253297086653445,
+     0.4571465215774453,
+     0.45439999999999997
+    ],
+    "cgX": 0.1381,
+    "ejectionDelay": 1000000000
+   }
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.3940218365099281,
+  "machMax": 0.6223087723879144,
+  "machStep": 0.05,
+  "thetaDeg": 50.09220030158758
+ },
+ "flights": [
+  {
+   "launchRodLength": 2.3311833502957597,
+   "launchRodAngle": 0,
+   "windAverage": 3.3748325537890196,
+   "windStdDeviation": 0,
+   "randomSeed": 27,
+   "timeStep": 0.02,
+   "windDirection": 0.45956819983199243,
+   "windLevels": [
+    {
+     "altitude": 0,
+     "speed": 1.7012765724211931,
+     "direction": 4.99685851677321,
+     "stddev": 1.3954670444363728
+    },
+    {
+     "altitude": 128.24568066280335,
+     "speed": 1.6645080805756152,
+     "direction": 5.589340334665031,
+     "stddev": 0.7481269673444331
+    },
+    {
+     "altitude": 1858.6631912738085,
+     "speed": 7.172709335573018,
+     "direction": 2.0903765211068093,
+     "stddev": 0.06846562621649355
+    }
+   ],
+   "launchAltitude": 1834.9060821346939,
+   "relativeHumidity": 0.8786461451090872,
+   "maxTime": 96.5988339157775,
+   "railExitMinSpeed": 24.058458940126002
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 2.3311833502957597,
+   "launchRodAngle": 0,
+   "windAverage": 3.3748325537890196,
+   "windStdDeviation": 0,
+   "randomSeed": 27,
+   "timeStep": 0.02,
+   "windDirection": 0.45956819983199243,
+   "windLevels": [
+    {
+     "altitude": 0,
+     "speed": 1.7012765724211931,
+     "direction": 4.99685851677321,
+     "stddev": 1.3954670444363728
+    },
+    {
+     "altitude": 128.24568066280335,
+     "speed": 1.6645080805756152,
+     "direction": 5.589340334665031,
+     "stddev": 0.7481269673444331
+    },
+    {
+     "altitude": 1858.6631912738085,
+     "speed": 7.172709335573018,
+     "direction": 2.0903765211068093,
+     "stddev": 0.06846562621649355
+    }
+   ],
+   "launchAltitude": 1834.9060821346939,
+   "relativeHumidity": 0.8786461451090872,
+   "maxTime": 96.5988339157775,
+   "railExitMinSpeed": 24.058458940126002
+  },
+  "samples": [
+   {},
+   {
+    "windAverage": 7.511231008917093
+   },
+   {
+    "windAverage": 1.333636812865734,
+    "launchRodAngle": 0.09352312500122935
+   }
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "maxMachNumber",
+   "timeToApogee",
+   "flightTime",
+   "groundHitVelocity",
+   "launchRodVelocity",
+   "deploymentVelocity",
+   "optimumDelay"
+  ]
+ }
+}

@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // Builds the astra kernel and vendors it into the web app, the way engine-java/build-engine.mjs does for TeaVM.
-//   node build-kernel.mjs            test natively (layout included), build the release .wasm, copy it into web/
-//   node build-kernel.mjs --check    test natively only; fails if ts/layout.generated.ts is stale
-//   node build-kernel.mjs --layout   rewrite ts/layout.generated.ts from the kernel's structs, then test
+//   node build-kernel.mjs                 test natively, build the release .wasm, copy it and the loader (ts/) into
+//                                         the simulator's web/ (SIMULATOR_WEB, else ../web, else ../simulator/web)
+//   node build-kernel.mjs --check         the whole kernel check, CI's included: rustfmt, clippy with warnings as
+//                                         errors, then the native tests
+//   node build-kernel.mjs --loader-check  fails when web's vendored loader is not the copy of ts/ a build writes
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import process from 'node:process';
 
@@ -13,33 +15,73 @@ const root = dirname(fileURLToPath(import.meta.url));
 const kernelDir = join(root, 'kernel');
 const target = 'wasm32-unknown-unknown';
 const built = join(kernelDir, 'target', target, 'release', 'astra_kernel.wasm');
-// In public/, beside the TeaVM modules: Vite serves it verbatim and the loader fetches it.
-const dest = join(root, '..', 'web', 'public', 'engine', 'astra-kernel.wasm');
 
-const cargo = (args, env = {}) =>
-  execFileSync('cargo', args, {
-    cwd: kernelDir,
-    stdio: 'inherit',
-    env: { ...process.env, ...env },
+// The simulator's web app: SIMULATOR_WEB when set; else ../web, with engine-astra inside a simulator checkout;
+// else ../simulator/web, with engine-astra beside one.
+const isWeb = (dir) => {
+  try {
+    return JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).name === 'astrarocket-web';
+  } catch {
+    return false;
+  }
+};
+const webRoot = () => {
+  const set = process.env.SIMULATOR_WEB;
+  if (set) {
+    if (!isWeb(resolve(set))) throw new Error(`SIMULATOR_WEB=${set} is not the simulator's web folder`);
+    return resolve(set);
+  }
+  const dir = [join(root, '..', 'web'), join(root, '..', 'simulator', 'web')].find(isWeb);
+  if (!dir) {
+    throw new Error('No simulator web folder at ../web or ../simulator/web. Set SIMULATOR_WEB to the one to use.');
+  }
+  return dir;
+};
+
+// The loader as web vendors it: web reads astra's contract types from its own src/engine/types.ts, which re-exports
+// them.
+const LOADER_FILES = ['kernel.ts', 'design.ts'];
+const vendorDir = () => join(webRoot(), 'src', 'engine', 'vendor', 'astra');
+const vendored = (file) =>
+  `// COPIED from engine-astra/ts/${file} by engine-astra's \`npm run build\`. Do not edit here.\n` +
+  readFileSync(join(root, 'ts', file), 'utf8').replace("from '../contract/types'", "from '../../types'");
+
+if (process.argv.includes('--loader-check')) {
+  const stale = LOADER_FILES.filter((file) => {
+    const at = join(vendorDir(), file);
+    return !existsSync(at) || readFileSync(at, 'utf8') !== vendored(file);
   });
+  if (stale.length > 0) {
+    console.error(`build-kernel: web's vendored ${stale.join(', ')} differ from engine-astra/ts. Run \`npm run build\`.`);
+    process.exit(1);
+  }
+  process.exit(0);
+}
 
-const layoutOnly = process.argv.includes('--layout');
+const cargo = (args) => execFileSync('cargo', args, { cwd: kernelDir, stdio: 'inherit' });
+
 const checkOnly = process.argv.includes('--check');
 
-if (layoutOnly) {
-  cargo(['test', '--quiet', 'typescript_layout_is_current'], {
-    ASTRA_WRITE_LAYOUT: '1',
-  });
-  console.error('build-kernel: wrote ts/layout.generated.ts');
+if (checkOnly) {
+  cargo(['fmt', '--check']);
+  cargo(['clippy', '--all-targets', '--', '-D', 'warnings']);
 }
 cargo(['test', '--quiet']);
-if (layoutOnly || checkOnly) process.exit(0);
+if (checkOnly) process.exit(0);
 
 cargo(['build', '--release', '--target', target]);
 if (!existsSync(built)) {
   console.error(`build-kernel: expected output not found: ${built}`);
   process.exit(1);
 }
+// In public/, beside the TeaVM modules: Vite serves it verbatim and the loader fetches it.
+const dest = join(webRoot(), 'public', 'engine', 'astra-kernel.wasm');
 mkdirSync(dirname(dest), { recursive: true });
 copyFileSync(built, dest);
-console.error(`build-kernel: ${statSync(dest).size} bytes -> web/public/engine/astra-kernel.wasm`);
+console.error(`build-kernel: ${statSync(dest).size} bytes -> ${dest}`);
+
+// The loader beside it, as engine-java vendors its module.
+const vendor = vendorDir();
+mkdirSync(vendor, { recursive: true });
+for (const file of LOADER_FILES) writeFileSync(join(vendor, file), vendored(file));
+console.error(`build-kernel: loader -> ${vendor}`);

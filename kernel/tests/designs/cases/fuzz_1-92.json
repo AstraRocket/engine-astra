@@ -1,0 +1,368 @@
+{
+ "id": "fuzz/1-92",
+ "source": "drawCase(1, 92)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-11",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "conical",
+       "length": 0.0764411034728345,
+       "aftRadius": 0.03542429630365223,
+       "thickness": 0.00233811458805576,
+       "materialName": "Plywood (birch)",
+       "density": 630
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-2",
+       "name": "Body tube",
+       "length": 0.4621792820166815,
+       "outerRadius": 0.03542429630365223,
+       "thickness": 0.0019092593599576502,
+       "children": [
+        {
+         "type": "parachute",
+         "id": "chute-3",
+         "name": "Parachute",
+         "diameter": 0.7798928697360681,
+         "cdAuto": true,
+         "lineCount": 5,
+         "lineLength": 0.8187243806198239,
+         "length": 0.09853923763156676,
+         "radius": 0.017682366828259095,
+         "position": {
+          "method": "top",
+          "offset": 0.05496275303080272
+         },
+         "deployEvent": "altitude",
+         "deployAltitude": 204.57372145028785,
+         "overrideCD": 0.1525991341099143
+        },
+        {
+         "type": "masscomponent",
+         "id": "mass-4",
+         "name": "Mass",
+         "mass": 0.09420242482773028,
+         "length": 0.05008769738018974,
+         "radius": 0.008303547377698124,
+         "massComponentType": "altimeter",
+         "position": {
+          "method": "middle",
+          "offset": 0
+         }
+        },
+        {
+         "type": "launchlug",
+         "id": "lug-5",
+         "name": "Launch lug",
+         "length": 0.0418425085589242,
+         "outerRadius": 0.008184142991055942,
+         "thickness": 0.0004353073304053396,
+         "angleOffset": 5.197024846710265,
+         "position": {
+          "method": "top",
+          "offset": -0.13718191592169748
+         },
+         "materialName": "Polystyrene, cast, bulk",
+         "density": 1050
+        }
+       ],
+       "materialName": "Fiberglass",
+       "density": 1850,
+       "finish": "mirror"
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-6",
+       "name": "Body tube",
+       "length": 0.45767466034959176,
+       "outerRadius": 0.03542429630365223,
+       "thickness": 0.0013356195480795578,
+       "children": [
+        {
+         "type": "innertube",
+         "id": "mount-7",
+         "name": "Motor mount",
+         "length": 0.06739182137092577,
+         "outerRadius": 0.010417950487788766,
+         "thickness": 0.0003414726024493575,
+         "motorMount": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         }
+        },
+        {
+         "type": "trapezoidfinset",
+         "id": "fins-8",
+         "name": "Fins",
+         "position": {
+          "method": "top",
+          "offset": 0
+         },
+         "finCount": 6,
+         "thickness": 0.0035056130741722884,
+         "crossSection": "square",
+         "rootChord": 0.1418748284601478,
+         "tipChord": 0.11382794742788128,
+         "sweep": -0.019041804867157328,
+         "height": 0.07162932361671509,
+         "materialName": "Plywood (birch)",
+         "density": 630
+        },
+        {
+         "type": "streamer",
+         "id": "streamer-9",
+         "name": "Streamer",
+         "stripLength": 1.8521572367055341,
+         "stripWidth": 0.1482141770981252,
+         "cd": 0.804626770573668,
+         "length": 0.12176599456506154,
+         "radius": 0.027081099908538287,
+         "position": {
+          "method": "middle",
+          "offset": 0.009614236280582725
+         },
+         "deployEvent": "lower_stage_separation",
+         "deployDelay": 0
+        },
+        {
+         "type": "shockcord",
+         "id": "cord-10",
+         "name": "Shock cord",
+         "length": 0.07383213053855066,
+         "cordLength": 0.9779840457485989,
+         "position": {
+          "method": "top",
+          "offset": 0
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "mount-7",
+   {
+    "designation": "C6",
+    "manufacturer": "Quest",
+    "diameter": 0.018,
+    "length": 0.07,
+    "times": [
+     0,
+     0.02,
+     0.057,
+     0.089,
+     0.129,
+     0.159,
+     0.171,
+     0.181,
+     0.194,
+     0.204,
+     0.218,
+     0.233,
+     0.258,
+     0.308,
+     0.338,
+     0.385,
+     0.412,
+     0.442,
+     0.459,
+     0.536,
+     0.732,
+     0.747,
+     0.78,
+     1.323,
+     1.365,
+     1.887,
+     1.974,
+     2.1,
+     2.227,
+     2.247
+    ],
+    "thrusts": [
+     0,
+     0.497,
+     2.539,
+     5.132,
+     7.947,
+     9.437,
+     21.247,
+     23.234,
+     22.958,
+     22.185,
+     19.592,
+     17.881,
+     10.486,
+     2.428,
+     2.539,
+     2.98,
+     3.091,
+     3.422,
+     2.98,
+     3.256,
+     3.311,
+     2.483,
+     2.98,
+     3.587,
+     2.815,
+     3.808,
+     3.256,
+     3.532,
+     3.201,
+     0
+    ],
+    "masses": [
+     0.0216,
+     0.02159350722552501,
+     0.02152013234199133,
+     0.021359790859503885,
+     0.021018064511985096,
+     0.02067740940693502,
+     0.020436897183203854,
+     0.020146348791431106,
+     0.019754106829546328,
+     0.0194592342761011,
+     0.01907719393914091,
+     0.018710035380939648,
+     0.018246804662800577,
+     0.01782503560057701,
+     0.017727702771148587,
+     0.01755826813841302,
+     0.01745119810686199,
+     0.01732357001786112,
+     0.0172524800161296,
+     0.016938833285223588,
+     0.016098083003981613,
+     0.01604131368510621,
+     0.015923556050339904,
+     0.01359433460791954,
+     0.01341870048599462,
+     0.011160465187042038,
+     0.010759031442218417,
+     0.010200360205280104,
+     0.009641817648077363,
+     0.009600000000000001
+    ],
+    "cgX": 0.035,
+    "ejectionDelay": 0
+   }
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.36136964030563834,
+  "machMax": 1.668059005024843,
+  "machStep": 0.05,
+  "rollRate": 7.656877606641501
+ },
+ "flights": [
+  {
+   "launchRodLength": 2.387122585903853,
+   "launchRodAngle": 0.12446351780090481,
+   "windAverage": 1.5991242276504636,
+   "windStdDeviation": 0,
+   "randomSeed": 47,
+   "timeStep": 0.05,
+   "launchRodDirection": 5.258883181745187,
+   "stepper": "rk6",
+   "pressure": 96563.104032306,
+   "maxTime": 136.1468362296,
+   "railExitMinSpeed": 19.163043843582273,
+   "series": "full",
+   "expressions": [
+    {
+     "name": "X0b",
+     "symbol": "X0b",
+     "unit": "",
+     "expression": "sin(m[t])"
+    },
+    {
+     "name": "X1b",
+     "symbol": "X1b",
+     "unit": "",
+     "expression": "(Vz[t-0.2]+(m[t]^Vz[t/2]))"
+    },
+    {
+     "name": "X2b",
+     "symbol": "X2b",
+     "unit": "",
+     "expression": "tan(h[0])"
+    }
+   ]
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 2.387122585903853,
+   "launchRodAngle": 0.12446351780090481,
+   "windAverage": 1.5991242276504636,
+   "windStdDeviation": 0,
+   "randomSeed": 47,
+   "timeStep": 0.05,
+   "launchRodDirection": 5.258883181745187,
+   "stepper": "rk6",
+   "pressure": 96563.104032306,
+   "maxTime": 136.1468362296,
+   "railExitMinSpeed": 19.163043843582273
+  },
+  "samples": [
+   {},
+   {
+    "windAverage": 5.864038037136197
+   },
+   {
+    "windAverage": 3.597837097942829
+   }
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "maxMachNumber",
+   "timeToApogee",
+   "flightTime",
+   "optimumDelay"
+  ],
+  "expressions": [
+   {
+    "name": "X0b",
+    "symbol": "X0b",
+    "unit": "",
+    "expression": "sin(m[t])",
+    "reduction": "apogee"
+   },
+   {
+    "name": "X1b",
+    "symbol": "X1b",
+    "unit": "",
+    "expression": "(Vz[t-0.2]+(m[t]^Vz[t/2]))",
+    "reduction": "apogee"
+   },
+   {
+    "name": "X2b",
+    "symbol": "X2b",
+    "unit": "",
+    "expression": "tan(h[0])",
+    "reduction": "apogee"
+   }
+  ]
+ }
+}

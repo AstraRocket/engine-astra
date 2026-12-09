@@ -1,0 +1,293 @@
+{
+ "id": "fuzz/1-43",
+ "source": "drawCase(1, 43)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-8",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "conical",
+       "length": 0.09591426500147295,
+       "aftRadius": 0.01611763833137229,
+       "thickness": 0.002805205476586707,
+       "filled": true
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-2",
+       "name": "Body tube",
+       "length": 0.2622654102543409,
+       "outerRadius": 0.01611763833137229,
+       "thickness": 0.000538270676904358,
+       "motorMount": true,
+       "children": [
+        {
+         "type": "trapezoidfinset",
+         "id": "fins-3",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": 0.15329963557908546
+         },
+         "finCount": 4,
+         "thickness": 0.003434162092395127,
+         "crossSection": "square",
+         "rootChord": 0.03558445075678063,
+         "tipChord": 0.006721235609285023,
+         "sweep": 0.01859249274182169,
+         "height": 0.043578659014342026,
+         "finish": "normal",
+         "overrideCD": 0.8950329234474338
+        },
+        {
+         "type": "parachute",
+         "id": "chute-4",
+         "name": "Parachute",
+         "diameter": 1.1817043483955787,
+         "cd": 1.1007338189519942,
+         "lineCount": 4,
+         "lineLength": 0.8426551567390561,
+         "lineLengthAuto": true,
+         "drogue": true,
+         "length": 0.039113407528738445,
+         "radius": 0.01342555797509558,
+         "position": {
+          "method": "bottom",
+          "offset": 0.22531187542037726
+         },
+         "deployEvent": "apogee"
+        },
+        {
+         "type": "masscomponent",
+         "id": "mass-5",
+         "name": "Mass",
+         "mass": 0.07919899070519022,
+         "length": 0.05798694531960562,
+         "radius": 0.01474834861792624,
+         "massComponentType": "payload",
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         }
+        },
+        {
+         "type": "masscomponent",
+         "id": "mass-6",
+         "name": "Mass",
+         "mass": 0.04387669083219953,
+         "length": 0.021763233143934243,
+         "radius": 0.00892565655335784,
+         "massComponentType": "payload",
+         "position": {
+          "method": "top",
+          "offset": -0.025844290657581842
+         },
+         "radialPosition": 0.004580040250439197,
+         "radialDirection": 0.12459083079360427
+        },
+        {
+         "type": "masscomponent",
+         "id": "mass-7",
+         "name": "Mass",
+         "mass": 0.15575297670066357,
+         "length": 0.1040046352283691,
+         "radius": 0.014147209667600691,
+         "massComponentType": "battery",
+         "position": {
+          "method": "absolute",
+          "offset": 0.04979701964573986
+         },
+         "radialPosition": 0.0003305353969335556,
+         "radialDirection": 0.1606019862741232
+        }
+       ],
+       "materialName": "Plywood (birch)",
+       "density": 630,
+       "overrideMass": 0.21359923555655405,
+       "overrideSubcomponentsMass": true
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setSupersonicAero",
+   true
+  ],
+  [
+   "setMotorById",
+   "tube-2",
+   {
+    "designation": "E35",
+    "manufacturer": "Quest",
+    "diameter": 0.024,
+    "length": 0.113,
+    "times": [
+     0,
+     0.001,
+     0.028,
+     0.04,
+     0.051,
+     0.178,
+     0.321,
+     0.516,
+     0.712,
+     0.854,
+     0.947,
+     0.979,
+     0.999,
+     1.018,
+     1.04,
+     1.069,
+     1.104,
+     1.122,
+     1.141
+    ],
+    "thrusts": [
+     0,
+     0.626,
+     3.962,
+     13.136,
+     29.608,
+     34.821,
+     36.489,
+     37.74,
+     40.242,
+     41.911,
+     43.579,
+     46.498,
+     41.911,
+     33.779,
+     26.481,
+     19.6,
+     9.383,
+     3.128,
+     0
+    ],
+    "masses": [
+     0.0551,
+     0.05509979771758921,
+     0.055059769065960676,
+     0.05499346955171631,
+     0.05484153671938955,
+     0.05219749137191808,
+     0.04890237875840806,
+     0.04422511340887972,
+     0.03928616797139356,
+     0.03551656544913021,
+     0.03294745927216092,
+     0.032016034724324516,
+     0.03144467416023998,
+     0.03097997071329702,
+     0.03055158439119285,
+     0.03011976346885813,
+     0.029791973869942763,
+     0.029719204549901415,
+     0.029700000000000004
+    ],
+    "cgX": 0.0564,
+    "ejectionDelay": 5
+   }
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.3452909686462954,
+  "machMax": 0.6892674787063151,
+  "machStep": 0.25,
+  "aoaDeg": 6.744159063091502,
+  "machAlt": [
+   [
+    0.3115706857293844,
+    111.34801455773413
+   ],
+   [
+    1.4976120823295787,
+    4392.817584564909
+   ]
+  ]
+ },
+ "flights": [
+  {
+   "launchRodLength": 1.7655689025996253,
+   "launchRodAngle": 0,
+   "windAverage": 1.8758887154981494,
+   "windStdDeviation": 0.07485225703567266,
+   "randomSeed": 30,
+   "timeStep": 0.1,
+   "windDirection": 4.515058232657611,
+   "gravityModel": "constant",
+   "constantGravity": 9.793950403202325,
+   "pressure": 101708.3132811822,
+   "relativeHumidity": 0.5214106948114932,
+   "launchLatitude": -26.144128376618028,
+   "maxTime": 113.18895934615284,
+   "railExitMinSpeed": 24.637633343227208,
+   "series": "full",
+   "expressions": [
+    {
+     "name": "X0",
+     "symbol": "X0",
+     "unit": "",
+     "expression": "Az"
+    }
+   ]
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 1.7655689025996253,
+   "launchRodAngle": 0,
+   "windAverage": 1.8758887154981494,
+   "windStdDeviation": 0.07485225703567266,
+   "randomSeed": 30,
+   "timeStep": 0.1,
+   "windDirection": 4.515058232657611,
+   "gravityModel": "constant",
+   "constantGravity": 9.793950403202325,
+   "pressure": 101708.3132811822,
+   "relativeHumidity": 0.5214106948114932,
+   "launchLatitude": -26.144128376618028,
+   "maxTime": 113.18895934615284,
+   "railExitMinSpeed": 24.637633343227208
+  },
+  "samples": [
+   {}
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "maxAcceleration",
+   "maxMachNumber",
+   "timeToApogee",
+   "flightTime",
+   "groundHitVelocity",
+   "launchRodVelocity",
+   "deploymentVelocity",
+   "optimumDelay"
+  ],
+  "expressions": [
+   {
+    "name": "X0",
+    "symbol": "X0",
+    "unit": "",
+    "expression": "Az",
+    "reduction": "max"
+   }
+  ]
+ }
+}

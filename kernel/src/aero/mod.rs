@@ -698,7 +698,7 @@ pub fn rocket_drag_into(
 }
 
 /// A part's overridden drag. A plain override is the part's CD times its copies. mmrocket-sim's carriers' follow the
-/// airframe's drag: a protuberance (CD_BODY_RATIO) is a fixed share of it now; a shroud (CD_BODY_SCALED) is its
+/// airframe's drag: a protuberance (CD_BODY_RATIO) is a fixed share of it now; a fairing (CD_BODY_SCALED) is its
 /// override scaled by the airframe's drag now over its drag at the model's reference conditions, the plain override
 /// when that reference is not a positive number. Either keeps the drag area it was worked out for when a separation
 /// changes the reference radius.

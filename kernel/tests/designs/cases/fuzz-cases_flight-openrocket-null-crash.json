@@ -1,0 +1,111 @@
+{
+ "id": "fuzz-cases/flight-openrocket-null-crash",
+ "source": "tests/engine/fuzz-cases/flight-openrocket-null-crash.json",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-17",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "aftRadiusAuto": true
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-2",
+       "outerRadiusAuto": true,
+       "children": [
+        {
+         "type": "innertube",
+         "id": "mount-3"
+        },
+        {
+         "type": "parachute",
+         "id": "chute-8",
+         "deployEvent": "launch"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "mount-3",
+   {
+    "designation": "E12",
+    "manufacturer": "Ellis",
+    "diameter": 0.024,
+    "length": 0.102,
+    "times": [
+     0,
+     0.01,
+     0.13,
+     0.17,
+     1.5,
+     2,
+     2.5,
+     2.91,
+     2.92
+    ],
+    "thrusts": [
+     0,
+     31.17,
+     24.43,
+     23.34,
+     14.83,
+     10.28,
+     4.8,
+     2.3,
+     0
+    ],
+    "masses": [
+     0.053200000000000004,
+     0.053093322618563886,
+     0.05080987222093226,
+     0.05015591283547145,
+     0.03278153165573422,
+     0.028484661190766432,
+     0.025904143205433335,
+     0.02490787160658656,
+     0.024900000000000002
+    ],
+    "cgX": 0.051,
+    "ejectionDelay": 6
+   }
+  ],
+  [
+   "setMotorIgnitionById",
+   "mount-3",
+   "burnout",
+   0
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.4418935529375449,
+  "machMax": 0.7515659752488136,
+  "machStep": 0.1
+ },
+ "flights": [
+  {}
+ ],
+ "batch": {
+  "base": {},
+  "samples": [
+   {}
+  ],
+  "metrics": []
+ }
+}

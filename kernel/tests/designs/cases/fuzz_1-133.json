@@ -1,0 +1,282 @@
+{
+ "id": "fuzz/1-133",
+ "source": "drawCase(1, 133)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-8",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "ellipsoid",
+       "length": 0.27993594936706906,
+       "aftRadius": 0.035158144404646006,
+       "thickness": 0.0038411515137413517,
+       "shoulderLength": 0.07011069709254389,
+       "shoulderRadius": 0.034128537776026646,
+       "shoulderThickness": 0.0009470116357551887,
+       "shoulderCapped": true,
+       "materialName": "Aluminum",
+       "density": 2700,
+       "finish": "optimum"
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-2",
+       "name": "Body tube",
+       "length": 0.24073618553732007,
+       "outerRadius": 0.035158144404646006,
+       "thickness": 0.0018160496393451466,
+       "children": [
+        {
+         "type": "innertube",
+         "id": "mount-3",
+         "name": "Motor mount",
+         "length": 0.16352515697551426,
+         "outerRadius": 0.020129237996414303,
+         "thickness": 0.0004401308275060728,
+         "motorMount": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         }
+        },
+        {
+         "type": "engineblock",
+         "id": "block-4",
+         "name": "Engine block",
+         "length": 0.006850176659179852,
+         "outerRadius": 0.019729237996414302,
+         "thickness": 0.0029455203860998154,
+         "position": {
+          "method": "top",
+          "offset": 0
+         }
+        },
+        {
+         "type": "ellipticalfinset",
+         "id": "fins-5",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 5,
+         "thickness": 0.005919153933878988,
+         "crossSection": "rounded",
+         "rootChord": 0.10309709733536598,
+         "height": 0.021875663172729053,
+         "cant": -0.03435581423342228,
+         "materialName": "Aluminum",
+         "density": 2700
+        },
+        {
+         "type": "streamer",
+         "id": "streamer-6",
+         "name": "Streamer",
+         "stripLength": 0.745661897957325,
+         "stripWidth": 0.06241239895578474,
+         "cdAuto": true,
+         "length": 0.08596963798945799,
+         "radiusAuto": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "deployEvent": "altitude",
+         "deployAltitude": 112.55361992865801
+        },
+        {
+         "type": "bulkhead",
+         "id": "bulkhead-7",
+         "name": "bulkhead",
+         "position": {
+          "method": "top",
+          "offset": 0.22578643080996558
+         },
+         "length": 0.0066397469080984595,
+         "outerRadius": 0.031738828512263444
+        }
+       ],
+       "overrideCD": 0.7600524848443456
+      }
+     ],
+     "nozzleExitDiameter": 0.018524212210904806,
+     "overrideCGX": 0.26816635471768674
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "mount-3",
+   {
+    "designation": "G80",
+    "manufacturer": "Loki",
+    "diameter": 0.038,
+    "length": 0.127,
+    "times": [
+     0,
+     0.0093,
+     0.4161,
+     0.8768,
+     1.5
+    ],
+    "thrusts": [
+     0,
+     112.069,
+     112.069,
+     89.683,
+     0
+    ],
+    "masses": [
+     0.275,
+     0.27474058443221544,
+     0.25204590637312657,
+     0.2289112181743032,
+     0.21500000000000002
+    ],
+    "cgX": 0.0635,
+    "ejectionDelay": 11
+   }
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.4411673489259556,
+  "machMax": 1.0448075168998912,
+  "machStep": 0.2,
+  "aoaDeg": 1.6669850412290543
+ },
+ "flights": [
+  {
+   "launchRodLength": 1.217356507666409,
+   "launchRodAngle": 0.2478038795525208,
+   "windAverage": 2.3870890252292156,
+   "windStdDeviation": 0,
+   "randomSeed": 574,
+   "timeStep": 0.01,
+   "launchRodDirection": 1.313727920241654,
+   "maxTime": 197.22027445212007,
+   "dragLookup": [
+    "Mach,CD",
+    "0,0.802",
+    "0.5,0.318",
+    "1,0.720",
+    "1.5,0.497",
+    "3,0.545"
+   ],
+   "series": "summary",
+   "expressions": [
+    {
+     "name": "X0",
+     "symbol": "X0",
+     "unit": "",
+     "expression": "(Abx/At)"
+    },
+    {
+     "name": "X1b",
+     "symbol": "X1b",
+     "unit": "",
+     "expression": "abs(X0)"
+    },
+    {
+     "name": "X2b",
+     "symbol": "X2b",
+     "unit": "",
+     "expression": "((t/tan(1))*((Px%100)+(2*Az)))"
+    },
+    {
+     "name": "X3a",
+     "symbol": "X3a",
+     "unit": "",
+     "expression": "dθ"
+    },
+    {
+     "name": "X4b",
+     "symbol": "X4b",
+     "unit": "",
+     "expression": "(sinh(sin(asin(X1b)))+X3a)"
+    }
+   ]
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 1.217356507666409,
+   "launchRodAngle": 0.2478038795525208,
+   "windAverage": 2.3870890252292156,
+   "windStdDeviation": 0,
+   "randomSeed": 574,
+   "timeStep": 0.01,
+   "launchRodDirection": 1.313727920241654,
+   "maxTime": 197.22027445212007,
+   "dragLookup": [
+    "Mach,CD",
+    "0,0.802",
+    "0.5,0.318",
+    "1,0.720",
+    "1.5,0.497",
+    "3,0.545"
+   ]
+  },
+  "samples": [
+   {}
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "maxAcceleration",
+   "timeToApogee",
+   "launchRodVelocity"
+  ],
+  "expressions": [
+   {
+    "name": "X0",
+    "symbol": "X0",
+    "unit": "",
+    "expression": "(Abx/At)",
+    "reduction": "final"
+   },
+   {
+    "name": "X1b",
+    "symbol": "X1b",
+    "unit": "",
+    "expression": "abs(X0)",
+    "reduction": "apogee"
+   },
+   {
+    "name": "X2b",
+    "symbol": "X2b",
+    "unit": "",
+    "expression": "((t/tan(1))*((Px%100)+(2*Az)))",
+    "reduction": "final"
+   },
+   {
+    "name": "X3a",
+    "symbol": "X3a",
+    "unit": "",
+    "expression": "dθ",
+    "reduction": "max"
+   },
+   {
+    "name": "X4b",
+    "symbol": "X4b",
+    "unit": "",
+    "expression": "(sinh(sin(asin(X1b)))+X3a)",
+    "reduction": "max"
+   }
+  ]
+ }
+}

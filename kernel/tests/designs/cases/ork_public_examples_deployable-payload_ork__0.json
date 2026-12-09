@@ -1,0 +1,643 @@
+{
+ "id": "ork/public_examples_deployable-payload_ork__0",
+ "source": "public/examples/deployable-payload.ork [da326836-0959-4c94-bcd5-49dee07235a4]",
+ "input": {
+  "tree": {
+   "name": "Deployable Payload Example",
+   "components": [
+    {
+     "type": "stage",
+     "id": "00000000-0000-4000-8000-000000000006",
+     "name": "Deployable Payload",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "00000000-0000-4000-8000-000000000007",
+       "name": "Nose cone",
+       "density": 1050,
+       "materialName": "Polystyrene",
+       "materialGroup": "Plastics",
+       "shearModulus": 1230000000,
+       "appearance": {
+        "paint": "#333333",
+        "alpha": 255,
+        "shine": 0.5
+       },
+       "length": 0.1,
+       "aftRadius": 0.0125,
+       "thickness": 0.002,
+       "shape": "ogive",
+       "shapeParameter": 1,
+       "shoulderRadius": 0.0115,
+       "shoulderLength": 0.02,
+       "shoulderThickness": 0.002,
+       "shoulderCapped": true
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000008",
+       "name": "Body Tube",
+       "density": 680,
+       "materialName": "Cardboard",
+       "materialGroup": "PaperProducts",
+       "shearModulus": 400000000,
+       "appearance": {
+        "paint": "#ff9900",
+        "alpha": 255,
+        "shine": 0.3
+       },
+       "length": 0.10159999999999998,
+       "outerRadiusAuto": true,
+       "outerRadius": 0.0125,
+       "thickness": 0.002,
+       "children": [
+        {
+         "type": "masscomponent",
+         "id": "00000000-0000-4000-8000-000000000009",
+         "name": "Payload",
+         "position": {
+          "method": "middle",
+          "offset": 0
+         },
+         "mass": 0.01417476155,
+         "length": 0.025,
+         "radius": 0.0125,
+         "massComponentType": "payload"
+        },
+        {
+         "type": "tubecoupler",
+         "id": "00000000-0000-4000-8000-000000000010",
+         "name": "Tube Coupler",
+         "density": 680,
+         "materialName": "Cardboard",
+         "materialGroup": "PaperProducts",
+         "shearModulus": 400000000,
+         "position": {
+          "method": "bottom",
+          "offset": 0.0254
+         },
+         "length": 0.0508,
+         "thickness": 0,
+         "outerRadiusAuto": true,
+         "children": [
+          {
+           "type": "bulkhead",
+           "id": "00000000-0000-4000-8000-000000000011",
+           "name": "Bulkhead",
+           "density": 680,
+           "materialName": "Cardboard",
+           "materialGroup": "PaperProducts",
+           "shearModulus": 400000000,
+           "position": {
+            "method": "bottom",
+            "offset": 0
+           },
+           "length": 0.002,
+           "outerRadiusAuto": true,
+           "instanceSeparation": 0,
+           "outerRadius": 0.0105
+          },
+          {
+           "type": "parachute",
+           "id": "00000000-0000-4000-8000-000000000012",
+           "name": "Parachute, plastic, preassembled, 10 in., PN 2262",
+           "preset": {
+            "type": "parachute",
+            "manufacturer": "Estes",
+            "partNo": "PK-10, 2262",
+            "digest": "b595c8a31baaf325291d5c957f3940f8"
+           },
+           "position": {
+            "method": "bottom",
+            "offset": 0.0504
+           },
+           "length": 0.025,
+           "diameter": 0.254,
+           "cdAuto": true,
+           "lineCount": 6,
+           "lineLength": 0.254,
+           "surfaceDensity": 0.0235,
+           "surfaceMaterialName": "Polyethylene film, HDPE, 1.0 mil, bare",
+           "lineDensity": 0.00033,
+           "lineMaterialName": "Carpet Thread",
+           "deployEvent": "lower_stage_separation",
+           "deployAltitude": 200,
+           "deployDelay": 0
+          }
+         ],
+         "outerRadius": 0.0105
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "stage",
+     "id": "00000000-0000-4000-8000-000000000013",
+     "name": "Booster",
+     "children": [
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000014",
+       "name": "Body tube",
+       "density": 680,
+       "materialName": "Cardboard",
+       "materialGroup": "PaperProducts",
+       "shearModulus": 400000000,
+       "appearance": {
+        "paint": "#d4b991",
+        "alpha": 255,
+        "shine": 0.5,
+        "decal": {
+         "name": "decals/BodyStripe.png",
+         "offset": [
+          0,
+          -0.2
+         ],
+         "center": [
+          0,
+          0
+         ],
+         "scale": [
+          1,
+          10
+         ],
+         "rotation": 0,
+         "edgeMode": "CLAMP",
+         "hash": "n7bztjygzo1ozru37rgi075"
+        }
+       },
+       "length": 0.3,
+       "outerRadiusAuto": true,
+       "outerRadius": 0.0125,
+       "thickness": 0.001,
+       "children": [
+        {
+         "type": "parachute",
+         "id": "00000000-0000-4000-8000-000000000015",
+         "name": "Parachute kit, plastic, 8 in., PN 2260",
+         "preset": {
+          "type": "parachute",
+          "manufacturer": "Estes",
+          "partNo": "PK-8, 2260",
+          "digest": "9a96b8806749e790db29bacfbc70eb1e"
+         },
+         "position": {
+          "method": "top",
+          "offset": 0.0828
+         },
+         "length": 0.042,
+         "radius": 0.009000000000000001,
+         "diameter": 0.2032,
+         "cdAuto": true,
+         "lineCount": 6,
+         "lineLength": 0.2032,
+         "surfaceDensity": 0.0235,
+         "surfaceMaterialName": "Polyethylene film, HDPE, 1.0 mil, bare",
+         "lineDensity": 0.00033,
+         "lineMaterialName": "Carpet Thread",
+         "deployEvent": "ejection",
+         "deployAltitude": 200,
+         "deployDelay": 0
+        },
+        {
+         "type": "shockcord",
+         "id": "00000000-0000-4000-8000-000000000016",
+         "name": "Shock cord",
+         "comment": "The shock cord does not need to be attached to anything in particular, as it functions only as a mass component.",
+         "position": {
+          "method": "top",
+          "offset": 0.1216
+         },
+         "length": 0.052000000000000005,
+         "radius": 0.006,
+         "cordLength": 0.4,
+         "lineDensity": 0.0018,
+         "lineMaterialName": "Elastic cord (round 2mm, 1/16 in)"
+        },
+        {
+         "type": "masscomponent",
+         "id": "00000000-0000-4000-8000-000000000017",
+         "name": "Wadding",
+         "position": {
+          "method": "top",
+          "offset": 0.18160000000000004
+         },
+         "mass": 0.002,
+         "length": 0.03,
+         "radius": 0.0115
+        },
+        {
+         "type": "launchlug",
+         "id": "00000000-0000-4000-8000-000000000018",
+         "name": "Launch lug",
+         "density": 680,
+         "materialName": "Cardboard",
+         "materialGroup": "PaperProducts",
+         "shearModulus": 400000000,
+         "position": {
+          "method": "middle",
+          "offset": 0
+         },
+         "length": 0.035,
+         "outerRadius": 0.0035,
+         "thickness": 0.001,
+         "angleOffset": 0.3316125578789226,
+         "instanceSeparation": 0
+        },
+        {
+         "type": "trapezoidfinset",
+         "id": "00000000-0000-4000-8000-000000000019",
+         "name": "Trapezoidal fin set",
+         "density": 680,
+         "materialName": "Cardboard",
+         "materialGroup": "PaperProducts",
+         "shearModulus": 400000000,
+         "appearance": {
+          "paint": "#fffefe",
+          "alpha": 255,
+          "shine": 0,
+          "decal": {
+           "name": "decals/TailStripe.png",
+           "offset": [
+            0,
+            -0.4
+           ],
+           "center": [
+            0,
+            0
+           ],
+           "scale": [
+            1,
+            2.499999999999999
+           ],
+           "rotation": 0,
+           "edgeMode": "CLAMP",
+           "hash": "1lq3myxlkk32bcxaue58l47f"
+          }
+         },
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 3,
+         "rootChord": 0.0508,
+         "tipChord": 0.0127,
+         "sweep": 0.0254,
+         "height": 0.03,
+         "thickness": 0.002,
+         "crossSection": "rounded",
+         "filletDensity": 680,
+         "filletMaterialGroup": "PaperProducts",
+         "filletMaterialName": "Cardboard",
+         "filletShearModulus": 400000000
+        },
+        {
+         "type": "centeringring",
+         "id": "00000000-0000-4000-8000-000000000020",
+         "name": "Centering ring",
+         "comment": "The centering ring automatically takes the outer diameter of the body tube and the inner diameter of the inner tube.",
+         "density": 680,
+         "materialName": "Cardboard",
+         "materialGroup": "PaperProducts",
+         "shearModulus": 400000000,
+         "position": {
+          "method": "bottom",
+          "offset": -0.045
+         },
+         "length": 0.002,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "instanceSeparation": 0,
+         "outerRadius": 0.0115,
+         "innerRadius": 0.0095
+        },
+        {
+         "type": "centeringring",
+         "id": "00000000-0000-4000-8000-000000000021",
+         "name": "Centering ring",
+         "comment": "The centering ring automatically takes the outer diameter of the body tube and the inner diameter of the inner tube.",
+         "density": 680,
+         "materialName": "Cardboard",
+         "materialGroup": "PaperProducts",
+         "shearModulus": 400000000,
+         "appearance": {
+          "paint": "#ffffff",
+          "alpha": 255,
+          "shine": 0
+         },
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "length": 0.002,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "instanceSeparation": 0,
+         "outerRadius": 0.0115,
+         "innerRadius": 0.0095
+        },
+        {
+         "type": "innertube",
+         "id": "00000000-0000-4000-8000-000000000022",
+         "name": "Inner Tube",
+         "density": 680,
+         "materialName": "Cardboard",
+         "materialGroup": "PaperProducts",
+         "shearModulus": 400000000,
+         "appearance": {
+          "paint": "#000000",
+          "alpha": 255,
+          "shine": 0
+         },
+         "position": {
+          "method": "bottom",
+          "offset": 0.005
+         },
+         "length": 0.075,
+         "outerRadius": 0.0095,
+         "thickness": 0.0005000000000000004,
+         "motorMount": true,
+         "motorOverhang": 0.003,
+         "children": [
+          {
+           "type": "engineblock",
+           "id": "00000000-0000-4000-8000-000000000023",
+           "name": "Engine block",
+           "density": 680,
+           "materialName": "Cardboard",
+           "materialGroup": "PaperProducts",
+           "shearModulus": 400000000,
+           "position": {
+            "method": "top",
+            "offset": 0.002
+           },
+           "length": 0.005,
+           "thickness": 0.003,
+           "outerRadiusAuto": true,
+           "outerRadius": 0.009
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "designer": "Sampo Niskanen\nJoe Pfeiffer",
+   "comment": "A modification of the Simple Model Rocket example to include a payload section that separates from the booster when the ejection charge fires and descends on a separate parachute.\n\nNote that it's a bit overstable with the payload (the fins are modified to reduce this somewhat); also, the A8-3 motor doesn't give adequate speed off the rod.",
+   "designType": "original",
+   "docExtra": [
+    "<docprefs>\n    \n  </docprefs>"
+   ],
+   "documentMaterials": [
+    {
+     "name": "Cardboard",
+     "type": "bulk",
+     "density": 680,
+     "group": "Custom"
+    },
+    {
+     "name": "Carpet Thread",
+     "type": "line",
+     "density": 0.00033,
+     "group": "Other"
+    },
+    {
+     "name": "Carpet Thread",
+     "type": "line",
+     "density": 0.00033,
+     "group": "Custom"
+    },
+    {
+     "name": "Elastic cord (round 2mm, 1/16 in)",
+     "type": "line",
+     "density": 0.0018,
+     "group": "Custom"
+    },
+    {
+     "name": "Polyethylene film, HDPE, 1.0 mil, bare",
+     "type": "surface",
+     "density": 0.0235,
+     "group": "Other"
+    },
+    {
+     "name": "Polyethylene film, HDPE, 1.0 mil, bare",
+     "type": "surface",
+     "density": 0.0235,
+     "group": "Custom"
+    },
+    {
+     "name": "Polystyrene",
+     "type": "bulk",
+     "density": 1050,
+     "group": "Custom"
+    }
+   ],
+   "photoStudio": {}
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "00000000-0000-4000-8000-000000000022",
+   {
+    "designation": "A8",
+    "manufacturer": "Estes",
+    "diameter": 0.018,
+    "length": 0.07,
+    "times": [
+     0,
+     0.016,
+     0.036,
+     0.05,
+     0.06,
+     0.07,
+     0.08,
+     0.102,
+     0.124,
+     0.152,
+     0.17,
+     0.202,
+     0.224,
+     0.246,
+     0.256,
+     0.276,
+     0.294,
+     0.326,
+     0.35,
+     0.376,
+     0.41,
+     0.452,
+     0.474,
+     0.502,
+     0.532,
+     0.534
+    ],
+    "thrusts": [
+     0,
+     1.08,
+     0.293,
+     0.259,
+     0.357,
+     0.419,
+     0.355,
+     0.781,
+     1.443,
+     2.966,
+     4.426,
+     7.16,
+     9.051,
+     9.555,
+     9.317,
+     7.958,
+     6.108,
+     4.235,
+     3.813,
+     3.997,
+     3.926,
+     3.724,
+     4.046,
+     4.092,
+     4.146,
+     0
+    ],
+    "masses": [
+     0.013890000000000001,
+     0.013876741059096968,
+     0.013855671006018422,
+     0.013849741313003455,
+     0.013845014746107467,
+     0.013839060499498233,
+     0.013833121598885417,
+     0.013813945241764549,
+     0.013776402796133555,
+     0.013681678098658947,
+     0.013579584253705593,
+     0.013295106310552746,
+     0.013021454967871065,
+     0.012707374597632626,
+     0.012562569775455522,
+     0.012297467687376943,
+     0.012103196580353963,
+     0.011849238754872355,
+     0.011701033259889566,
+     0.011545225358282514,
+     0.011338528597961868,
+     0.0110919951655461,
+     0.010960832934182417,
+     0.010785992927820804,
+     0.010596362450113887,
+     0.010590000000000002
+    ],
+    "cgX": 0.035,
+    "ejectionDelay": 3,
+    "curveSrc": "Certified · RASP",
+    "type": "SU"
+   }
+  ],
+  [
+   "setMotorIgnitionById",
+   "00000000-0000-4000-8000-000000000022",
+   "automatic",
+   0
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.1,
+  "machMax": 2,
+  "machStep": 0.1
+ },
+ "flights": [
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "stepper": "rk6"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "windLevels": [
+    {
+     "altitude": 0,
+     "speed": 3,
+     "direction": 1,
+     "stddev": 0.5
+    },
+    {
+     "altitude": 500,
+     "speed": 8,
+     "direction": 1.4,
+     "stddev": 1
+    }
+   ],
+   "geodetic": "wgs84",
+   "gravityModel": "wgs"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0.08,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "guideAwareRodClearance": true,
+   "railExitMinSpeed": 15
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full"
+  },
+  "samples": [
+   {
+    "windAverage": 0
+   },
+   {
+    "windAverage": 4
+   },
+   {
+    "windAverage": 8,
+    "launchRodAngle": 0.05
+   }
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "timeToApogee",
+   "flightTime",
+   "groundHitVelocity"
+  ]
+ }
+}

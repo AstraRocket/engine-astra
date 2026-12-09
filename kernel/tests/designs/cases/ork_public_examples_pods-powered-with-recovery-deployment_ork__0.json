@@ -1,0 +1,699 @@
+{
+ "id": "ork/public_examples_pods-powered-with-recovery-deployment_ork__0",
+ "source": "public/examples/pods-powered-with-recovery-deployment.ork [0df5a831-a981-4f33-ba5a-681e21172fc6]",
+ "input": {
+  "tree": {
+   "name": "Pods With Recovery",
+   "components": [
+    {
+     "type": "stage",
+     "id": "00000000-0000-4000-8000-000000000002",
+     "name": "Sustainer",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "00000000-0000-4000-8000-000000000003",
+       "name": "Nose Cone",
+       "preset": {
+        "type": "nosecone",
+        "manufacturer": "Estes",
+        "partNo": "PNC-50YR, 72604",
+        "digest": "18363dec5642206a109389ef48efcb32"
+       },
+       "density": 756.2852368449444,
+       "materialName": "Polystyrene, cast, bulk",
+       "materialGroup": "Custom",
+       "shearModulus": 0,
+       "color": "#0000f0",
+       "appearance": {
+        "paint": "#333333",
+        "alpha": 255,
+        "shine": 0.3
+       },
+       "length": 0.104775,
+       "aftRadius": 0.012395199999999999,
+       "thickness": 0.0015748,
+       "shape": "ogive",
+       "shapeParameter": 1,
+       "shoulderRadius": 0.012065,
+       "shoulderLength": 0.019049999999999997,
+       "shoulderThickness": 0.0015748
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000004",
+       "name": "Body Tube",
+       "preset": {
+        "type": "bodytube",
+        "manufacturer": "Estes",
+        "partNo": "BT-50, 30352",
+        "digest": "a59dec8e4034a2fee5955dbf4ff07f1c"
+       },
+       "density": 894.4,
+       "materialName": "Paper, spiral kraft glassine, Estes avg, bulk",
+       "materialGroup": "Other",
+       "shearModulus": 0,
+       "appearance": {
+        "paint": "#333333",
+        "alpha": 255,
+        "shine": 0.3
+       },
+       "length": 0.07,
+       "outerRadius": 0.012395199999999999,
+       "thickness": 0.00033019999999999924,
+       "children": [
+        {
+         "type": "podset",
+         "id": "00000000-0000-4000-8000-000000000005",
+         "name": "Pod Set",
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "instanceCount": 2,
+         "radiusOffset": 0,
+         "radiusMethod": "relative",
+         "angleOffset": 0,
+         "children": [
+          {
+           "type": "nosecone",
+           "id": "00000000-0000-4000-8000-000000000006",
+           "name": "Nose Cone",
+           "preset": {
+            "type": "nosecone",
+            "manufacturer": "Estes",
+            "partNo": "PNC-20, 072606",
+            "digest": "6f564a198c80de3af437608827fa1bc1"
+           },
+           "density": 682.4826031822124,
+           "materialName": "Polystyrene, cast, bulk",
+           "materialGroup": "Custom",
+           "shearModulus": 0,
+           "appearance": {
+            "paint": "#333333",
+            "alpha": 255,
+            "shine": 0.3
+           },
+           "length": 0.06731,
+           "aftRadius": 0.0093472,
+           "thickness": 0.0015748,
+           "shape": "ogive",
+           "shapeParameter": 1,
+           "shoulderRadius": 0.009016999999999999,
+           "shoulderLength": 0.0127,
+           "shoulderThickness": 0.0015748
+          },
+          {
+           "type": "bodytube",
+           "id": "00000000-0000-4000-8000-000000000007",
+           "name": "Body Tube",
+           "density": 680,
+           "materialName": "Cardboard",
+           "materialGroup": "PaperProducts",
+           "shearModulus": 400000000,
+           "appearance": {
+            "paint": "#333333",
+            "alpha": 255,
+            "shine": 0.3
+           },
+           "length": 0.25,
+           "outerRadiusAuto": true,
+           "outerRadius": 0.0093472,
+           "thickness": 0.002,
+           "children": [
+            {
+             "type": "trapezoidfinset",
+             "id": "00000000-0000-4000-8000-000000000008",
+             "name": "Trapezoidal Fin Set",
+             "density": 170,
+             "materialName": "Balsa",
+             "materialGroup": "Woods",
+             "shearModulus": 230000000,
+             "appearance": {
+              "paint": "#333333",
+              "alpha": 255,
+              "shine": 0.3
+             },
+             "position": {
+              "method": "bottom",
+              "offset": 0
+             },
+             "finCount": 1,
+             "rootChord": 0.04,
+             "tipChord": 0.04,
+             "sweep": 0.025,
+             "height": 0.06,
+             "thickness": 0.003,
+             "filletDensity": 170,
+             "filletMaterialGroup": "Woods",
+             "filletMaterialName": "Balsa",
+             "filletShearModulus": 230000000,
+             "rotation": 0.7853981633974483
+            },
+            {
+             "type": "trapezoidfinset",
+             "id": "00000000-0000-4000-8000-000000000009",
+             "name": "Trapezoidal Fin Set",
+             "density": 170,
+             "materialName": "Balsa",
+             "materialGroup": "Woods",
+             "shearModulus": 230000000,
+             "appearance": {
+              "paint": "#333333",
+              "alpha": 255,
+              "shine": 0.3
+             },
+             "position": {
+              "method": "bottom",
+              "offset": 0
+             },
+             "finCount": 1,
+             "rootChord": 0.04,
+             "tipChord": 0.04,
+             "sweep": 0.025,
+             "height": 0.06,
+             "thickness": 0.003,
+             "filletDensity": 170,
+             "filletMaterialGroup": "Woods",
+             "filletMaterialName": "Balsa",
+             "filletShearModulus": 230000000,
+             "rotation": -0.7853981633974483
+            },
+            {
+             "type": "streamer",
+             "id": "00000000-0000-4000-8000-000000000010",
+             "name": "Streamer",
+             "position": {
+              "method": "middle",
+              "offset": 0
+             },
+             "length": 0.026050664836456225,
+             "radiusAuto": true,
+             "radius": 0.0073472,
+             "stripLength": 1.8288000000000002,
+             "stripWidth": 0.0254,
+             "cdAuto": true,
+             "surfaceDensity": 0.067,
+             "surfaceMaterialName": "Ripstop nylon",
+             "deployEvent": "ejection",
+             "deployAltitude": 200,
+             "deployDelay": 0
+            },
+            {
+             "type": "innertube",
+             "id": "00000000-0000-4000-8000-000000000011",
+             "name": "Inner Tube",
+             "density": 894.4,
+             "materialName": "Paper, spiral kraft glassine, Estes avg, bulk",
+             "materialGroup": "Other",
+             "shearModulus": 0,
+             "position": {
+              "method": "bottom",
+              "offset": 0
+             },
+             "length": 0.05,
+             "outerRadius": 0.0068707,
+             "thickness": 0.0003302000000000001,
+             "motorMount": true,
+             "motorOverhang": 0.01
+            },
+            {
+             "type": "centeringring",
+             "id": "00000000-0000-4000-8000-000000000012",
+             "name": "Centering Ring",
+             "density": 680,
+             "materialName": "Cardboard",
+             "materialGroup": "PaperProducts",
+             "shearModulus": 400000000,
+             "position": {
+              "method": "top",
+              "offset": 0.20500000000000002
+             },
+             "length": 0.005,
+             "outerRadiusAuto": true,
+             "innerRadiusAuto": true,
+             "instanceSeparation": 0,
+             "outerRadius": 0.0073472,
+             "innerRadius": 0.0068707
+            },
+            {
+             "type": "centeringring",
+             "id": "00000000-0000-4000-8000-000000000013",
+             "name": "Centering Ring",
+             "density": 680,
+             "materialName": "Cardboard",
+             "materialGroup": "PaperProducts",
+             "shearModulus": 400000000,
+             "position": {
+              "method": "bottom",
+              "offset": 0
+             },
+             "length": 0.005,
+             "outerRadiusAuto": true,
+             "innerRadiusAuto": true,
+             "instanceSeparation": 0,
+             "outerRadius": 0.0073472,
+             "innerRadius": 0.0068707
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "launchlug",
+         "id": "00000000-0000-4000-8000-000000000014",
+         "name": "Launch Lug",
+         "density": 680,
+         "materialName": "Cardboard",
+         "materialGroup": "PaperProducts",
+         "shearModulus": 400000000,
+         "appearance": {
+          "paint": "#333333",
+          "alpha": 255,
+          "shine": 0.3
+         },
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "length": 0.03,
+         "outerRadius": 0.003,
+         "thickness": 0.001,
+         "angleOffset": 1.5707963267948966,
+         "instanceSeparation": 0.06
+        },
+        {
+         "type": "innertube",
+         "id": "00000000-0000-4000-8000-000000000015",
+         "name": "Inner Tube",
+         "density": 894.4,
+         "materialName": "Paper, spiral kraft glassine, Estes avg, bulk",
+         "materialGroup": "Other",
+         "shearModulus": 0,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "length": 0.07,
+         "outerRadius": 0.0093472,
+         "thickness": 0.000330200000000001,
+         "motorMount": true,
+         "motorOverhang": 0.01
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "designer": "Joe Pfeiffer",
+   "comment": "This shows a simple rocket with a center motor and two powered  pods, with streamers in the pods. While it is intended to fly with a booster motor such as an A8-0 in the center, it's necessary to call it a plugged motor in the simulation to keep the streamers from ejecting when it burns out.",
+   "designType": "original",
+   "docExtra": [
+    "<docprefs>\n    \n  </docprefs>"
+   ],
+   "documentMaterials": [
+    {
+     "name": "Paper, spiral kraft glassine, Estes avg, bulk",
+     "type": "bulk",
+     "density": 894.4,
+     "group": "Other"
+    },
+    {
+     "name": "Paper, spiral kraft glassine, Estes avg, bulk",
+     "type": "bulk",
+     "density": 894.4,
+     "group": "Custom"
+    },
+    {
+     "name": "Polystyrene, cast, bulk",
+     "type": "bulk",
+     "density": 682.4826031822124,
+     "group": "Custom"
+    },
+    {
+     "name": "Polystyrene, cast, bulk",
+     "type": "bulk",
+     "density": 756.2852368449444,
+     "group": "Custom"
+    },
+    {
+     "name": "Polystyrene, cast, bulk",
+     "type": "bulk",
+     "density": 925.3257270343619,
+     "group": "Custom"
+    },
+    {
+     "name": "Polystyrene, cast, bulk",
+     "type": "bulk",
+     "density": 1014.3383946535503,
+     "group": "Custom"
+    }
+   ],
+   "photoStudio": {
+    "roll": "3.14",
+    "yaw": "0.0",
+    "pitch": "2.05",
+    "advance": "0.0",
+    "viewAlt": "-0.1660008401940507",
+    "viewAz": "3.3843478260869526",
+    "viewDistance": "0.44",
+    "fov": "1.4",
+    "lightAlt": "0.35",
+    "lightAz": "-1.0",
+    "sunlight": "255 255 255 255",
+    "ambiance": "0.30000001192092896",
+    "skyColor": "55 95 155 255",
+    "motionBlurred": "false",
+    "flame": "false",
+    "flameColor": "255 100 50 255",
+    "smoke": "false",
+    "smokeColor": "230 230 230 102",
+    "sparks": "false",
+    "exhaustScale": "1.0",
+    "flameAspectRatio": "1.0",
+    "sparkConcentration": "0.2",
+    "sparkWeight": "0.0",
+    "sky": "info.openrocket.swing.gui.figure3d.photo.sky.builtin.Mountains"
+   }
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "00000000-0000-4000-8000-000000000011",
+   {
+    "designation": "A10",
+    "manufacturer": "Estes",
+    "diameter": 0.013,
+    "length": 0.045,
+    "times": [
+     0,
+     0.016,
+     0.04,
+     0.062,
+     0.078,
+     0.096,
+     0.122,
+     0.138,
+     0.162,
+     0.18,
+     0.198,
+     0.212,
+     0.224,
+     0.238,
+     0.268,
+     0.292,
+     0.324,
+     0.364,
+     0.396,
+     0.446,
+     0.49,
+     0.574,
+     0.676,
+     0.782,
+     0.886,
+     0.98,
+     1.006,
+     1.038,
+     1.05,
+     1.06
+    ],
+    "thrusts": [
+     0,
+     0.492,
+     0.752,
+     0.962,
+     2.051,
+     2.858,
+     4.611,
+     6.054,
+     8.1,
+     9.502,
+     9.74,
+     8.204,
+     4.53,
+     2.054,
+     1.414,
+     1.385,
+     1.067,
+     1.099,
+     0.957,
+     0.995,
+     0.901,
+     0.909,
+     0.909,
+     1.031,
+     1.048,
+     1.029,
+     0.995,
+     1.049,
+     0.741,
+     0
+    ],
+    "masses": [
+     0.00525,
+     0.005242464093075599,
+     0.0052138827875452464,
+     0.005177784721195483,
+     0.00513163494972552,
+     0.005047045543265411,
+     0.004861142607635679,
+     0.004697788039853682,
+     0.004372595275804961,
+     0.004069286509760791,
+     0.003737718092750115,
+     0.003497227697180949,
+     0.003350943796608799,
+     0.0032627032279269343,
+     0.0031631051897644926,
+     0.0030987972523212,
+     0.0030236832532210666,
+     0.0029407423264006713,
+     0.002877759299422745,
+     0.0027843263070673595,
+     0.002704464073929494,
+     0.0025589153837889934,
+     0.0023813965275347585,
+     0.0021845362760187594,
+     0.001977551564183595,
+     0.001790649201873341,
+     0.0017402719704213959,
+     0.0016776565486592947,
+     0.001657093631899113,
+     0.0016500000000000004
+    ],
+    "cgX": 0.0225,
+    "ejectionDelay": 3,
+    "curveSrc": "Certified · RASP",
+    "type": "SU"
+   }
+  ],
+  [
+   "setMotorIgnitionById",
+   "00000000-0000-4000-8000-000000000011",
+   "automatic",
+   0
+  ],
+  [
+   "setMotorById",
+   "00000000-0000-4000-8000-000000000015",
+   {
+    "designation": "A8",
+    "manufacturer": "Estes",
+    "diameter": 0.018,
+    "length": 0.07,
+    "times": [
+     0,
+     0.016,
+     0.036,
+     0.05,
+     0.06,
+     0.07,
+     0.08,
+     0.102,
+     0.124,
+     0.152,
+     0.17,
+     0.202,
+     0.224,
+     0.246,
+     0.256,
+     0.276,
+     0.294,
+     0.326,
+     0.35,
+     0.376,
+     0.41,
+     0.452,
+     0.474,
+     0.502,
+     0.532,
+     0.534
+    ],
+    "thrusts": [
+     0,
+     1.08,
+     0.293,
+     0.259,
+     0.357,
+     0.419,
+     0.355,
+     0.781,
+     1.443,
+     2.966,
+     4.426,
+     7.16,
+     9.051,
+     9.555,
+     9.317,
+     7.958,
+     6.108,
+     4.235,
+     3.813,
+     3.997,
+     3.926,
+     3.724,
+     4.046,
+     4.092,
+     4.146,
+     0
+    ],
+    "masses": [
+     0.013890000000000001,
+     0.013876741059096968,
+     0.013855671006018422,
+     0.013849741313003455,
+     0.013845014746107467,
+     0.013839060499498233,
+     0.013833121598885417,
+     0.013813945241764549,
+     0.013776402796133555,
+     0.013681678098658947,
+     0.013579584253705593,
+     0.013295106310552746,
+     0.013021454967871065,
+     0.012707374597632626,
+     0.012562569775455522,
+     0.012297467687376943,
+     0.012103196580353963,
+     0.011849238754872355,
+     0.011701033259889566,
+     0.011545225358282514,
+     0.011338528597961868,
+     0.0110919951655461,
+     0.010960832934182417,
+     0.010785992927820804,
+     0.010596362450113887,
+     0.010590000000000002
+    ],
+    "cgX": 0.035,
+    "ejectionDelay": 1000000000,
+    "curveSrc": "Certified · RASP",
+    "type": "SU"
+   }
+  ],
+  [
+   "setMotorIgnitionById",
+   "00000000-0000-4000-8000-000000000015",
+   "automatic",
+   0
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.1,
+  "machMax": 2,
+  "machStep": 0.1
+ },
+ "flights": [
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "stepper": "rk6"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "windLevels": [
+    {
+     "altitude": 0,
+     "speed": 3,
+     "direction": 1,
+     "stddev": 0.5
+    },
+    {
+     "altitude": 500,
+     "speed": 8,
+     "direction": 1.4,
+     "stddev": 1
+    }
+   ],
+   "geodetic": "wgs84",
+   "gravityModel": "wgs"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0.08,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "guideAwareRodClearance": true,
+   "railExitMinSpeed": 15
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full"
+  },
+  "samples": [
+   {
+    "windAverage": 0
+   },
+   {
+    "windAverage": 4
+   },
+   {
+    "windAverage": 8,
+    "launchRodAngle": 0.05
+   }
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "timeToApogee",
+   "flightTime",
+   "groundHitVelocity"
+  ]
+ }
+}

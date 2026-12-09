@@ -1,0 +1,317 @@
+{
+ "id": "fuzz/1-63",
+ "source": "drawCase(1, 63)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-9",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "power",
+       "length": 0.2647124371808719,
+       "aftRadius": 0.033709827563958246,
+       "thickness": 0.0013416755625512452,
+       "shapeParameter": 0.06446930067613721,
+       "shoulderLength": 0.03667562532982446,
+       "shoulderRadius": 0.02950232069886119,
+       "shoulderThickness": 0.0019113361007766798,
+       "finish": "unfinished"
+      },
+      {
+       "type": "transition",
+       "id": "transition-2",
+       "name": "Transition",
+       "shape": "ogive",
+       "length": 0.035998537406338,
+       "foreRadius": 0.033709827563958246,
+       "aftRadius": 0.046061030780703414,
+       "thickness": 0.0019156248496146873,
+       "materialName": "Polystyrene, cast, bulk",
+       "density": 1050,
+       "overrideCGX": 0.06269660016987473,
+       "overrideSubcomponentsCD": true
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-3",
+       "name": "Body tube",
+       "length": 0.7237563817302337,
+       "outerRadius": 0.046061030780703414,
+       "thickness": 0.0007297639150405302,
+       "children": [
+        {
+         "type": "innertube",
+         "id": "mount-4",
+         "name": "Motor mount",
+         "length": 0.08776044468288544,
+         "outerRadius": 0.013076861822325737,
+         "thickness": 0.000846826453995891,
+         "motorMount": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "cluster": "4-star",
+         "clusterScale": 1.3347121869213878,
+         "clusterRotation": 0.02725350228138268
+        },
+        {
+         "type": "centeringring",
+         "id": "ring-5",
+         "name": "Ring",
+         "length": 0.003865468714386225,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "position": {
+          "method": "bottom",
+          "offset": -0.016528074387618344
+         },
+         "overrideMass": 0.2452038734322414
+        },
+        {
+         "type": "centeringring",
+         "id": "ring-6",
+         "name": "Ring",
+         "length": 0.004137013227678836,
+         "position": {
+          "method": "bottom",
+          "offset": -0.011233909974180344
+         }
+        },
+        {
+         "type": "freeformfinset",
+         "id": "fins-7",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 3,
+         "thickness": 0.0016595217366702855,
+         "crossSection": "airfoil",
+         "points": [
+          [
+           0,
+           0
+          ],
+          [
+           0.08458637275688645,
+           0.01809809902708557
+          ],
+          [
+           0.1704005114051422,
+           0.024238477372481568
+          ],
+          [
+           0.1844142399984028,
+           0
+          ]
+         ],
+         "filletRadius": 0.004113043418619782,
+         "filletDensity": 1850,
+         "materialName": "Aluminum",
+         "density": 2700
+        },
+        {
+         "type": "parachute",
+         "id": "chute-8",
+         "name": "Parachute",
+         "diameter": 0.2034467067103833,
+         "cd": 0.6043740855529904,
+         "lineCount": 2,
+         "lineLength": 0.8783212292939424,
+         "length": 0.1811410203496913,
+         "radiusAuto": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0.5631117132762863
+         },
+         "deployEvent": "altitude",
+         "deployAltitude": 338.93387587508187,
+         "deployDelay": 0
+        }
+       ],
+       "materialName": "Polystyrene, cast, bulk",
+       "density": 1050,
+       "finish": "optimum"
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setSupersonicAero",
+   true
+  ],
+  [
+   "setMotorById",
+   "mount-4",
+   {
+    "designation": "D22",
+    "manufacturer": "AeroTech",
+    "diameter": 0.024,
+    "length": 0.0867,
+    "times": [
+     0,
+     0.002,
+     0.023,
+     0.059,
+     0.102,
+     0.174,
+     0.318,
+     0.462,
+     0.642,
+     0.861,
+     0.897,
+     0.936,
+     0.974,
+     1.01
+    ],
+    "thrusts": [
+     0,
+     0.02,
+     1.39,
+     21.598,
+     25.009,
+     27.691,
+     24.697,
+     22.468,
+     21.814,
+     16.226,
+     6.84,
+     1.087,
+     0.179,
+     0
+    ],
+    "masses": [
+     0.038,
+     0.03799998752824074,
+     0.037990755308448435,
+     0.03773272458676385,
+     0.037107857956639435,
+     0.035924786873223945,
+     0.03357265298639393,
+     0.03145502309458021,
+     0.02896978809857429,
+     0.026372307269227242,
+     0.026113401030042598,
+     0.026017008985278957,
+     0.026002009200416808,
+     0.026
+    ],
+    "cgX": 0.0435,
+    "ejectionDelay": 4
+   }
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.07486537838587537,
+  "machMax": 2.55905392914312,
+  "machStep": 0.05
+ },
+ "flights": [
+  {
+   "launchRodLength": 2.7963814408285543,
+   "launchRodAngle": 0,
+   "windAverage": 0,
+   "windStdDeviation": 0,
+   "randomSeed": 944,
+   "timeStep": 0.1,
+   "windDirection": 4.153041937155649,
+   "temperature": 307.87474155891687,
+   "pressure": 97935.68222783506,
+   "relativeHumidity": 0.4499784652143717,
+   "atmosphereLevels": [
+    {
+     "altitude": 460.94419714063406,
+     "temperature": 294.93707119254395,
+     "pressure": 95914.66245102642,
+     "relativeHumidity": 0.535705822147429
+    },
+    {
+     "altitude": 2686.8099896237254,
+     "temperature": 273.9251429098658,
+     "pressure": 73587.47542633637,
+     "relativeHumidity": 0.5587081363424659
+    }
+   ],
+   "maxTime": 173.68050799705088,
+   "series": "full",
+   "expressions": [
+    {
+     "name": "X0a",
+     "symbol": "X0a",
+     "unit": "",
+     "expression": "Cζθ"
+    }
+   ]
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 2.7963814408285543,
+   "launchRodAngle": 0,
+   "windAverage": 0,
+   "windStdDeviation": 0,
+   "randomSeed": 944,
+   "timeStep": 0.1,
+   "windDirection": 4.153041937155649,
+   "temperature": 307.87474155891687,
+   "pressure": 97935.68222783506,
+   "relativeHumidity": 0.4499784652143717,
+   "atmosphereLevels": [
+    {
+     "altitude": 460.94419714063406,
+     "temperature": 294.93707119254395,
+     "pressure": 95914.66245102642,
+     "relativeHumidity": 0.535705822147429
+    },
+    {
+     "altitude": 2686.8099896237254,
+     "temperature": 273.9251429098658,
+     "pressure": 73587.47542633637,
+     "relativeHumidity": 0.5587081363424659
+    }
+   ],
+   "maxTime": 173.68050799705088
+  },
+  "samples": [
+   {}
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "maxAcceleration",
+   "maxMachNumber",
+   "timeToApogee",
+   "flightTime",
+   "groundHitVelocity",
+   "launchRodVelocity",
+   "deploymentVelocity",
+   "optimumDelay"
+  ],
+  "expressions": [
+   {
+    "name": "X0a",
+    "symbol": "X0a",
+    "unit": "",
+    "expression": "Cζθ",
+    "reduction": "final"
+   }
+  ]
+ }
+}

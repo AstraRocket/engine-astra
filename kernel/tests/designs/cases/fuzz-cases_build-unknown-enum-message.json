@@ -1,0 +1,24 @@
+{
+ "id": "fuzz-cases/build-unknown-enum-message",
+ "source": "tests/engine/fuzz-cases/build-unknown-enum-message.json",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-8",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "shape": "blunt"
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": []
+}

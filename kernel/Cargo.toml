@@ -21,3 +21,6 @@ panic = "abort"
 
 [dependencies]
 libm = "0.2"
+# The front end reads the design tree as JSON; its numbers must parse to their exact bits. Its answers keep their
+# keys in the order they are written (preserve_order), the order the app reads them in, as the goldens hold them.
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }

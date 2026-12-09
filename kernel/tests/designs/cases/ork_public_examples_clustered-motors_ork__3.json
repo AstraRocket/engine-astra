@@ -1,0 +1,584 @@
+{
+ "id": "ork/public_examples_clustered-motors_ork__3",
+ "source": "public/examples/clustered-motors.ork [e1dc7488-77c0-403a-b54f-c01db07aba2f]",
+ "input": {
+  "tree": {
+   "name": "Clustered motors",
+   "components": [
+    {
+     "type": "stage",
+     "id": "00000000-0000-4000-8000-000000000006",
+     "name": "Sustainer",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "00000000-0000-4000-8000-000000000007",
+       "name": "Nose cone",
+       "density": 1050,
+       "materialName": "Polystyrene",
+       "materialGroup": "Plastics",
+       "shearModulus": 1230000000,
+       "appearance": {
+        "paint": "#ff0000",
+        "alpha": 255,
+        "shine": 0.3
+       },
+       "length": 0.1,
+       "aftRadius": 0.0275,
+       "thickness": 0.002,
+       "shape": "ellipsoid",
+       "shapeParameter": 0,
+       "shoulderRadius": 0.024,
+       "shoulderLength": 0.035,
+       "shoulderThickness": 0.002,
+       "shoulderCapped": true
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000008",
+       "name": "Body tube",
+       "density": 680,
+       "materialName": "Cardboard",
+       "materialGroup": "PaperProducts",
+       "shearModulus": 400000000,
+       "appearance": {
+        "paint": "#d4b991",
+        "alpha": 255,
+        "shine": 0.30000001192092896,
+        "decal": {
+         "name": "decals/grad.png",
+         "offset": [
+          0,
+          0
+         ],
+         "center": [
+          0,
+          0
+         ],
+         "scale": [
+          1,
+          2
+         ],
+         "rotation": 0,
+         "edgeMode": "CLAMP",
+         "hash": "1s6x5wta82qr8frx4ql9i8t"
+        }
+       },
+       "length": 0.6,
+       "outerRadiusAuto": true,
+       "outerRadius": 0.0275,
+       "thickness": 0.001,
+       "children": [
+        {
+         "type": "innertube",
+         "id": "00000000-0000-4000-8000-000000000009",
+         "name": "Clustered Inner Tube",
+         "comment": "Clustering the inner tube automatically multiplies also the components attached to it.\nThe cluster configuration can be modified at any point in the \"Cluster\" tab.",
+         "density": 680,
+         "materialName": "Cardboard",
+         "materialGroup": "PaperProducts",
+         "shearModulus": 400000000,
+         "appearance": {
+          "paint": "#6666ff",
+          "alpha": 255,
+          "shine": 0
+         },
+         "position": {
+          "method": "bottom",
+          "offset": 0.005
+         },
+         "length": 0.075,
+         "outerRadius": 0.0095,
+         "thickness": 0.0005000000000000004,
+         "cluster": "4-ring",
+         "clusterScale": 1.1,
+         "clusterRotation": 0,
+         "motorMount": true,
+         "motorOverhang": 0.003,
+         "children": [
+          {
+           "type": "engineblock",
+           "id": "00000000-0000-4000-8000-000000000010",
+           "name": "Engine block",
+           "density": 680,
+           "materialName": "Cardboard",
+           "materialGroup": "PaperProducts",
+           "shearModulus": 400000000,
+           "position": {
+            "method": "top",
+            "offset": 0.002
+           },
+           "length": 0.005,
+           "thickness": 0.003,
+           "outerRadiusAuto": true,
+           "outerRadius": 0.009
+          }
+         ]
+        },
+        {
+         "type": "centeringring",
+         "id": "00000000-0000-4000-8000-000000000011",
+         "name": "Centering ring",
+         "comment": "The centering ring automatically takes the outer diameter of the body tube and the inner diameter of the inner tube.",
+         "density": 680,
+         "materialName": "Cardboard",
+         "materialGroup": "PaperProducts",
+         "shearModulus": 400000000,
+         "appearance": {
+          "paint": "#6666ff",
+          "alpha": 255,
+          "shine": 0
+         },
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "length": 0.002,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "instanceSeparation": 0,
+         "outerRadius": 0.0265,
+         "innerRadius": 0.0095
+        },
+        {
+         "type": "centeringring",
+         "id": "00000000-0000-4000-8000-000000000012",
+         "name": "Centering ring",
+         "comment": "The centering ring automatically takes the outer diameter of the body tube and the inner diameter of the inner tube.",
+         "density": 680,
+         "materialName": "Cardboard",
+         "materialGroup": "PaperProducts",
+         "shearModulus": 400000000,
+         "position": {
+          "method": "bottom",
+          "offset": -0.045
+         },
+         "length": 0.002,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "instanceSeparation": 0,
+         "outerRadius": 0.0265,
+         "innerRadius": 0.0095
+        },
+        {
+         "type": "shockcord",
+         "id": "00000000-0000-4000-8000-000000000013",
+         "name": "Shock cord",
+         "comment": "The shock cord does not need to be attached to anything in particular, as it functions only as a mass component.",
+         "position": {
+          "method": "top",
+          "offset": 0.035
+         },
+         "length": 0.052000000000000005,
+         "radius": 0.008,
+         "cordLength": 0.6,
+         "lineDensity": 0.0043,
+         "lineMaterialName": "Elastic cord (flat  6mm, 1/4 in)"
+        },
+        {
+         "type": "parachute",
+         "id": "00000000-0000-4000-8000-000000000014",
+         "name": "Parachute",
+         "position": {
+          "method": "top",
+          "offset": 0.04
+         },
+         "length": 0.042,
+         "radius": 0.015,
+         "diameter": 0.4,
+         "cdAuto": true,
+         "lineCount": 6,
+         "lineLength": 0.3,
+         "surfaceDensity": 0.067,
+         "surfaceMaterialName": "Ripstop nylon",
+         "lineDensity": 0.001,
+         "lineMaterialName": "Braided nylon (2 mm, 1/16 in)",
+         "deployEvent": "ejection",
+         "deployAltitude": 200,
+         "deployDelay": 0
+        },
+        {
+         "type": "masscomponent",
+         "id": "00000000-0000-4000-8000-000000000015",
+         "name": "Wadding",
+         "position": {
+          "method": "top",
+          "offset": 0.09
+         },
+         "mass": 0.002,
+         "length": 0.03,
+         "radius": 0.0235
+        },
+        {
+         "type": "launchlug",
+         "id": "00000000-0000-4000-8000-000000000016",
+         "name": "Launch lug",
+         "density": 680,
+         "materialName": "Cardboard",
+         "materialGroup": "PaperProducts",
+         "shearModulus": 400000000,
+         "appearance": {
+          "paint": "#0099ff",
+          "alpha": 255,
+          "shine": 0.30000001192092896
+         },
+         "position": {
+          "method": "middle",
+          "offset": 0
+         },
+         "length": 0.035,
+         "outerRadius": 0.0035,
+         "thickness": 0.001,
+         "angleOffset": 0.17453292519943295,
+         "instanceSeparation": 0
+        },
+        {
+         "type": "launchlug",
+         "id": "00000000-0000-4000-8000-000000000017",
+         "name": "Launch lug",
+         "density": 680,
+         "materialName": "Cardboard",
+         "materialGroup": "PaperProducts",
+         "shearModulus": 400000000,
+         "appearance": {
+          "paint": "#0099ff",
+          "alpha": 255,
+          "shine": 0.30000001192092896
+         },
+         "position": {
+          "method": "bottom",
+          "offset": -0.01
+         },
+         "length": 0.035,
+         "outerRadius": 0.0035,
+         "thickness": 0.001,
+         "angleOffset": 0.17453292519943295,
+         "instanceSeparation": 0
+        },
+        {
+         "type": "innertube",
+         "id": "00000000-0000-4000-8000-000000000018",
+         "name": "Pressure distribution tube",
+         "density": 680,
+         "materialName": "Cardboard",
+         "materialGroup": "PaperProducts",
+         "shearModulus": 400000000,
+         "position": {
+          "method": "bottom",
+          "offset": -0.1
+         },
+         "length": 0.38,
+         "outerRadius": 0.01,
+         "thickness": 0.0005000000000000004
+        },
+        {
+         "type": "centeringring",
+         "id": "00000000-0000-4000-8000-000000000019",
+         "name": "Centering ring",
+         "density": 680,
+         "materialName": "Cardboard",
+         "materialGroup": "PaperProducts",
+         "shearModulus": 400000000,
+         "position": {
+          "method": "bottom",
+          "offset": -0.105
+         },
+         "length": 0.002,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "instanceSeparation": 0,
+         "outerRadius": 0.0265,
+         "innerRadius": 0.01
+        },
+        {
+         "type": "centeringring",
+         "id": "00000000-0000-4000-8000-000000000020",
+         "name": "Centering ring",
+         "density": 680,
+         "materialName": "Cardboard",
+         "materialGroup": "PaperProducts",
+         "shearModulus": 400000000,
+         "position": {
+          "method": "bottom",
+          "offset": -0.47000000000000003
+         },
+         "length": 0.002,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "instanceSeparation": 0,
+         "outerRadius": 0.0265,
+         "innerRadius": 0.01
+        },
+        {
+         "type": "ellipticalfinset",
+         "id": "00000000-0000-4000-8000-000000000021",
+         "name": "Elliptical fin set",
+         "density": 680,
+         "materialName": "Cardboard",
+         "materialGroup": "PaperProducts",
+         "shearModulus": 400000000,
+         "appearance": {
+          "paint": "#0101ff",
+          "alpha": 255,
+          "shine": 0
+         },
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 3,
+         "rootChord": 0.06,
+         "height": 0.06,
+         "thickness": 0.003,
+         "filletDensity": 680,
+         "filletMaterialGroup": "PaperProducts",
+         "filletMaterialName": "Cardboard",
+         "filletShearModulus": 400000000
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "designer": "Sampo Niskanen",
+   "comment": "Edit the \"Clustered Inner Tube\" and see the \"Cluster\" tab for clustering options.",
+   "designType": "original",
+   "docExtra": [
+    "<docprefs>\n    \n  </docprefs>"
+   ],
+   "documentMaterials": [
+    {
+     "name": "Braided nylon (2 mm, 1/16 in)",
+     "type": "line",
+     "density": 0.001,
+     "group": "Custom"
+    },
+    {
+     "name": "Cardboard",
+     "type": "bulk",
+     "density": 680,
+     "group": "Custom"
+    },
+    {
+     "name": "Elastic cord (flat  6mm, 1/4 in)",
+     "type": "line",
+     "density": 0.0043,
+     "group": "Custom"
+    },
+    {
+     "name": "Polystyrene",
+     "type": "bulk",
+     "density": 1050,
+     "group": "Custom"
+    },
+    {
+     "name": "Ripstop nylon",
+     "type": "surface",
+     "density": 0.067,
+     "group": "Custom"
+    }
+   ],
+   "photoStudio": {}
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "00000000-0000-4000-8000-000000000009",
+   {
+    "designation": "C6",
+    "manufacturer": "Estes",
+    "diameter": 0.018,
+    "length": 0.07,
+    "times": [
+     0,
+     0.031,
+     0.092,
+     0.139,
+     0.192,
+     0.209,
+     0.231,
+     0.248,
+     0.292,
+     0.37,
+     0.475,
+     0.671,
+     0.702,
+     0.723,
+     0.85,
+     1.063,
+     1.211,
+     1.242,
+     1.303,
+     1.468,
+     1.656,
+     1.821,
+     1.834,
+     1.847,
+     1.86
+    ],
+    "thrusts": [
+     0,
+     0.946,
+     4.826,
+     9.936,
+     14.09,
+     11.446,
+     7.381,
+     6.151,
+     5.489,
+     4.921,
+     4.448,
+     4.258,
+     4.542,
+     4.164,
+     4.448,
+     4.353,
+     4.353,
+     4.069,
+     4.258,
+     4.353,
+     4.448,
+     4.448,
+     2.933,
+     1.325,
+     0
+    ],
+    "masses": [
+     0.023100000000000002,
+     0.023082039681814194,
+     0.02286640562498143,
+     0.02244148847972574,
+     0.02166162508032561,
+     0.02139575896669683,
+     0.021142091366933728,
+     0.02100120398247161,
+     0.02068753841055442,
+     0.02019025207213416,
+     0.019587770546740376,
+     0.018542723288177094,
+     0.01837565056086725,
+     0.01826368121173547,
+     0.017593844512306465,
+     0.016445762743389714,
+     0.01565664542569907,
+     0.015496749231448673,
+     0.015185663855279854,
+     0.014315504628546947,
+     0.013302174240958453,
+     0.012403215179175161,
+     0.01234445004206533,
+     0.012310549221876512,
+     0.012300000000000002
+    ],
+    "cgX": 0.035,
+    "ejectionDelay": 5,
+    "curveSrc": "Certified · RASP",
+    "type": "SU"
+   }
+  ],
+  [
+   "setMotorIgnitionById",
+   "00000000-0000-4000-8000-000000000009",
+   "automatic",
+   0
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.1,
+  "machMax": 2,
+  "machStep": 0.1
+ },
+ "flights": [
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "stepper": "rk6"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "windLevels": [
+    {
+     "altitude": 0,
+     "speed": 3,
+     "direction": 1,
+     "stddev": 0.5
+    },
+    {
+     "altitude": 500,
+     "speed": 8,
+     "direction": 1.4,
+     "stddev": 1
+    }
+   ],
+   "geodetic": "wgs84",
+   "gravityModel": "wgs"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0.08,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "guideAwareRodClearance": true,
+   "railExitMinSpeed": 15
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full"
+  },
+  "samples": [
+   {
+    "windAverage": 0
+   },
+   {
+    "windAverage": 4
+   },
+   {
+    "windAverage": 8,
+    "launchRodAngle": 0.05
+   }
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "timeToApogee",
+   "flightTime",
+   "groundHitVelocity"
+  ]
+ }
+}

@@ -1,0 +1,364 @@
+{
+ "id": "fuzz/1-0",
+ "source": "drawCase(1, 0)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-10",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "parabolic",
+       "length": 0.15297030703795395,
+       "aftRadius": 0.022643659312045202,
+       "thickness": 0.0025026970600010826,
+       "children": [
+        {
+         "type": "masscomponent",
+         "id": "mass-2",
+         "name": "Mass",
+         "mass": 0.2687961837321054,
+         "length": 0.020993518076526628,
+         "radius": 0.005884556503035128,
+         "massComponentType": "altimeter",
+         "position": {
+          "method": "top",
+          "offset": 0.11672933440618646
+         },
+         "radialPosition": 0.0026894006214570254,
+         "radialDirection": 1.7391440868470818,
+         "overrideCGX": 0.029344130284152923
+        }
+       ],
+       "materialName": "Balsa",
+       "density": 170,
+       "finish": "mirror"
+      },
+      {
+       "type": "transition",
+       "id": "transition-3",
+       "name": "Transition",
+       "shape": "ogive",
+       "length": 0.02981994666645678,
+       "foreRadius": 0.022643659312045202,
+       "aftRadius": 0.02254657403954936,
+       "thickness": 0.0014597413579467684,
+       "materialName": "Polystyrene, cast, bulk",
+       "density": 1050,
+       "finish": "normal"
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-4",
+       "name": "Body tube",
+       "length": 0.2699765394301684,
+       "outerRadius": 0.02254657403954936,
+       "thickness": 0.001216512523381971,
+       "children": [
+        {
+         "type": "innertube",
+         "id": "mount-5",
+         "name": "Motor mount",
+         "length": 0.07076156165241265,
+         "outerRadius": 0.013208167272806168,
+         "thickness": 0.0009808227725559846,
+         "motorMount": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         }
+        },
+        {
+         "type": "ellipticalfinset",
+         "id": "fins-6",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 3,
+         "thickness": 0.0018117735013365747,
+         "crossSection": "airfoil",
+         "rootChord": 0.1196484371852331,
+         "height": 0.025552829205862857,
+         "finLeRadius": 0.0008463956771884114
+        },
+        {
+         "type": "trapezoidfinset",
+         "id": "fins-7",
+         "name": "Fins",
+         "position": {
+          "method": "top",
+          "offset": 0
+         },
+         "finCount": 1,
+         "thickness": 0.001226344703696668,
+         "crossSection": "airfoil",
+         "rootChord": 0.08565997336725223,
+         "tipChord": 0.07370258992302556,
+         "sweep": 0.09218589182336212,
+         "height": 0.0318346148260214,
+         "cant": 0.03897886482998729,
+         "rotation": 1.6401568501722068,
+         "materialName": "Balsa",
+         "density": 170
+        },
+        {
+         "type": "streamer",
+         "id": "streamer-8",
+         "name": "Streamer",
+         "stripLength": 0.4513503182679415,
+         "stripWidth": 0.10650827171513812,
+         "cd": 0.497015658696182,
+         "surfaceDensity": 0.02788544842973352,
+         "length": 0.030316577161689354,
+         "radius": 0.018226856654630322,
+         "position": {
+          "method": "bottom",
+          "offset": 0.11710847375456737
+         },
+         "deployEvent": "ejection"
+        },
+        {
+         "type": "tubecoupler",
+         "id": "tubecoupler-9",
+         "name": "tubecoupler",
+         "position": {
+          "method": "top",
+          "offset": 0.1624780743902632
+         },
+         "length": 0.04872294236315201,
+         "thickness": 0.0014569688469637187,
+         "materialName": "Plywood (birch)",
+         "density": 630
+        }
+       ],
+       "materialName": "Balsa",
+       "density": 170,
+       "overrideSubcomponentsMass": true
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "mount-5",
+   {
+    "designation": "E18",
+    "manufacturer": "AeroTech",
+    "diameter": 0.024,
+    "length": 0.07,
+    "times": [
+     0,
+     0.016,
+     0.042,
+     0.073,
+     0.098,
+     0.134,
+     0.17,
+     0.195,
+     0.236,
+     0.287,
+     0.338,
+     0.368,
+     0.404,
+     0.424,
+     0.465,
+     0.526,
+     0.592,
+     0.669,
+     0.786,
+     0.908,
+     1.025,
+     1.157,
+     1.284,
+     1.462,
+     1.66,
+     1.838,
+     2.006,
+     2.083,
+     2.14
+    ],
+    "thrusts": [
+     0,
+     6.586,
+     18.004,
+     27.138,
+     29.815,
+     30.357,
+     30.347,
+     31.08,
+     30.347,
+     30.878,
+     30.337,
+     30.878,
+     29.795,
+     30.688,
+     29.976,
+     29.785,
+     29.063,
+     28.341,
+     26.908,
+     23.85,
+     21.163,
+     17.905,
+     14.857,
+     11.338,
+     7.106,
+     3.47,
+     1.309,
+     0.588,
+     0
+    ],
+    "masses": [
+     0.057,
+     0.05697141386927759,
+     0.056797975355611624,
+     0.05641834917407882,
+     0.05603209758381316,
+     0.05544445857984796,
+     0.05485162407049638,
+     0.0544350300994106,
+     0.05375181598682992,
+     0.052904758985924075,
+     0.05205784033650878,
+     0.05155965289567625,
+     0.05096712113193929,
+     0.05063896767299542,
+     0.04996423993233424,
+     0.04897531948323563,
+     0.047921686616457106,
+     0.046722611067042,
+     0.044969037663752466,
+     0.04328915867393143,
+     0.04186047037907955,
+     0.040461499170565976,
+     0.03933277508281924,
+     0.03806788708573561,
+     0.03707720577482293,
+     0.036566518412457734,
+     0.03634871735770749,
+     0.03630909213442618,
+     0.0363
+    ],
+    "cgX": 0.035,
+    "ejectionDelay": 4
+   }
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.2163474727468565,
+  "machMax": 2.580364314285107,
+  "machStep": 0.2,
+  "aoaDeg": 0.045556111726909876,
+  "thetaDeg": 60.22537976503372,
+  "rollRate": 14.49748383834958
+ },
+ "flights": [
+  {
+   "launchRodLength": 0.8454074094770476,
+   "launchRodAngle": 0.049189042299985886,
+   "windAverage": 8.004474747925997,
+   "windStdDeviation": 0.35707984026521444,
+   "randomSeed": 57,
+   "timeStep": 0.02,
+   "geodetic": "spherical",
+   "maxAngleStep": 0.2385058184619993,
+   "launchAltitude": 221.48023499175906,
+   "temperature": 274.3766593793407,
+   "launchLatitude": 19.016301780939102,
+   "launchLongitude": 147.05385577864945,
+   "maxTime": 13.33635694347322,
+   "series": "full",
+   "expressions": [
+    {
+     "name": "X0",
+     "symbol": "X0",
+     "unit": "",
+     "expression": "((Cdm_aero^(Cg/2))+((ρ^T)/(Cda^CζΨ)))"
+    },
+    {
+     "name": "X1a",
+     "symbol": "X1a",
+     "unit": "",
+     "expression": "(-tnear(t[t-1:t],50)+cbrt(sqrt(At)))"
+    },
+    {
+     "name": "X2b",
+     "symbol": "X2b",
+     "unit": "",
+     "expression": "stdev(Vt[:2])"
+    }
+   ]
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 0.8454074094770476,
+   "launchRodAngle": 0.049189042299985886,
+   "windAverage": 8.004474747925997,
+   "windStdDeviation": 0.35707984026521444,
+   "randomSeed": 57,
+   "timeStep": 0.02,
+   "geodetic": "spherical",
+   "maxAngleStep": 0.2385058184619993,
+   "launchAltitude": 221.48023499175906,
+   "temperature": 274.3766593793407,
+   "launchLatitude": 19.016301780939102,
+   "launchLongitude": 147.05385577864945,
+   "maxTime": 13.33635694347322
+  },
+  "samples": [
+   {}
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "maxAcceleration",
+   "maxMachNumber",
+   "timeToApogee",
+   "flightTime",
+   "groundHitVelocity",
+   "launchRodVelocity",
+   "deploymentVelocity",
+   "optimumDelay"
+  ],
+  "expressions": [
+   {
+    "name": "X0",
+    "symbol": "X0",
+    "unit": "",
+    "expression": "((Cdm_aero^(Cg/2))+((ρ^T)/(Cda^CζΨ)))",
+    "reduction": "max"
+   },
+   {
+    "name": "X1a",
+    "symbol": "X1a",
+    "unit": "",
+    "expression": "(-tnear(t[t-1:t],50)+cbrt(sqrt(At)))",
+    "reduction": "apogee"
+   },
+   {
+    "name": "X2b",
+    "symbol": "X2b",
+    "unit": "",
+    "expression": "stdev(Vt[:2])",
+    "reduction": "min"
+   }
+  ]
+ }
+}

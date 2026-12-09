@@ -1,0 +1,1342 @@
+{
+ "id": "ork/public_examples_two-stage-high-power-rocket_ork__1",
+ "source": "public/examples/two-stage-high-power-rocket.ork [[I59WN-P; I357T-14]]",
+ "input": {
+  "tree": {
+   "name": "Two stage high power rocket",
+   "components": [
+    {
+     "type": "stage",
+     "id": "00000000-0000-4000-8000-000000000003",
+     "name": "Sustainer",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "00000000-0000-4000-8000-000000000004",
+       "name": "Nose Cone",
+       "density": 946,
+       "materialName": "Polypropylene, bulk",
+       "materialGroup": "Custom",
+       "shearModulus": 0,
+       "appearance": {
+        "paint": "#000000",
+        "alpha": 255,
+        "shine": 0.3
+       },
+       "length": 0.32384999999999997,
+       "aftRadius": 0.0508,
+       "thickness": 0.001524,
+       "shape": "ogive",
+       "shapeParameter": 1,
+       "shoulderRadius": 0.04927599999999999,
+       "shoulderLength": 0.0508
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000005",
+       "name": "Payload Bay",
+       "density": 855.2,
+       "materialName": "Paper, kraft glassine, LOC tube avg",
+       "materialGroup": "Custom",
+       "shearModulus": 0,
+       "appearance": {
+        "paint": "#ff7f00",
+        "alpha": 255,
+        "shine": 0.3
+       },
+       "length": 0.07619999999999999,
+       "outerRadius": 0.0508,
+       "thickness": 0.0012700000000000003,
+       "children": [
+        {
+         "type": "tubecoupler",
+         "id": "00000000-0000-4000-8000-000000000006",
+         "name": "Tube Coupler",
+         "density": 789.6,
+         "materialName": "Paper, kraft, LOC coupler avg",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "position": {
+          "method": "bottom",
+          "offset": 0.10159999999999998
+         },
+         "length": 0.127,
+         "thickness": 0.0008890000000000009,
+         "outerRadius": 0.0493268,
+         "children": [
+          {
+           "type": "bulkhead",
+           "id": "00000000-0000-4000-8000-000000000007",
+           "name": "Bulkhead",
+           "density": 680.8,
+           "materialName": "Birch",
+           "materialGroup": "Custom",
+           "shearModulus": 0,
+           "position": {
+            "method": "bottom",
+            "offset": 0
+           },
+           "length": 0.004762499999999999,
+           "outerRadius": 0.04953,
+           "instanceSeparation": 0
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000008",
+       "name": "Sustainer Forward Airframe",
+       "density": 855.2,
+       "materialName": "Paper, kraft glassine, LOC tube avg",
+       "materialGroup": "Custom",
+       "shearModulus": 0,
+       "appearance": {
+        "paint": "#ff7f00",
+        "alpha": 255,
+        "shine": 0.3
+       },
+       "length": 0.43179999999999996,
+       "outerRadius": 0.0508,
+       "thickness": 0.0012700000000000003,
+       "children": [
+        {
+         "type": "parachute",
+         "id": "00000000-0000-4000-8000-000000000009",
+         "name": "Sustainer Main",
+         "position": {
+          "method": "middle",
+          "offset": 0
+         },
+         "length": 0.025,
+         "diameter": 0.9144,
+         "cdAuto": true,
+         "lineCount": 10,
+         "lineLength": 0.9144,
+         "surfaceDensity": 0.0589,
+         "surfaceMaterialName": "Nylon fabric, ripstop, 1.9 oz actual",
+         "lineDensity": 0.0035,
+         "lineMaterialName": "Nylon Paracord, 275 lb, 2.38 mm dia.",
+         "deployEvent": "altitude",
+         "deployAltitude": 152.4,
+         "deployDelay": 0
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000010",
+       "name": "Sustainer Switch Band",
+       "density": 855.2,
+       "materialName": "Paper, kraft glassine, LOC tube avg",
+       "materialGroup": "Custom",
+       "shearModulus": 0,
+       "appearance": {
+        "paint": "#000000",
+        "alpha": 255,
+        "shine": 0.3
+       },
+       "length": 0.0254,
+       "outerRadius": 0.0508,
+       "thickness": 0.0012700000000000003,
+       "children": [
+        {
+         "type": "tubecoupler",
+         "id": "00000000-0000-4000-8000-000000000011",
+         "name": "Tube Coupler",
+         "density": 789.6,
+         "materialName": "Paper, kraft, LOC coupler avg",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "position": {
+          "method": "middle",
+          "offset": 0
+         },
+         "length": 0.2032,
+         "thickness": 0.0008890000000000009,
+         "outerRadius": 0.0493268,
+         "children": [
+          {
+           "type": "bulkhead",
+           "id": "00000000-0000-4000-8000-000000000012",
+           "name": "Bulkhead",
+           "density": 680.8,
+           "materialName": "Birch",
+           "materialGroup": "Custom",
+           "shearModulus": 0,
+           "position": {
+            "method": "top",
+            "offset": -0.0047498
+           },
+           "length": 0.004762499999999999,
+           "outerRadius": 0.04953,
+           "instanceSeparation": 0
+          },
+          {
+           "type": "bulkhead",
+           "id": "00000000-0000-4000-8000-000000000013",
+           "name": "Bulkhead",
+           "density": 680.8,
+           "materialName": "Birch",
+           "materialGroup": "Custom",
+           "shearModulus": 0,
+           "position": {
+            "method": "top",
+            "offset": 0
+           },
+           "length": 0.004762499999999999,
+           "outerRadius": 0.048641,
+           "instanceSeparation": 0
+          },
+          {
+           "type": "tubecoupler",
+           "id": "00000000-0000-4000-8000-000000000014",
+           "name": "Tube Coupler",
+           "density": 603.3,
+           "materialName": "Paper, kraft, LOC coupler stiffener avg",
+           "materialGroup": "Custom",
+           "shearModulus": 0,
+           "position": {
+            "method": "middle",
+            "offset": 0
+           },
+           "length": 0.1937004,
+           "thickness": 0.002921,
+           "outerRadius": 0.0480695
+          },
+          {
+           "type": "bulkhead",
+           "id": "00000000-0000-4000-8000-000000000015",
+           "name": "Bulkhead",
+           "density": 680.8,
+           "materialName": "Birch",
+           "materialGroup": "Custom",
+           "shearModulus": 0,
+           "position": {
+            "method": "bottom",
+            "offset": 0
+           },
+           "length": 0.004762499999999999,
+           "outerRadius": 0.048641,
+           "instanceSeparation": 0
+          },
+          {
+           "type": "bulkhead",
+           "id": "00000000-0000-4000-8000-000000000016",
+           "name": "Bulkhead",
+           "density": 680.8,
+           "materialName": "Birch",
+           "materialGroup": "Custom",
+           "shearModulus": 0,
+           "position": {
+            "method": "bottom",
+            "offset": 0.0047498
+           },
+           "length": 0.004762499999999999,
+           "outerRadius": 0.04953,
+           "instanceSeparation": 0
+          }
+         ]
+        },
+        {
+         "type": "railbutton",
+         "id": "00000000-0000-4000-8000-000000000017",
+         "name": "Rail Button",
+         "density": 1420,
+         "materialName": "Delrin",
+         "materialGroup": "Plastics",
+         "shearModulus": 946000000,
+         "position": {
+          "method": "middle",
+          "offset": 0
+         },
+         "outerDiameter": 0.0097,
+         "angleOffset": 3.141592653589793,
+         "instanceCount": 2,
+         "instanceSeparation": 0.44195999999999996
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000018",
+       "name": "Sustainer Aft Airframe",
+       "density": 855.2,
+       "materialName": "Paper, kraft glassine, LOC tube avg",
+       "materialGroup": "Custom",
+       "shearModulus": 0,
+       "appearance": {
+        "paint": "#ff7f00",
+        "alpha": 255,
+        "shine": 0.3
+       },
+       "length": 0.381,
+       "outerRadius": 0.0508,
+       "thickness": 0.0012700000000000003,
+       "children": [
+        {
+         "type": "parachute",
+         "id": "00000000-0000-4000-8000-000000000019",
+         "name": "Sustainer Drogue",
+         "position": {
+          "method": "middle",
+          "offset": 0
+         },
+         "length": 0.025,
+         "diameter": 0.30479999999999996,
+         "cdAuto": true,
+         "lineCount": 6,
+         "lineLength": 0.30479999999999996,
+         "surfaceDensity": 0.0589,
+         "surfaceMaterialName": "Nylon fabric, ripstop, 1.9 oz actual",
+         "lineDensity": 0.0016,
+         "lineMaterialName": "Nylon Paracord, 110 lb, 1/16 in. dia.",
+         "deployEvent": "apogee",
+         "deployAltitude": 200,
+         "deployDelay": 0
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000020",
+       "name": "Sustainer Fin Section",
+       "density": 855.2,
+       "materialName": "Paper, kraft glassine, LOC tube avg",
+       "materialGroup": "Custom",
+       "shearModulus": 0,
+       "appearance": {
+        "paint": "#ff7f00",
+        "alpha": 255,
+        "shine": 0.3
+       },
+       "length": 0.17779999999999999,
+       "outerRadius": 0.0508,
+       "thickness": 0.0012700000000000003,
+       "children": [
+        {
+         "type": "tubecoupler",
+         "id": "00000000-0000-4000-8000-000000000021",
+         "name": "Tube Coupler",
+         "density": 789.6,
+         "materialName": "Paper, kraft, LOC coupler avg",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "position": {
+          "method": "top",
+          "offset": -0.1016
+         },
+         "length": 0.12065,
+         "thickness": 0.0008890000000000009,
+         "outerRadius": 0.0493268,
+         "children": [
+          {
+           "type": "bulkhead",
+           "id": "00000000-0000-4000-8000-000000000022",
+           "name": "Bulkhead",
+           "density": 724.9956534840001,
+           "materialName": "[material:Aircraft plywood (LOC)]",
+           "materialGroup": "Custom",
+           "shearModulus": 0,
+           "position": {
+            "method": "top",
+            "offset": 0
+           },
+           "length": 0.004775199999999999,
+           "outerRadius": 0.048641,
+           "instanceSeparation": 0
+          }
+         ]
+        },
+        {
+         "type": "centeringring",
+         "id": "00000000-0000-4000-8000-000000000023",
+         "name": "Centering Ring",
+         "density": 680,
+         "materialName": "Plywood, Baltic birch, bulk",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "position": {
+          "method": "bottom",
+          "offset": -0.1523999999999999
+         },
+         "length": 0.00635,
+         "innerRadius": 0.0394081,
+         "outerRadius": 0.0494919,
+         "instanceSeparation": 0
+        },
+        {
+         "type": "trapezoidfinset",
+         "id": "00000000-0000-4000-8000-000000000024",
+         "name": "Trapezoidal Fin Set",
+         "density": 630,
+         "materialName": "Plywood (birch)",
+         "materialGroup": "Woods",
+         "shearModulus": 613000000,
+         "appearance": {
+          "paint": "#000000",
+          "alpha": 255,
+          "shine": 0.3
+         },
+         "position": {
+          "method": "bottom",
+          "offset": -0.00635
+         },
+         "finCount": 3,
+         "rootChord": 0.14604999999999999,
+         "tipChord": 0.07619999999999999,
+         "sweep": 0.03809999999999997,
+         "height": 0.15239999999999998,
+         "thickness": 0.003175,
+         "filletDensity": 680,
+         "filletMaterialGroup": "PaperProducts",
+         "filletMaterialName": "Cardboard",
+         "filletShearModulus": 400000000,
+         "tabHeight": 0.011429999999999996,
+         "tabLength": 0.1460499999999999,
+         "tabOffsetMethod": "middle",
+         "tabOffset": 5.551115123125783e-17
+        },
+        {
+         "type": "innertube",
+         "id": "00000000-0000-4000-8000-000000000025",
+         "name": "Inner Tube",
+         "density": 855.2,
+         "materialName": "Paper, kraft glassine, LOC tube avg",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "length": 0.15875,
+         "outerRadius": 0.03937,
+         "thickness": 0.0012700000000000072,
+         "children": [
+          {
+           "type": "centeringring",
+           "id": "00000000-0000-4000-8000-000000000026",
+           "name": "Centering Ring",
+           "density": 680,
+           "materialName": "Plywood, Baltic birch, bulk",
+           "materialGroup": "Custom",
+           "shearModulus": 0,
+           "position": {
+            "method": "top",
+            "offset": 0
+           },
+           "length": 0.00635,
+           "innerRadius": 0.020802599999999997,
+           "outerRadius": 0.038061899999999996,
+           "instanceSeparation": 0
+          },
+          {
+           "type": "centeringring",
+           "id": "00000000-0000-4000-8000-000000000027",
+           "name": "Centering Ring",
+           "density": 680,
+           "materialName": "Plywood, Baltic birch, bulk",
+           "materialGroup": "Custom",
+           "shearModulus": 0,
+           "position": {
+            "method": "bottom",
+            "offset": -0.08889999999999999
+           },
+           "length": 0.00635,
+           "innerRadius": 0.020802599999999997,
+           "outerRadius": 0.038061899999999996,
+           "instanceSeparation": 0
+          },
+          {
+           "type": "innertube",
+           "id": "00000000-0000-4000-8000-000000000028",
+           "name": "Sustainer Motor Mount",
+           "density": 855.2,
+           "materialName": "Paper, kraft glassine, LOC tube avg",
+           "materialGroup": "Custom",
+           "shearModulus": 0,
+           "position": {
+            "method": "bottom",
+            "offset": 0
+           },
+           "length": 0.15875,
+           "outerRadius": 0.0206375,
+           "thickness": 0.0013335000000000014,
+           "motorMount": true
+          }
+         ]
+        },
+        {
+         "type": "centeringring",
+         "id": "00000000-0000-4000-8000-000000000029",
+         "name": "Centering Ring",
+         "density": 680,
+         "materialName": "Plywood, Baltic birch, bulk",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "length": 0.00635,
+         "innerRadius": 0.0394081,
+         "outerRadius": 0.0494919,
+         "instanceSeparation": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "stage",
+     "id": "00000000-0000-4000-8000-000000000030",
+     "name": "Booster",
+     "children": [
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000031",
+       "name": "Interstage",
+       "density": 855.2,
+       "materialName": "Paper, kraft glassine, LOC tube avg",
+       "materialGroup": "Custom",
+       "shearModulus": 0,
+       "appearance": {
+        "paint": "#000000",
+        "alpha": 255,
+        "shine": 0.3
+       },
+       "length": 0.07619999999999999,
+       "outerRadius": 0.0508,
+       "thickness": 0.0012700000000000003,
+       "children": [
+        {
+         "type": "centeringring",
+         "id": "00000000-0000-4000-8000-000000000032",
+         "name": "Centering Ring",
+         "density": 680,
+         "materialName": "Plywood, Baltic birch, bulk",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "position": {
+          "method": "top",
+          "offset": 0
+         },
+         "length": 0.00635,
+         "innerRadius": 0.0394081,
+         "outerRadius": 0.0494919,
+         "instanceSeparation": 0
+        },
+        {
+         "type": "innertube",
+         "id": "00000000-0000-4000-8000-000000000033",
+         "name": "Inner Tube",
+         "density": 855.2,
+         "materialName": "Paper, kraft glassine, LOC tube avg",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "position": {
+          "method": "top",
+          "offset": 0
+         },
+         "length": 0.0508,
+         "outerRadius": 0.03937,
+         "thickness": 0.0012700000000000072,
+         "children": [
+          {
+           "type": "tubecoupler",
+           "id": "00000000-0000-4000-8000-000000000034",
+           "name": "Tube Coupler",
+           "density": 789.6,
+           "materialName": "Paper, kraft, LOC coupler avg",
+           "materialGroup": "Custom",
+           "shearModulus": 0,
+           "position": {
+            "method": "bottom",
+            "offset": 0
+           },
+           "length": 0.1397,
+           "thickness": 0.0013970000000000024,
+           "outerRadius": 0.037973,
+           "children": [
+            {
+             "type": "tubecoupler",
+             "id": "00000000-0000-4000-8000-000000000035",
+             "name": "Tube Coupler",
+             "density": 603.3,
+             "materialName": "Paper, kraft, LOC coupler stiffener avg",
+             "materialGroup": "Custom",
+             "shearModulus": 0,
+             "position": {
+              "method": "bottom",
+              "offset": 0
+             },
+             "length": 0.1397,
+             "thickness": 0.0032131000000000035,
+             "outerRadius": 0.0365506
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "centeringring",
+         "id": "00000000-0000-4000-8000-000000000036",
+         "name": "Centering Ring",
+         "density": 680,
+         "materialName": "Plywood, Baltic birch, bulk",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "position": {
+          "method": "top",
+          "offset": 0.04444999999999996
+         },
+         "length": 0.00635,
+         "innerRadius": 0.0394081,
+         "outerRadius": 0.0494919,
+         "instanceSeparation": 0
+        },
+        {
+         "type": "tubecoupler",
+         "id": "00000000-0000-4000-8000-000000000037",
+         "name": "Tube Coupler",
+         "density": 789.6,
+         "materialName": "Paper, kraft, LOC coupler avg",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "position": {
+          "method": "top",
+          "offset": 0.05080000000000002
+         },
+         "length": 0.127,
+         "thickness": 0.0008890000000000009,
+         "outerRadius": 0.0493268,
+         "children": [
+          {
+           "type": "bulkhead",
+           "id": "00000000-0000-4000-8000-000000000038",
+           "name": "Bulkhead",
+           "density": 680.8,
+           "materialName": "Birch",
+           "materialGroup": "Custom",
+           "shearModulus": 0,
+           "position": {
+            "method": "top",
+            "offset": -2.4674706722294104e-17
+           },
+           "length": 0.004762499999999999,
+           "outerRadius": 0.04953,
+           "instanceSeparation": 0
+          },
+          {
+           "type": "tubecoupler",
+           "id": "00000000-0000-4000-8000-000000000039",
+           "name": "Tube Coupler",
+           "density": 958.7050344900001,
+           "materialName": "[material:Kraft phenolic]",
+           "materialGroup": "Custom",
+           "shearModulus": 0,
+           "position": {
+            "method": "bottom",
+            "offset": -0.009829799999999994
+           },
+           "length": 0.11275059999999999,
+           "thickness": 0.002921,
+           "outerRadius": 0.048641,
+           "children": [
+            {
+             "type": "bulkhead",
+             "id": "00000000-0000-4000-8000-000000000040",
+             "name": "Bulkhead",
+             "density": 680.8,
+             "materialName": "Birch",
+             "materialGroup": "Custom",
+             "shearModulus": 0,
+             "position": {
+              "method": "bottom",
+              "offset": 0.0047498
+             },
+             "length": 0.004762499999999999,
+             "outerRadius": 0.048641,
+             "instanceSeparation": 0
+            }
+           ]
+          },
+          {
+           "type": "bulkhead",
+           "id": "00000000-0000-4000-8000-000000000041",
+           "name": "Bulkhead",
+           "density": 680.8,
+           "materialName": "Birch",
+           "materialGroup": "Custom",
+           "shearModulus": 0,
+           "position": {
+            "method": "bottom",
+            "offset": 0
+           },
+           "length": 0.004762499999999999,
+           "outerRadius": 0.04953,
+           "instanceSeparation": 0
+          }
+         ]
+        },
+        {
+         "type": "railbutton",
+         "id": "00000000-0000-4000-8000-000000000042",
+         "name": "Rail Button",
+         "density": 1420,
+         "materialName": "Delrin",
+         "materialGroup": "Plastics",
+         "shearModulus": 946000000,
+         "position": {
+          "method": "middle",
+          "offset": 0.02794
+         },
+         "outerDiameter": 0.0097,
+         "angleOffset": 3.141592653589793,
+         "instanceCount": 2,
+         "instanceSeparation": 0.5027000000000001
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000043",
+       "name": "Booster airframe",
+       "density": 855.2,
+       "materialName": "Paper, kraft glassine, LOC tube avg",
+       "materialGroup": "Custom",
+       "shearModulus": 0,
+       "appearance": {
+        "paint": "#ff7f00",
+        "alpha": 255,
+        "shine": 0.3
+       },
+       "length": 0.381,
+       "outerRadius": 0.0508,
+       "thickness": 0.0012700000000000003,
+       "children": [
+        {
+         "type": "parachute",
+         "id": "00000000-0000-4000-8000-000000000044",
+         "name": "Booster Chute",
+         "position": {
+          "method": "middle",
+          "offset": 0
+         },
+         "length": 0.025,
+         "diameter": 0.6095999999999999,
+         "cdAuto": true,
+         "lineCount": 8,
+         "lineLength": 0.6095999999999999,
+         "surfaceDensity": 0.0589,
+         "surfaceMaterialName": "Nylon fabric, ripstop, 1.9 oz actual",
+         "lineDensity": 0.0016,
+         "lineMaterialName": "Nylon Paracord, 110 lb, 1/16 in. dia.",
+         "deployEvent": "apogee",
+         "deployAltitude": 200,
+         "deployDelay": 0
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000045",
+       "name": "Booster fin section",
+       "density": 855.2,
+       "materialName": "Paper, kraft glassine, LOC tube avg",
+       "materialGroup": "Custom",
+       "shearModulus": 0,
+       "appearance": {
+        "paint": "#ff7f00",
+        "alpha": 255,
+        "shine": 0.3
+       },
+       "length": 0.17779999999999999,
+       "outerRadius": 0.0508,
+       "thickness": 0.0012700000000000003,
+       "children": [
+        {
+         "type": "tubecoupler",
+         "id": "00000000-0000-4000-8000-000000000046",
+         "name": "Tube Coupler",
+         "density": 789.6,
+         "materialName": "Paper, kraft, LOC coupler avg",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "position": {
+          "method": "top",
+          "offset": -0.10159999999999997
+         },
+         "length": 0.12065,
+         "thickness": 0.0008890000000000009,
+         "outerRadius": 0.0493268,
+         "children": [
+          {
+           "type": "bulkhead",
+           "id": "00000000-0000-4000-8000-000000000047",
+           "name": "Bulkhead",
+           "density": 680.8,
+           "materialName": "Birch",
+           "materialGroup": "Custom",
+           "shearModulus": 0,
+           "position": {
+            "method": "top",
+            "offset": 0
+           },
+           "length": 0.004762499999999999,
+           "outerRadius": 0.04953,
+           "instanceSeparation": 0
+          }
+         ]
+        },
+        {
+         "type": "centeringring",
+         "id": "00000000-0000-4000-8000-000000000048",
+         "name": "Centering Ring",
+         "density": 680,
+         "materialName": "Plywood, Baltic birch, bulk",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "position": {
+          "method": "bottom",
+          "offset": -0.15239999999999998
+         },
+         "length": 0.00635,
+         "innerRadius": 0.020802599999999997,
+         "outerRadius": 0.0494919,
+         "instanceSeparation": 0
+        },
+        {
+         "type": "innertube",
+         "id": "00000000-0000-4000-8000-000000000049",
+         "name": "Booster motor mount",
+         "density": 855.2,
+         "materialName": "Paper, kraft glassine, LOC tube avg",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "length": 0.15875,
+         "outerRadius": 0.0206375,
+         "thickness": 0.0013335000000000014,
+         "motorMount": true
+        },
+        {
+         "type": "centeringring",
+         "id": "00000000-0000-4000-8000-000000000050",
+         "name": "Centering Ring",
+         "density": 680,
+         "materialName": "Plywood, Baltic birch, bulk",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "length": 0.00635,
+         "innerRadius": 0.020802599999999997,
+         "outerRadius": 0.0494919,
+         "instanceSeparation": 0
+        },
+        {
+         "type": "trapezoidfinset",
+         "id": "00000000-0000-4000-8000-000000000051",
+         "name": "Trapezoidal Fin Set",
+         "density": 630,
+         "materialName": "Plywood (birch)",
+         "materialGroup": "Woods",
+         "shearModulus": 613000000,
+         "appearance": {
+          "paint": "#000000",
+          "alpha": 255,
+          "shine": 0.3
+         },
+         "position": {
+          "method": "bottom",
+          "offset": -0.00635
+         },
+         "finCount": 3,
+         "rootChord": 0.14604999999999999,
+         "tipChord": 0.07619999999999999,
+         "sweep": 0.03809999999999997,
+         "height": 0.1650999999999999,
+         "thickness": 0.003,
+         "filletDensity": 680,
+         "filletMaterialGroup": "PaperProducts",
+         "filletMaterialName": "Cardboard",
+         "filletShearModulus": 400000000,
+         "tabHeight": 0.0301625,
+         "tabLength": 0.14604999999999999,
+         "tabOffsetMethod": "middle",
+         "tabOffset": 1.3877787807814457e-17
+        }
+       ]
+      }
+     ],
+     "separationEvent": "upperignition",
+     "separationDelay": 0,
+     "separationAltitude": 200
+    }
+   ],
+   "designer": "Joe Pfeiffer",
+   "comment": "A two stage rocket with 38mm motor mounts.  The intent is the interstage would contain a flight computer capable of a single ejection, and ignition of the second stage motor.  A second flight computer in the sustainer handles a dual deploy recovery for the sustainer.",
+   "designType": "original",
+   "docExtra": [
+    "<docprefs>\n    \n  </docprefs>"
+   ],
+   "documentMaterials": [
+    {
+     "name": "Birch",
+     "type": "bulk",
+     "density": 680.8,
+     "group": "Custom"
+    },
+    {
+     "name": "Delrin",
+     "type": "bulk",
+     "density": 1420,
+     "group": "Custom"
+    },
+    {
+     "name": "Nylon Paracord, 110 lb, 1/16 in. dia.",
+     "type": "line",
+     "density": 0.0016,
+     "group": "Custom"
+    },
+    {
+     "name": "Nylon Paracord, 275 lb, 2.38 mm dia.",
+     "type": "line",
+     "density": 0.0035,
+     "group": "Custom"
+    },
+    {
+     "name": "Nylon fabric, ripstop, 1.9 oz actual",
+     "type": "surface",
+     "density": 0.0589,
+     "group": "Custom"
+    },
+    {
+     "name": "Paper, kraft glassine, LOC tube avg",
+     "type": "bulk",
+     "density": 855.2,
+     "group": "Custom"
+    },
+    {
+     "name": "Paper, kraft, LOC coupler avg",
+     "type": "bulk",
+     "density": 789.6,
+     "group": "Custom"
+    },
+    {
+     "name": "Paper, kraft, LOC coupler stiffener avg",
+     "type": "bulk",
+     "density": 603.3,
+     "group": "Custom"
+    },
+    {
+     "name": "Plywood (birch)",
+     "type": "bulk",
+     "density": 630,
+     "group": "Custom"
+    },
+    {
+     "name": "Plywood, Baltic birch, bulk",
+     "type": "bulk",
+     "density": 680,
+     "group": "Custom"
+    },
+    {
+     "name": "Polypropylene, bulk",
+     "type": "bulk",
+     "density": 946,
+     "group": "Custom"
+    },
+    {
+     "name": "[material:Aircraft plywood (LOC)]",
+     "type": "bulk",
+     "density": 724.9956534840001,
+     "group": "Custom"
+    },
+    {
+     "name": "[material:Kraft phenolic]",
+     "type": "bulk",
+     "density": 958.7050344900001,
+     "group": "Custom"
+    }
+   ],
+   "photoStudio": {
+    "roll": "3.14",
+    "yaw": "0.0",
+    "pitch": "2.05",
+    "advance": "0.0",
+    "viewAlt": "-0.00464788732394375",
+    "viewAz": "2.3942292490118717",
+    "viewDistance": "1.778",
+    "fov": "1.4",
+    "lightAlt": "0.35",
+    "lightAz": "-1.0",
+    "sunlight": "255 255 255 255",
+    "ambiance": "0.30000001192092896",
+    "skyColor": "55 95 155 255",
+    "motionBlurred": "false",
+    "flame": "false",
+    "flameColor": "255 100 50 255",
+    "smoke": "false",
+    "smokeColor": "230 230 230 102",
+    "sparks": "false",
+    "exhaustScale": "1.0",
+    "flameAspectRatio": "1.0",
+    "sparkConcentration": "0.2",
+    "sparkWeight": "0.0",
+    "sky": "net.sf.openrocket.gui.figure3d.photo.sky.builtin.Mountains"
+   }
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "00000000-0000-4000-8000-000000000028",
+   {
+    "designation": "I59",
+    "manufacturer": "AeroTech",
+    "diameter": 0.038,
+    "length": 0.232,
+    "times": [
+     0,
+     0.009,
+     0.046,
+     0.12,
+     0.193,
+     0.368,
+     0.506,
+     0.699,
+     0.791,
+     0.893,
+     1.058,
+     1.233,
+     1.417,
+     1.509,
+     1.61,
+     1.675,
+     1.785,
+     1.96,
+     2.209,
+     2.531,
+     2.669,
+     3.009,
+     3.387,
+     4.021,
+     4.261,
+     4.997,
+     6,
+     6.883,
+     7.003,
+     7.187,
+     7.334,
+     7.574,
+     7.96,
+     8.117,
+     8.319,
+     8.604
+    ],
+    "thrusts": [
+     0,
+     0.357,
+     138.571,
+     150,
+     147.857,
+     157.857,
+     167.857,
+     171.071,
+     171.786,
+     168.571,
+     158.214,
+     146.429,
+     132.143,
+     125.714,
+     100.357,
+     80.357,
+     60.357,
+     53.571,
+     48.571,
+     45.357,
+     43.214,
+     40.714,
+     40.714,
+     38.929,
+     37.5,
+     36.429,
+     33.929,
+     31.429,
+     33.571,
+     30.714,
+     27.5,
+     22.5,
+     17.5,
+     9.643,
+     4.643,
+     0
+    ],
+    "masses": [
+     0.487,
+     0.4869991021922591,
+     0.4855627394622303,
+     0.47959572591035965,
+     0.47351992840636226,
+     0.458570451516446,
+     0.4460104950983622,
+     0.427732128734549,
+     0.41891812017154595,
+     0.4092173217821313,
+     0.3941506031608473,
+     0.3792534983891497,
+     0.3649306991264082,
+     0.3583018310967916,
+     0.3519215641584485,
+     0.34863926791640565,
+     0.34431410357476333,
+     0.3387430011616767,
+     0.33163616465708246,
+     0.3231848637150859,
+     0.3197694505000994,
+     0.3117957776876623,
+     0.3031949907788033,
+     0.2890855601502468,
+     0.28395999168499286,
+     0.26875573243861905,
+     0.24903663474028864,
+     0.23291043340674866,
+     0.2307308814680768,
+     0.22742566360481226,
+     0.22503445537737599,
+     0.22168129854865004,
+     0.2173669034290227,
+     0.21617612730227842,
+     0.21536975679494963,
+     0.21499999999999997
+    ],
+    "cgX": 0.116,
+    "ejectionDelay": 1000000000,
+    "curveSrc": "Certified · RASP",
+    "type": "reload",
+    "code": "I59WN",
+    "publishedNozzleExit": 0.00795
+   }
+  ],
+  [
+   "setMotorIgnitionById",
+   "00000000-0000-4000-8000-000000000028",
+   "burnout",
+   0
+  ],
+  [
+   "setMotorById",
+   "00000000-0000-4000-8000-000000000049",
+   {
+    "designation": "I357",
+    "manufacturer": "AeroTech",
+    "diameter": 0.038,
+    "length": 0.203,
+    "times": [
+     0,
+     0.028,
+     0.087,
+     0.147,
+     0.206,
+     0.266,
+     0.325,
+     0.384,
+     0.444,
+     0.503,
+     0.563,
+     0.622,
+     0.681,
+     0.741,
+     0.8,
+     0.859,
+     0.919,
+     0.978,
+     1.037,
+     1.097,
+     1.156,
+     1.216,
+     1.275,
+     1.334,
+     1.394,
+     1.454,
+     1.515
+    ],
+    "thrusts": [
+     0,
+     311.629,
+     351.768,
+     349.074,
+     346.175,
+     341.229,
+     336.857,
+     333.748,
+     326.96,
+     319.679,
+     312.533,
+     300.79,
+     292.787,
+     283.766,
+     274.578,
+     264.915,
+     254.273,
+     241.755,
+     229.02,
+     216.238,
+     187.776,
+     109.94,
+     56.459,
+     24.476,
+     10.977,
+     3.45,
+     0
+    ],
+    "masses": [
+     0.34944,
+     0.34730408530220597,
+     0.3377230261439973,
+     0.3274296136340345,
+     0.3173885344632131,
+     0.30729248865973885,
+     0.2974992847707356,
+     0.28781412463767725,
+     0.2781101685496681,
+     0.26877113549253207,
+     0.25948570609510924,
+     0.2506278367557996,
+     0.24205514747328544,
+     0.23358719340823714,
+     0.22552335396574513,
+     0.21773176861272206,
+     0.21010634625757985,
+     0.20294250075914086,
+     0.1961433697332157,
+     0.18960377269513717,
+     0.18376883217725043,
+     0.17939621524102786,
+     0.1769930107302044,
+     0.1758241133384923,
+     0.17530340773906233,
+     0.17509151538346543,
+     0.17503999999999997
+    ],
+    "cgX": 0.101,
+    "ejectionDelay": 14,
+    "curveSrc": "Certified · RASP",
+    "type": "reload",
+    "code": "I357T",
+    "publishedNozzleExit": 0.011125
+   }
+  ],
+  [
+   "setMotorIgnitionById",
+   "00000000-0000-4000-8000-000000000049",
+   "automatic",
+   0
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.1,
+  "machMax": 2,
+  "machStep": 0.1
+ },
+ "flights": [
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "stepper": "rk6"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "windLevels": [
+    {
+     "altitude": 0,
+     "speed": 3,
+     "direction": 1,
+     "stddev": 0.5
+    },
+    {
+     "altitude": 500,
+     "speed": 8,
+     "direction": 1.4,
+     "stddev": 1
+    }
+   ],
+   "geodetic": "wgs84",
+   "gravityModel": "wgs"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0.08,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "guideAwareRodClearance": true,
+   "railExitMinSpeed": 15
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full"
+  },
+  "samples": [
+   {
+    "windAverage": 0
+   },
+   {
+    "windAverage": 4
+   },
+   {
+    "windAverage": 8,
+    "launchRodAngle": 0.05
+   }
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "timeToApogee",
+   "flightTime",
+   "groundHitVelocity"
+  ]
+ }
+}

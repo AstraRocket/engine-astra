@@ -1,0 +1,289 @@
+{
+ "id": "fuzz/1-31",
+ "source": "drawCase(1, 31)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-7",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "conical",
+       "length": 0.14232098443725164,
+       "aftRadius": 0.028227449903497473,
+       "thickness": 0.0025611597205279397,
+       "shoulderLength": 0.04798925707409048,
+       "shoulderRadius": 0.02475757350139126,
+       "shoulderThickness": 0.001797117412555963,
+       "shoulderCapped": true,
+       "finish": "normal"
+      },
+      {
+       "type": "transition",
+       "id": "transition-2",
+       "name": "Transition",
+       "shape": "haack",
+       "length": 0.038938877925196055,
+       "foreRadius": 0.028227449903497473,
+       "aftRadius": 0.038390390688399036,
+       "thickness": 0.0009095186007907614,
+       "shapeParameter": 0.16129191314592026,
+       "clipped": false
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-3",
+       "name": "Body tube",
+       "length": 0.18439613786848302,
+       "outerRadius": 0.038390390688399036,
+       "thickness": 0.0010584021005546674,
+       "motorMount": true,
+       "children": [
+        {
+         "type": "trapezoidfinset",
+         "id": "fins-4",
+         "name": "Fins",
+         "position": {
+          "method": "absolute",
+          "offset": -0.02813218957829084
+         },
+         "finCount": 4,
+         "thickness": 0.005012243684846908,
+         "crossSection": "airfoil",
+         "rootChord": 0.11533830143892841,
+         "tipChord": 0.0432938250444238,
+         "sweep": 0.01282584317300644,
+         "height": 0.05637379383943723,
+         "filletRadius": 0.005358379921410234,
+         "filletDensity": 1850,
+         "materialName": "Cardboard",
+         "density": 680,
+         "finish": "mirror",
+         "overrideMass": 0.03240467669023201
+        },
+        {
+         "type": "parachute",
+         "id": "chute-5",
+         "name": "Parachute",
+         "diameter": 0.8083254849072545,
+         "cd": 1.145485082641244,
+         "lineCount": 7,
+         "lineLength": 0.7018946206197143,
+         "length": 0.07093896244637689,
+         "radiusAuto": true,
+         "position": {
+          "method": "middle",
+          "offset": 0.1654829513219594
+         },
+         "deployEvent": "apogee"
+        },
+        {
+         "type": "railbutton",
+         "id": "button-6",
+         "name": "Rail button",
+         "angleOffset": 3.5237221337109808,
+         "position": {
+          "method": "bottom",
+          "offset": 0.020383443098542314
+         },
+         "instanceCount": 1,
+         "instanceSeparation": 0.07386770378798246,
+         "materialName": "Cardboard",
+         "density": 680,
+         "finish": "normal"
+        }
+       ],
+       "materialName": "Aluminum",
+       "density": 2700
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setSupersonicAero",
+   true
+  ],
+  [
+   "setMotorById",
+   "tube-3",
+   {
+    "designation": "K454",
+    "manufacturer": "Cesaroni",
+    "diameter": 0.054,
+    "length": 0.404,
+    "times": [
+     0,
+     0.021,
+     0.028,
+     0.032,
+     0.069,
+     0.2,
+     0.4,
+     0.6,
+     0.9,
+     1.2,
+     1.6,
+     2,
+     2.4,
+     2.55,
+     2.69,
+     2.93,
+     3,
+     3.15
+    ],
+    "thrusts": [
+     0,
+     10,
+     421,
+     586,
+     405,
+     475,
+     510,
+     530,
+     532,
+     525,
+     505,
+     470,
+     415,
+     410,
+     430,
+     70,
+     27,
+     0
+    ],
+    "masses": [
+     1.391,
+     1.3909407893868682,
+     1.3900901302448745,
+     1.388954414293946,
+     1.3786159592858305,
+     1.3461121522294703,
+     1.290566958005815,
+     1.2319202554752553,
+     1.1420892966952727,
+     1.0526812708662319,
+     0.9365156870076229,
+     0.8265531197628233,
+     0.7267409433406206,
+     0.6918489748879437,
+     0.6586910315341272,
+     0.6248563954588042,
+     0.6229419189675423,
+     0.6218
+    ],
+    "cgX": 0.202,
+    "ejectionDelay": 7
+   }
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.09226629391079767,
+  "machMax": 1.7432896819594317,
+  "machStep": 0.25,
+  "aoaDeg": 5.972644145367667
+ },
+ "flights": [
+  {
+   "launchRodLength": 0.9411598289152607,
+   "launchRodAngle": 0,
+   "windAverage": 0,
+   "windStdDeviation": 0,
+   "randomSeed": 990,
+   "timeStep": 0.05,
+   "geodetic": "flat",
+   "stepper": "rk6",
+   "launchAltitude": 148.1907987035811,
+   "launchLatitude": -45.788690065965056,
+   "launchLongitude": -145.60627478174865,
+   "maxTime": 15.139891483588144,
+   "guideAwareRodClearance": true,
+   "expressions": [
+    {
+     "name": "X0b",
+     "symbol": "X0b",
+     "unit": "",
+     "expression": "(Aby%tnear(Vz[1:],10))"
+    },
+    {
+     "name": "X1a",
+     "symbol": "X1a",
+     "unit": "",
+     "expression": "Cdb"
+    },
+    {
+     "name": "X2b",
+     "symbol": "X2b",
+     "unit": "",
+     "expression": "((Twr^λ)^dθ)"
+    }
+   ]
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 0.9411598289152607,
+   "launchRodAngle": 0,
+   "windAverage": 0,
+   "windStdDeviation": 0,
+   "randomSeed": 990,
+   "timeStep": 0.05,
+   "geodetic": "flat",
+   "stepper": "rk6",
+   "launchAltitude": 148.1907987035811,
+   "launchLatitude": -45.788690065965056,
+   "launchLongitude": -145.60627478174865,
+   "maxTime": 15.139891483588144,
+   "guideAwareRodClearance": true
+  },
+  "samples": [
+   {}
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxAcceleration",
+   "maxMachNumber",
+   "timeToApogee",
+   "groundHitVelocity",
+   "launchRodVelocity",
+   "deploymentVelocity",
+   "optimumDelay"
+  ],
+  "expressions": [
+   {
+    "name": "X0b",
+    "symbol": "X0b",
+    "unit": "",
+    "expression": "(Aby%tnear(Vz[1:],10))",
+    "reduction": "apogee"
+   },
+   {
+    "name": "X1a",
+    "symbol": "X1a",
+    "unit": "",
+    "expression": "Cdb",
+    "reduction": "final"
+   },
+   {
+    "name": "X2b",
+    "symbol": "X2b",
+    "unit": "",
+    "expression": "((Twr^λ)^dθ)",
+    "reduction": "final"
+   }
+  ]
+ }
+}

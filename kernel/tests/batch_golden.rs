@@ -5,9 +5,11 @@
 //!
 //! Each recorded batch in tests/batches (a models buffer and a samples buffer the front end compiled, written by
 //! web/tests/engine/astraBatch.kernel.test.ts) flown natively, its whole answer hashed and held to the line in
-//! tests/batches/golden.txt. The web test flies the same buffers on the WASM build and must print the same lines.
+//! tests/batches/golden.txt (`astra_kernel::golden`'s lines). The web test flies the same buffers on the WASM build and
+//! must print the same lines.
 //!
 //! `ASTRA_WRITE_GOLDEN=1 cargo test --test batch_golden` rewrites golden.txt after a deliberate change.
+use astra_kernel::golden;
 use astra_kernel::layout::{
     BatchHeader, BatchModel, BatchResultRow, BatchSample, FlightBranchRow, FlightEventRow,
     FlightHeader, FlightRow, FlightWarningRow, REDUCE_APOGEE, REDUCE_BURNOUT, REDUCE_DEPLOYMENT,
@@ -16,26 +18,6 @@ use astra_kernel::layout::{
 };
 use astra_kernel::sim::expressions::reduce;
 use std::path::PathBuf;
-
-/// FNV-1a, 64 bits, over every byte of the answer but the failure weight of each of its `count` rows that flew: only a
-/// failed sample sets it, and the lines hold every other byte.
-fn fnv1a(bytes: &[u8], count: usize) -> u64 {
-    let row = size_of::<BatchResultRow>();
-    let at = core::mem::offset_of!(BatchResultRow, failure_w);
-    let weight = at..at + size_of::<f64>();
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for (i, b) in bytes.iter().enumerate() {
-        if i < count * row
-            && weight.contains(&(i % row))
-            && read::<BatchResultRow>(bytes, i / row * row).status == STATUS_OK
-        {
-            continue;
-        }
-        h ^= u64::from(*b);
-        h = h.wrapping_mul(0x0100_0000_01b3);
-    }
-    h
-}
 
 fn bytes_of<T: Copy>(value: &T) -> &[u8] {
     // SAFETY: T is a repr(C) layout struct of plain numbers.
@@ -257,21 +239,6 @@ fn a_batch_refuses_what_overruns_it_and_reports_a_bad_sample_in_its_row() {
     );
 }
 
-/// One golden line: each sample's status, whether any was flown again, the answer's hash.
-fn line(name: &str, count: usize, out: &[u8]) -> String {
-    let rows: Vec<BatchResultRow> = (0..count)
-        .map(|i| read(out, i * size_of::<BatchResultRow>()))
-        .collect();
-    let statuses: Vec<String> = rows.iter().map(|r| r.status.to_string()).collect();
-    format!(
-        "{name} samples={} statuses={} flown_again={} fnv={:016x}",
-        rows.len(),
-        statuses.join(","),
-        rows.iter().filter(|r| r.flown_again != 0).count(),
-        fnv1a(out, count)
-    )
-}
-
 #[test]
 fn batches_match_their_golden() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/batches");
@@ -279,15 +246,8 @@ fn batches_match_their_golden() {
     for name in recorded(&dir, ".samples.bin") {
         let model = std::fs::read(dir.join(format!("{name}.models.bin"))).expect("models");
         let samples = std::fs::read(dir.join(format!("{name}.samples.bin"))).expect("samples");
-        let h = read::<BatchHeader>(&samples, 0);
-        let count = h.sample_count as usize;
-        let size = astra_kernel::batch_size(count, h.expression_count as usize);
-        let mut answer = vec![0u8; size.expect("a batch's size")];
-        assert_eq!(
-            astra_kernel::batch(&model, &samples, &mut answer),
-            STATUS_OK
-        );
-        out.push_str(&line(&name, count, &answer));
+        let (count, answer) = golden::fly_batch(&model, &samples).expect("a recorded batch");
+        out.push_str(&golden::batch_line(&name, count, &answer));
         out.push('\n');
     }
     let golden = dir.join("golden.txt");

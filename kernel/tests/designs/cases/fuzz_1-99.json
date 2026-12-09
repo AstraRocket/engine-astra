@@ -1,0 +1,276 @@
+{
+ "id": "fuzz/1-99",
+ "source": "drawCase(1, 99)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-8",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "power",
+       "length": 0.08614685726548493,
+       "aftRadius": 0.030407800971297548,
+       "thickness": 0.0018402787214145066,
+       "children": [
+        {
+         "type": "masscomponent",
+         "id": "mass-2",
+         "name": "Mass",
+         "mass": 0.06270039280876517,
+         "length": 0.018165973463883583,
+         "radius": 0.005855248415842652,
+         "massComponentType": "tracker",
+         "position": {
+          "method": "bottom",
+          "offset": 0.04994973167730604
+         }
+        }
+       ],
+       "materialName": "Polystyrene, cast, bulk",
+       "density": 1050
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-3",
+       "name": "Body tube",
+       "length": 0.16339519380398085,
+       "outerRadius": 0.030407800971297548,
+       "thickness": 0.002050703660398722,
+       "motorMount": true,
+       "motorOverhang": 0.013632018705829979,
+       "children": [
+        {
+         "type": "tubefinset",
+         "id": "fins-4",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": -0.015827673034648077
+         },
+         "finCount": 6,
+         "length": 0.1429426112670132,
+         "outerRadius": 0.019099815868478094,
+         "thickness": 0.0033226043689252127,
+         "rotation": 0.45815498729236426,
+         "finish": "smooth",
+         "overrideSubcomponentsMass": true
+        },
+        {
+         "type": "parachute",
+         "id": "chute-5",
+         "name": "Parachute",
+         "diameter": 0.9958608636632562,
+         "cd": 0.6298904879949987,
+         "lineCount": 5,
+         "lineLength": 0.6861502163112163,
+         "length": 0.0628946633091765,
+         "radiusAuto": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "deployEvent": "ejection"
+        },
+        {
+         "type": "streamer",
+         "id": "streamer-6",
+         "name": "Streamer",
+         "stripLength": 1.8932498835027218,
+         "stripWidth": 0.08325920538511128,
+         "cdAuto": true,
+         "length": 0.03987061429627091,
+         "radius": 0.020745749482054644,
+         "position": {
+          "method": "middle",
+          "offset": 0
+         },
+         "deployEvent": "apogee"
+        },
+        {
+         "type": "launchlug",
+         "id": "lug-7",
+         "name": "Launch lug",
+         "length": 0.03183541938876297,
+         "outerRadius": 0.003076311443884202,
+         "thickness": 0.000655611024517566,
+         "angleOffset": 4.412179574221373,
+         "position": {
+          "method": "top",
+          "offset": 0
+         },
+         "instanceCount": 2,
+         "instanceSeparation": 0.024721889453940094,
+         "materialName": "Aluminum",
+         "density": 2700
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "tube-3",
+   {
+    "designation": "D12",
+    "manufacturer": "Estes",
+    "diameter": 0.024,
+    "length": 0.07,
+    "times": [
+     0,
+     0.049,
+     0.116,
+     0.184,
+     0.237,
+     0.282,
+     0.297,
+     0.311,
+     0.322,
+     0.348,
+     0.386,
+     0.442,
+     0.546,
+     0.718,
+     0.879,
+     1.066,
+     1.257,
+     1.436,
+     1.59,
+     1.612,
+     1.65
+    ],
+    "thrusts": [
+     0,
+     2.569,
+     9.369,
+     17.275,
+     24.258,
+     29.73,
+     27.01,
+     22.589,
+     17.99,
+     14.126,
+     12.099,
+     10.808,
+     9.876,
+     9.306,
+     9.105,
+     8.901,
+     8.698,
+     8.31,
+     8.294,
+     4.613,
+     0
+    ],
+    "masses": [
+     0.0426,
+     0.042521133467063446,
+     0.042020016690876634,
+     0.04088489897301462,
+     0.03950577998952975,
+     0.03798368303202192,
+     0.037450454775316756,
+     0.03701541043709508,
+     0.03673575286017436,
+     0.036212601496056256,
+     0.03558824640356474,
+     0.03478455595370535,
+     0.03343683359532712,
+     0.03136976495443844,
+     0.02951266269277002,
+     0.02740310495082008,
+     0.02529712649806126,
+     0.023389739389592917,
+     0.02178772648388595,
+     0.021609824596440928,
+     0.0215
+    ],
+    "cgX": 0.035,
+    "ejectionDelay": 1000000000
+   }
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.034688917167950424,
+  "machMax": 0.8967176070599816,
+  "machStep": 0.1,
+  "thetaDeg": 80.77029820997268,
+  "rollRate": 22.077236361801624,
+  "machAlt": [
+   [
+    0.19171454925090076,
+    420.09137850254774
+   ],
+   [
+    1.2077662836760283,
+    7517.409783322364
+   ]
+  ]
+ },
+ "flights": [
+  {
+   "launchRodLength": 1.716374920331873,
+   "launchRodAngle": 0,
+   "windAverage": 0,
+   "windStdDeviation": 1.069356278050691,
+   "randomSeed": 747,
+   "timeStep": 0.05,
+   "launchRodDirection": 1.6902805174142124,
+   "launchAltitude": 1227.4013692513108,
+   "temperature": 296.62853098940104,
+   "maxTime": 212.60443013627082,
+   "mainLowSpeedWarn": 4.229889064095914
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 1.716374920331873,
+   "launchRodAngle": 0,
+   "windAverage": 0,
+   "windStdDeviation": 1.069356278050691,
+   "randomSeed": 747,
+   "timeStep": 0.05,
+   "launchRodDirection": 1.6902805174142124,
+   "launchAltitude": 1227.4013692513108,
+   "temperature": 296.62853098940104,
+   "maxTime": 212.60443013627082,
+   "mainLowSpeedWarn": 4.229889064095914
+  },
+  "samples": [
+   {},
+   {
+    "windAverage": 3.2814697194844484,
+    "randomSeed": 35
+   },
+   {
+    "windAverage": 3.805943541228771
+   }
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "maxAcceleration",
+   "maxMachNumber",
+   "timeToApogee",
+   "flightTime",
+   "launchRodVelocity",
+   "deploymentVelocity",
+   "optimumDelay"
+  ]
+ }
+}

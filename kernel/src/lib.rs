@@ -5,7 +5,10 @@
 //! full, and the batch runner, which flies many samples of one compiled design for their summary figures alone.
 
 pub(crate) mod aero;
+pub mod api;
 pub(crate) mod bytes;
+pub mod front;
+pub mod golden;
 pub mod layout;
 pub mod sim;
 
@@ -25,12 +28,6 @@ const BUFFER_ALIGN: usize = 8;
 /// None for a size no allocation can have (past `isize::MAX` once aligned).
 fn buffer_layout(size: usize) -> Option<Layout> {
     Layout::from_size_align(size.max(1), BUFFER_ALIGN).ok()
-}
-
-/// The layout this kernel was built for; the front end refuses a kernel that disagrees with its generated layout.
-#[unsafe(no_mangle)]
-pub extern "C" fn astra_layout_version() -> u32 {
-    LAYOUT_VERSION
 }
 
 /// Memory for the front end to write a buffer into. Free it with `astra_free` and the same size. A null pointer for a
@@ -65,8 +62,8 @@ pub unsafe extern "C" fn astra_free(ptr: *mut u8, size: usize) {
     unsafe { dealloc(ptr, layout) }
 }
 
-/// Bytes in front of every answer the kernel allocates itself (`astra_flight`, `astra_expression_replay`): the
-/// answer's length, which `astra_answer_size` reports and `astra_free_answer` frees by, so the front end never restates
+/// Bytes in front of every answer the kernel allocates itself (each JSON call's, api.rs): the answer's
+/// length, which `astra_answer_size` reports and `astra_free_answer` frees by, so the front end never restates
 /// a size the kernel computed.
 const ANSWER_PREFIX: usize = 8;
 
@@ -88,7 +85,7 @@ fn answer(bytes: &[u8]) -> *mut u8 {
     }
 }
 
-/// The length of an answer `astra_flight` or `astra_expression_replay` returned.
+/// The length of an answer a JSON call (`astra_design_new`, `astra_design_call`, `astra_call`) returned.
 ///
 /// # Safety
 /// `ptr` must be a non-null answer from one of them that has not been freed.
@@ -98,7 +95,7 @@ pub unsafe extern "C" fn astra_answer_size(ptr: *const u8) -> usize {
     unsafe { ptr.sub(ANSWER_PREFIX).cast::<usize>().read() }
 }
 
-/// Frees an answer `astra_flight` or `astra_expression_replay` returned, by the length the kernel stored with it. A
+/// Frees an answer a JSON call returned, by the length the kernel stored with it. A
 /// null `ptr` is ignored.
 ///
 /// # Safety
@@ -114,6 +111,60 @@ pub unsafe extern "C" fn astra_free_answer(ptr: *mut u8) {
         let size = base.cast::<usize>().read();
         astra_free(base, size + ANSWER_PREFIX);
     }
+}
+
+/// A request the loader wrote into kernel memory.
+///
+/// # Safety
+/// `ptr` must point at `len` readable bytes (from `astra_alloc(len)`), or be null with `len` 0.
+unsafe fn request_bytes<'a>(ptr: *const u8, len: usize) -> &'a [u8] {
+    if ptr.is_null() || len == 0 {
+        return &[];
+    }
+    // SAFETY: the caller's contract above.
+    unsafe { core::slice::from_raw_parts(ptr, len) }
+}
+
+/// Builds a design from `{"tree": ..., "lengthUnit": ...}` (api.rs): an answer holding its handle or the refusal.
+///
+/// # Safety
+/// `ptr` and `len` as `request_bytes` takes them.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn astra_design_new(ptr: *const u8, len: usize) -> *mut u8 {
+    // SAFETY: the caller's contract above.
+    answer(&api::design_new_bytes(unsafe { request_bytes(ptr, len) }).to_bytes())
+}
+
+/// Frees a design and its tables; 0 for a handle that holds none.
+#[unsafe(no_mangle)]
+pub extern "C" fn astra_design_free(handle: u32) -> u32 {
+    u32::from(api::design_free(handle))
+}
+
+/// How many designs are live: a test's leak check.
+#[unsafe(no_mangle)]
+pub extern "C" fn astra_design_count() -> u32 {
+    api::design_count() as u32
+}
+
+/// One read or setter on a design, `{"method": ..., "args": [...]}` (api.rs): its answer.
+///
+/// # Safety
+/// `ptr` and `len` as `request_bytes` takes them.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn astra_design_call(handle: u32, ptr: *const u8, len: usize) -> *mut u8 {
+    // SAFETY: the caller's contract above.
+    answer(&api::design_call_bytes(handle, unsafe { request_bytes(ptr, len) }).to_bytes())
+}
+
+/// One helper without a design, `{"method": ..., "args": [...]}` (api.rs): its answer.
+///
+/// # Safety
+/// `ptr` and `len` as `request_bytes` takes them.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn astra_call(ptr: *const u8, len: usize) -> *mut u8 {
+    // SAFETY: the caller's contract above.
+    answer(&api::helper_bytes(unsafe { request_bytes(ptr, len) }).to_bytes())
 }
 
 /// Reads a model header and reports what arrived.
@@ -191,24 +242,6 @@ pub fn motor_timeline(bytes: &[u8], out: &mut [u8]) -> u32 {
         write_at(out, i * row, timeline);
     }
     STATUS_OK
-}
-
-/// # Safety
-/// `model` must address `len` bytes and `out` `out_len` writable bytes.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn astra_motor_timeline(
-    model: *const u8,
-    len: usize,
-    out: *mut u8,
-    out_len: usize,
-) -> u32 {
-    // SAFETY: the caller's contract above.
-    unsafe {
-        motor_timeline(
-            core::slice::from_raw_parts(model, len),
-            core::slice::from_raw_parts_mut(out, out_len),
-        )
-    }
 }
 
 /// A flight buffer's stage sets: the launch configuration's model, then the `stage_set_count` its header names, each
@@ -344,56 +377,6 @@ pub fn expression_replay(options: &[u8], rows: &[u8], count: usize) -> Vec<u8> {
     out
 }
 
-/// Replays a branch (`expression_replay`) and returns its answer in kernel memory, which the caller reads
-/// `astra_answer_size` bytes of and frees with `astra_free_answer`; a null pointer for a refused buffer.
-///
-/// # Safety
-/// `options` must address `options_len` bytes and `rows` `rows_len` bytes.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn astra_expression_replay(
-    options: *const u8,
-    options_len: usize,
-    rows: *const u8,
-    rows_len: usize,
-    count: usize,
-) -> *mut u8 {
-    // SAFETY: the caller's contract above.
-    let bytes = unsafe {
-        expression_replay(
-            core::slice::from_raw_parts(options, options_len),
-            core::slice::from_raw_parts(rows, rows_len),
-            count,
-        )
-    };
-    if bytes.is_empty() {
-        return core::ptr::null_mut();
-    }
-    answer(&bytes)
-}
-
-/// Flies a flight buffer (the stage sets' models) under an options buffer (FlightOptions and its levels) and returns
-/// the answer `flight` describes in kernel memory, which the caller reads `astra_answer_size` bytes of and frees with
-/// `astra_free_answer`.
-///
-/// # Safety
-/// `model` must address `len` bytes and `options` `options_len` bytes.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn astra_flight(
-    model: *const u8,
-    len: usize,
-    options: *const u8,
-    options_len: usize,
-) -> *mut u8 {
-    // SAFETY: the caller's contract above.
-    let bytes = unsafe {
-        flight(
-            core::slice::from_raw_parts(model, len),
-            core::slice::from_raw_parts(options, options_len),
-        )
-    };
-    answer(&bytes)
-}
-
 /// Bytes a batch's answer needs: a BatchResultRow per sample, then each sample's expression figures.
 pub fn batch_size(samples: usize, expressions: usize) -> Option<usize> {
     let rows = samples.checked_mul(size_of::<BatchResultRow>())?;
@@ -489,29 +472,6 @@ pub fn batch(models: &[u8], samples: &[u8], out: &mut [u8]) -> u32 {
     STATUS_OK
 }
 
-/// Flies a batch (`batch`): the models buffer, the samples buffer and an output of one BatchResultRow per sample.
-///
-/// # Safety
-/// `models`, `samples` and `out` must address `models_len`, `samples_len` and `out_len` bytes.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn astra_batch(
-    models: *const u8,
-    models_len: usize,
-    samples: *const u8,
-    samples_len: usize,
-    out: *mut u8,
-    out_len: usize,
-) -> u32 {
-    // SAFETY: the caller's contract above.
-    unsafe {
-        batch(
-            core::slice::from_raw_parts(models, models_len),
-            core::slice::from_raw_parts(samples, samples_len),
-            core::slice::from_raw_parts_mut(out, out_len),
-        )
-    }
-}
-
 /// Bytes a motor evaluation's output needs for this many motors and placements.
 pub fn motor_eval_size(motors: usize, placements: usize) -> usize {
     size_of::<layout::MotorEvalResult>()
@@ -603,28 +563,6 @@ pub fn motor_eval(bytes: &[u8], time: f64, pressure: f64, out: &mut [u8]) -> u32
     STATUS_OK
 }
 
-/// # Safety
-/// `model` must address `len` bytes and `out` `out_len` writable bytes.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn astra_motor_eval(
-    model: *const u8,
-    len: usize,
-    time: f64,
-    pressure: f64,
-    out: *mut u8,
-    out_len: usize,
-) -> u32 {
-    // SAFETY: the caller's contract above.
-    unsafe {
-        motor_eval(
-            core::slice::from_raw_parts(model, len),
-            time,
-            pressure,
-            core::slice::from_raw_parts_mut(out, out_len),
-        )
-    }
-}
-
 /// The whole rocket's CP, CNa and CN for a model buffer at a Mach number, angle of attack (rad) and roll angle (rad).
 pub fn aero_forces(bytes: &[u8], mach: f64, aoa: f64, theta: f64) -> AeroResult {
     match read_model(bytes) {
@@ -706,27 +644,6 @@ pub fn aero_sweep(model: &[u8], request: &[u8], out: &mut [u8]) -> u32 {
     status
 }
 
-/// # Safety
-/// `model`, `request` and `out` must point to `model_len`, `request_len` and `out_len` bytes, `out` writable.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn astra_aero_sweep(
-    model: *const u8,
-    model_len: usize,
-    request: *const u8,
-    request_len: usize,
-    out: *mut u8,
-    out_len: usize,
-) -> u32 {
-    // SAFETY: the caller's contract above.
-    unsafe {
-        aero_sweep(
-            core::slice::from_raw_parts(model, model_len),
-            core::slice::from_raw_parts(request, request_len),
-            core::slice::from_raw_parts_mut(out, out_len),
-        )
-    }
-}
-
 fn read_grid(grid: &[u8]) -> Option<(Vec<f64>, Vec<f64>)> {
     let g = read_at::<layout::TableGrid>(grid, 0)?;
     let (m, a) = (g.mach_count as usize, g.aoa_count as usize);
@@ -767,27 +684,6 @@ pub fn aero_table(model: &[u8], grid: &[u8], out: &mut [u8]) -> u32 {
     STATUS_OK
 }
 
-/// # Safety
-/// The pointers must address `model_len`, `grid_len` and `out_len` bytes, `out` writable.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn astra_aero_table(
-    model: *const u8,
-    model_len: usize,
-    grid: *const u8,
-    grid_len: usize,
-    out: *mut u8,
-    out_len: usize,
-) -> u32 {
-    // SAFETY: the caller's contract above.
-    unsafe {
-        aero_table(
-            core::slice::from_raw_parts(model, model_len),
-            core::slice::from_raw_parts(grid, grid_len),
-            core::slice::from_raw_parts_mut(out, out_len),
-        )
-    }
-}
-
 /// Interpolates a table (its grid buffer and its rows) at a Mach number and angle (rad) into `out`.
 pub fn aero_table_lookup(grid: &[u8], rows: &[u8], mach: f64, aoa: f64, out: &mut [u8]) -> u32 {
     let Some((machs, aoas)) = read_grid(grid) else {
@@ -805,31 +701,6 @@ pub fn aero_table_lookup(grid: &[u8], rows: &[u8], mach: f64, aoa: f64, out: &mu
     STATUS_OK
 }
 
-/// # Safety
-/// The pointers must address `grid_len`, `rows_len` and `out_len` bytes, `out` writable.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn astra_aero_table_lookup(
-    grid: *const u8,
-    grid_len: usize,
-    rows: *const u8,
-    rows_len: usize,
-    mach: f64,
-    aoa: f64,
-    out: *mut u8,
-    out_len: usize,
-) -> u32 {
-    // SAFETY: the caller's contract above.
-    unsafe {
-        aero_table_lookup(
-            core::slice::from_raw_parts(grid, grid_len),
-            core::slice::from_raw_parts(rows, rows_len),
-            mach,
-            aoa,
-            core::slice::from_raw_parts_mut(out, out_len),
-        )
-    }
-}
-
 /// Direct evaluation of a model buffer at a Mach number and angle (rad), what a table node holds, into `out`.
 pub fn aero_point(model: &[u8], mach: f64, aoa: f64, out: &mut [u8]) -> u32 {
     let m = match read_model(model) {
@@ -842,28 +713,6 @@ pub fn aero_point(model: &[u8], mach: f64, aoa: f64, out: &mut [u8]) -> u32 {
     let mut noses: Vec<_> = (0..m.bodies.len()).map(|_| None).collect();
     write_at(out, 0, aero::table::direct(&m, mach, aoa, &mut noses));
     STATUS_OK
-}
-
-/// # Safety
-/// `model` must address `len` bytes and `out` `out_len` writable bytes.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn astra_aero_point(
-    model: *const u8,
-    len: usize,
-    mach: f64,
-    aoa: f64,
-    out: *mut u8,
-    out_len: usize,
-) -> u32 {
-    // SAFETY: the caller's contract above.
-    unsafe {
-        aero_point(
-            core::slice::from_raw_parts(model, len),
-            mach,
-            aoa,
-            core::slice::from_raw_parts_mut(out, out_len),
-        )
-    }
 }
 
 /// The standard atmosphere's pressure (Pa) at an altitude (m), as ExtendedISAModel samples it.
@@ -879,59 +728,6 @@ pub fn worst_theta(bytes: &[u8], mach: f64, aoa: f64) -> f64 {
         Ok(model) => aero::sweep::worst_theta(&model, mach, aoa),
         Err(_) => f64::NAN,
     }
-}
-
-/// # Safety
-/// `model` must point to `len` readable bytes.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn astra_worst_theta(
-    model: *const u8,
-    len: usize,
-    mach: f64,
-    aoa: f64,
-) -> f64 {
-    // SAFETY: the caller's contract above.
-    worst_theta(
-        unsafe { core::slice::from_raw_parts(model, len) },
-        mach,
-        aoa,
-    )
-}
-
-/// # Safety
-/// `model` must point to `len` readable bytes and `out` to a writable, 8-byte aligned `AeroResult`.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn astra_aero_forces(
-    model: *const u8,
-    len: usize,
-    mach: f64,
-    aoa: f64,
-    theta: f64,
-    out: *mut AeroResult,
-) -> u32 {
-    // SAFETY: the caller's contract above.
-    let result = aero_forces(
-        unsafe { core::slice::from_raw_parts(model, len) },
-        mach,
-        aoa,
-        theta,
-    );
-    unsafe { out.write(result) };
-    result.status
-}
-
-/// # Safety
-/// `model` must point to `len` readable bytes and `out` to a writable, 8-byte aligned `CheckResult`.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn astra_check_model(
-    model: *const u8,
-    len: usize,
-    out: *mut CheckResult,
-) -> u32 {
-    // SAFETY: the caller's contract above.
-    let result = check_model(unsafe { core::slice::from_raw_parts(model, len) });
-    unsafe { out.write(result) };
-    result.status
 }
 
 #[cfg(test)]
@@ -1056,17 +852,17 @@ mod tests {
 
     #[test]
     fn an_answer_carries_its_size_and_frees_by_it() {
-        let bytes = header_bytes(&good());
-        // SAFETY: the buffers address their lengths; the answer is freed once, after its last read.
+        let request = br#"{"method":"isLengthUnit","args":["in"]}"#;
+        // SAFETY: the request addresses its length; the answer is freed once, after its last read.
         unsafe {
-            let out = astra_flight(bytes.as_ptr(), bytes.len(), [].as_ptr(), 0);
+            let out = astra_call(request.as_ptr(), request.len());
             assert!(!out.is_null());
-            assert_eq!(astra_answer_size(out), size_of::<layout::FlightHeader>());
-            let header = core::ptr::read_unaligned(out.cast::<layout::FlightHeader>());
-            assert_eq!(header.status, STATUS_BAD_INDEX);
+            let size = astra_answer_size(out);
+            let answer = core::slice::from_raw_parts(out, size);
+            let len = u64::from_le_bytes(answer[..8].try_into().unwrap()) as usize;
+            assert_eq!(&answer[8..8 + len], br#"{"ok":true}"#);
             astra_free_answer(out);
             astra_free_answer(core::ptr::null_mut());
-            assert!(astra_expression_replay(bytes.as_ptr(), 0, [].as_ptr(), 0, 0).is_null());
         }
     }
 
@@ -1082,17 +878,21 @@ mod tests {
     }
 
     #[test]
-    fn exports_round_trip_through_kernel_memory() {
-        let bytes = header_bytes(&good());
-        let model = astra_alloc(bytes.len());
-        let out = astra_alloc(size_of::<CheckResult>()).cast::<CheckResult>();
-        // SAFETY: both buffers were just allocated at these sizes.
+    fn a_design_lives_until_freed() {
+        let request = br#"{"tree":{"components":[]},"lengthUnit":"cm"}"#;
+        let before = astra_design_count();
+        // SAFETY: the request addresses its length; the answer is freed once, after its last read.
         unsafe {
-            core::ptr::copy_nonoverlapping(bytes.as_ptr(), model, bytes.len());
-            assert_eq!(astra_check_model(model, bytes.len(), out), STATUS_OK);
-            assert_eq!((*out).component_count, 7);
-            astra_free(out.cast::<u8>(), size_of::<CheckResult>());
-            astra_free(model, bytes.len());
+            let out = astra_design_new(request.as_ptr(), request.len());
+            let answer = core::slice::from_raw_parts(out, astra_answer_size(out));
+            let len = u64::from_le_bytes(answer[..8].try_into().unwrap()) as usize;
+            let v: serde_json::Value = serde_json::from_slice(&answer[8..8 + len]).unwrap();
+            astra_free_answer(out);
+            let handle = v["ok"].as_u64().expect("a handle") as u32;
+            assert_eq!(astra_design_count(), before + 1);
+            assert_eq!(astra_design_free(handle), 1);
+            assert_eq!(astra_design_free(handle), 0);
         }
+        assert_eq!(astra_design_count(), before);
     }
 }

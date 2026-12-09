@@ -1,0 +1,310 @@
+{
+ "id": "fuzz/1-191",
+ "source": "drawCase(1, 191)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-6",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "conical",
+       "length": 0.1376558778739844,
+       "aftRadius": 0.037368512626737356,
+       "thickness": 0.0005477522872388363,
+       "materialName": "Fiberglass",
+       "density": 1850
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-2",
+       "name": "Body tube",
+       "length": 0.23442242131523888,
+       "outerRadius": 0.037368512626737356,
+       "thickness": 0.001838626188458875,
+       "motorMount": true,
+       "motorOverhang": 0.025486387005075814,
+       "children": [
+        {
+         "type": "trapezoidfinset",
+         "id": "fins-3",
+         "name": "Fins",
+         "position": {
+          "method": "middle",
+          "offset": 0.13925794556369128
+         },
+         "finCount": 4,
+         "thickness": 0.0012343455434311182,
+         "crossSection": "square",
+         "rootChord": 0.2115153964339615,
+         "tipChord": 0.16161562214319528,
+         "sweep": 0.13600742168342053,
+         "height": 0.04130041066990597,
+         "rotation": 5.831845068419352
+        },
+        {
+         "type": "parachute",
+         "id": "chute-4",
+         "name": "Parachute",
+         "diameter": 0.7514884979231284,
+         "cd": 1.344096743967384,
+         "lineCount": 1,
+         "lineLength": 0.7685168869793415,
+         "drogue": true,
+         "length": 0.0910092659881653,
+         "radius": 0.028716907652065936,
+         "position": {
+          "method": "top",
+          "offset": 0
+         },
+         "deployEvent": "ejection",
+         "deployDelay": 0
+        },
+        {
+         "type": "masscomponent",
+         "id": "mass-5",
+         "name": "Mass",
+         "mass": 0.011831558874808253,
+         "length": 0.07681839983771681,
+         "radius": 0.009204214967787266,
+         "massComponentType": "masscomponent",
+         "position": {
+          "method": "top",
+          "offset": 0
+         }
+        }
+       ],
+       "materialName": "Fiberglass",
+       "density": 1850
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "tube-2",
+   {
+    "designation": "C6",
+    "manufacturer": "Klima",
+    "diameter": 0.018,
+    "length": 0.07,
+    "times": [
+     0,
+     0.046,
+     0.168,
+     0.235,
+     0.291,
+     0.418,
+     0.505,
+     0.582,
+     0.679,
+     0.786,
+     1.26,
+     1.357,
+     1.423,
+     1.469,
+     1.618,
+     1.701
+    ],
+    "thrusts": [
+     0,
+     0.953,
+     5.259,
+     10.023,
+     15,
+     9.87,
+     7.546,
+     6.631,
+     6.136,
+     5.716,
+     5.678,
+     5.488,
+     4.992,
+     4.116,
+     1.22,
+     0
+    ],
+    "masses": [
+     0.0205,
+     0.020478946799703926,
+     0.02011498259994153,
+     0.019623257487848177,
+     0.01895028890040155,
+     0.017433424020545096,
+     0.016705753035030038,
+     0.016181498187956653,
+     0.015586757045718002,
+     0.014977721261688837,
+     0.012384008094614058,
+     0.011863848339445517,
+     0.011531669006884985,
+     0.011330459617276755,
+     0.010948630116838828,
+     0.010900000000000002
+    ],
+    "cgX": 0.035,
+    "ejectionDelay": 0
+   }
+  ],
+  [
+   "setMotorIgnitionById",
+   "tube-2",
+   "burnout",
+   0
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.4185435849404894,
+  "machMax": 2.4936519540078006,
+  "machStep": 0.1,
+  "thetaDeg": 4.797177761793137
+ },
+ "flights": [
+  {
+   "launchRodLength": 2.636402559117414,
+   "launchRodAngle": 0.0358798437518999,
+   "windAverage": 0,
+   "windStdDeviation": 0.08990926761180162,
+   "randomSeed": 146,
+   "timeStep": 0.01,
+   "windDirection": 1.1879887136165053,
+   "geodetic": "wgs84",
+   "maxAngleStep": 0.4162040727911517,
+   "stepper": "rk4",
+   "maxTime": 39.10699856327847,
+   "mainLowSpeedWarn": 4.299958681687713,
+   "series": "full",
+   "expressions": [
+    {
+     "name": "X0b",
+     "symbol": "X0b",
+     "unit": "",
+     "expression": "round(Vz)"
+    },
+    {
+     "name": "X1b",
+     "symbol": "X1b",
+     "unit": "",
+     "expression": "(((g*Al)*(ρ/ρ))*t[0])"
+    },
+    {
+     "name": "X2b",
+     "symbol": "X2b",
+     "unit": "",
+     "expression": "((Vt^(Al-Vs))^sinh(sin(sinh(sin(g)))))"
+    },
+    {
+     "name": "X3a",
+     "symbol": "X3a",
+     "unit": "",
+     "expression": "(abs(Cdp)+(exp(sin(Vz))/t[0.5]))"
+    },
+    {
+     "name": "X4a",
+     "symbol": "X4a",
+     "unit": "",
+     "expression": "0"
+    },
+    {
+     "name": "X5",
+     "symbol": "X5",
+     "unit": "",
+     "expression": "P"
+    }
+   ]
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 2.636402559117414,
+   "launchRodAngle": 0.0358798437518999,
+   "windAverage": 0,
+   "windStdDeviation": 0.08990926761180162,
+   "randomSeed": 146,
+   "timeStep": 0.01,
+   "windDirection": 1.1879887136165053,
+   "geodetic": "wgs84",
+   "maxAngleStep": 0.4162040727911517,
+   "stepper": "rk4",
+   "maxTime": 39.10699856327847,
+   "mainLowSpeedWarn": 4.299958681687713
+  },
+  "samples": [
+   {},
+   {
+    "windAverage": 0.4555434510111809
+   },
+   {
+    "windAverage": 2.4781296215951443
+   }
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "timeToApogee",
+   "flightTime",
+   "groundHitVelocity",
+   "launchRodVelocity",
+   "deploymentVelocity",
+   "optimumDelay"
+  ],
+  "expressions": [
+   {
+    "name": "X0b",
+    "symbol": "X0b",
+    "unit": "",
+    "expression": "round(Vz)",
+    "reduction": "max"
+   },
+   {
+    "name": "X1b",
+    "symbol": "X1b",
+    "unit": "",
+    "expression": "(((g*Al)*(ρ/ρ))*t[0])",
+    "reduction": "final"
+   },
+   {
+    "name": "X2b",
+    "symbol": "X2b",
+    "unit": "",
+    "expression": "((Vt^(Al-Vs))^sinh(sin(sinh(sin(g)))))",
+    "reduction": "max"
+   },
+   {
+    "name": "X3a",
+    "symbol": "X3a",
+    "unit": "",
+    "expression": "(abs(Cdp)+(exp(sin(Vz))/t[0.5]))",
+    "reduction": "max"
+   },
+   {
+    "name": "X4a",
+    "symbol": "X4a",
+    "unit": "",
+    "expression": "0",
+    "reduction": "final"
+   },
+   {
+    "name": "X5",
+    "symbol": "X5",
+    "unit": "",
+    "expression": "P",
+    "reduction": "final"
+   }
+  ]
+ }
+}

@@ -1,0 +1,57 @@
+{
+ "id": "warnings/overlapping-tube-fins",
+ "source": "hand-written: a design that raises a warning no other design reaches",
+ "input": {
+  "tree": {
+   "name": "overlapping-tube-fins",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-48",
+     "name": "Sustainer",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-45",
+       "name": "Nose",
+       "shape": "ogive",
+       "length": 0.1,
+       "aftRadius": 0.02,
+       "thickness": 0.002
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-47",
+       "name": "Body",
+       "length": 0.3,
+       "outerRadius": 0.02,
+       "thickness": 0.001,
+       "children": [
+        {
+         "type": "tubefinset",
+         "id": "tf-46",
+         "name": "Tube fins",
+         "finCount": 8,
+         "length": 0.08,
+         "outerRadius": 0.02,
+         "thickness": 0.001,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ]
+ ]
+}

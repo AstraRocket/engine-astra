@@ -1,0 +1,749 @@
+{
+ "id": "ork/public_examples_airstart-timing_ork__2",
+ "source": "public/examples/airstart-timing.ork [Airstart @1s]",
+ "input": {
+  "tree": {
+   "name": "Airstart timing",
+   "components": [
+    {
+     "type": "stage",
+     "id": "00000000-0000-4000-8000-000000000006",
+     "name": "Sustainer",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "00000000-0000-4000-8000-000000000007",
+       "name": "Nose cone",
+       "density": 1320.9443228835382,
+       "materialName": "Fiberglass",
+       "materialGroup": "Custom",
+       "shearModulus": 0,
+       "appearance": {
+        "paint": "#cccccc",
+        "alpha": 255,
+        "shine": 0.3
+       },
+       "length": 0.5334,
+       "aftRadius": 0.09743439999999999,
+       "thickness": 0.003175,
+       "shape": "ogive",
+       "shapeParameter": 1,
+       "shoulderRadius": 0.0962025,
+       "shoulderLength": 0.15239999999999998,
+       "children": [
+        {
+         "type": "masscomponent",
+         "id": "00000000-0000-4000-8000-000000000008",
+         "name": "Mass component",
+         "position": {
+          "method": "top",
+          "offset": 0.17779999999999996
+         },
+         "mass": 4.082331330000001,
+         "length": 0.1012,
+         "radius": 0.037899999999999996
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000009",
+       "name": "Body tube",
+       "density": 958.7050344900001,
+       "materialName": "Kraft phenolic",
+       "materialGroup": "Custom",
+       "shearModulus": 0,
+       "appearance": {
+        "paint": "#d4b991",
+        "alpha": 255,
+        "shine": 0.30000001192092896,
+        "decal": {
+         "name": "decals/patriot.png",
+         "offset": [
+          0,
+          0
+         ],
+         "center": [
+          0,
+          0
+         ],
+         "scale": [
+          1,
+          0.4999999999999998
+         ],
+         "rotation": 0,
+         "edgeMode": "REPEAT",
+         "hash": "yup7pylh5i14tv3fgfhl31mx"
+        }
+       },
+       "length": 0.762,
+       "outerRadius": 0.09743439999999999,
+       "thickness": 0.002032000000000006,
+       "children": [
+        {
+         "type": "parachute",
+         "id": "00000000-0000-4000-8000-000000000010",
+         "name": "Elliptical 16-Gore 96\" Parachute",
+         "overrideMass": 0.316097182565,
+         "position": {
+          "method": "top",
+          "offset": 0.20319999999999994
+         },
+         "length": 0.03417220767680481,
+         "radiusAuto": true,
+         "radius": 0.09540239999999998,
+         "diameter": 2.4383999999999997,
+         "cd": 1.5,
+         "lineCount": 16,
+         "lineLength": 3.6576,
+         "surfaceDensity": 0.035653924,
+         "surfaceMaterialName": "Ripstop nylon, lightweight, 3 mil",
+         "lineDensity": 0.000656168,
+         "lineMaterialName": "Spectra #200 [Round 1.5 mm, 1/16 in]",
+         "deployEvent": "altitude",
+         "deployAltitude": 182.88,
+         "deployDelay": 0
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000011",
+       "name": "AV Bay",
+       "density": 958.7050344900001,
+       "materialName": "Kraft phenolic",
+       "materialGroup": "Custom",
+       "shearModulus": 0,
+       "appearance": {
+        "paint": "#ffffff",
+        "alpha": 255,
+        "shine": 0.30000001192092896
+       },
+       "length": 0.0508,
+       "outerRadius": 0.09743439999999999,
+       "thickness": 0.002032000000000006,
+       "children": [
+        {
+         "type": "tubecoupler",
+         "id": "00000000-0000-4000-8000-000000000012",
+         "name": "Tube coupler",
+         "density": 1250,
+         "materialName": "Vulcanized Fiber",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "position": {
+          "method": "bottom",
+          "offset": 0.17779999999999996
+         },
+         "length": 0.4064,
+         "thickness": 0.001689099999999999,
+         "outerRadius": 0.0950341,
+         "children": [
+          {
+           "type": "bulkhead",
+           "id": "00000000-0000-4000-8000-000000000013",
+           "name": "Bulkhead",
+           "density": 630,
+           "materialName": "Plywood (birch)",
+           "materialGroup": "Woods",
+           "shearModulus": 613000000,
+           "position": {
+            "method": "top",
+            "offset": 0
+           },
+           "length": 0.009524999999999999,
+           "outerRadiusAuto": true,
+           "instanceSeparation": 0,
+           "outerRadius": 0.093345
+          },
+          {
+           "type": "bulkhead",
+           "id": "00000000-0000-4000-8000-000000000014",
+           "name": "Bulkhead",
+           "density": 630,
+           "materialName": "Plywood (birch)",
+           "materialGroup": "Woods",
+           "shearModulus": 613000000,
+           "position": {
+            "method": "bottom",
+            "offset": 0
+           },
+           "length": 0.009524999999999999,
+           "outerRadiusAuto": true,
+           "instanceSeparation": 0,
+           "outerRadius": 0.093345
+          }
+         ]
+        },
+        {
+         "type": "masscomponent",
+         "id": "00000000-0000-4000-8000-000000000015",
+         "name": "electronics",
+         "position": {
+          "method": "top",
+          "offset": 0
+         },
+         "mass": 0.34019427750000003,
+         "length": 0.025,
+         "radius": 0.0125
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000016",
+       "name": "Body tube",
+       "density": 958.7050344900001,
+       "materialName": "Kraft phenolic",
+       "materialGroup": "Custom",
+       "shearModulus": 0,
+       "appearance": {
+        "paint": "#d4b991",
+        "alpha": 255,
+        "shine": 0.30000001192092896,
+        "decal": {
+         "name": "decals/patriot.png",
+         "offset": [
+          0,
+          0.7
+         ],
+         "center": [
+          0,
+          0
+         ],
+         "scale": [
+          1,
+          0.7142857142857143
+         ],
+         "rotation": 0,
+         "edgeMode": "CLAMP",
+         "hash": "yup7pylh5i14tv3fgfhl31mx"
+        }
+       },
+       "length": 1.2191999999999998,
+       "outerRadius": 0.09743439999999999,
+       "thickness": 0.002032000000000006,
+       "children": [
+        {
+         "type": "parachute",
+         "id": "00000000-0000-4000-8000-000000000017",
+         "name": "Elliptical 12-Gore 18\" Parachute",
+         "overrideMass": 0.020128161401,
+         "position": {
+          "method": "top",
+          "offset": 0.07619999999999999
+         },
+         "length": 0.003456875814458316,
+         "radiusAuto": true,
+         "radius": 0.09540239999999998,
+         "diameter": 0.4572,
+         "cd": 1.5,
+         "lineCount": 12,
+         "lineLength": 0.6858,
+         "surfaceDensity": 0.035653924,
+         "surfaceMaterialName": "Ripstop nylon, lightweight, 3 mil",
+         "lineDensity": 0.000656168,
+         "lineMaterialName": "Spectra #200 [Round 1.5 mm, 1/16 in]",
+         "drogue": true,
+         "deployEvent": "apogee",
+         "deployAltitude": 200,
+         "deployDelay": 0
+        },
+        {
+         "type": "trapezoidfinset",
+         "id": "00000000-0000-4000-8000-000000000018",
+         "name": "Trapezoidal fin set",
+         "density": 680,
+         "materialName": "Cardboard",
+         "materialGroup": "PaperProducts",
+         "shearModulus": 400000000,
+         "appearance": {
+          "paint": "#ff0000",
+          "alpha": 255,
+          "shine": 0
+         },
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 3,
+         "rootChord": 0.34036,
+         "tipChord": 0.14604999999999999,
+         "sweep": 0.19511278578068486,
+         "height": 0.12191999999999999,
+         "thickness": 0.003,
+         "filletDensity": 680,
+         "filletMaterialGroup": "PaperProducts",
+         "filletMaterialName": "Cardboard",
+         "filletShearModulus": 400000000,
+         "tabHeight": 0.0682625,
+         "tabLength": 0.2413,
+         "tabOffsetMethod": "middle",
+         "tabOffset": -0.004762500000000003
+        },
+        {
+         "type": "centeringring",
+         "id": "00000000-0000-4000-8000-000000000019",
+         "name": "Centering ring",
+         "density": 630,
+         "materialName": "Plywood (birch)",
+         "materialGroup": "Woods",
+         "shearModulus": 613000000,
+         "position": {
+          "method": "bottom",
+          "offset": -0.2667
+         },
+         "length": 0.009524999999999999,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "instanceSeparation": 0,
+         "outerRadius": 0.09540239999999998,
+         "innerRadius": 0.028905199999999995
+        },
+        {
+         "type": "centeringring",
+         "id": "00000000-0000-4000-8000-000000000020",
+         "name": "Centering ring",
+         "density": 630,
+         "materialName": "Plywood (birch)",
+         "materialGroup": "Woods",
+         "shearModulus": 613000000,
+         "appearance": {
+          "paint": "#ff3300",
+          "alpha": 255,
+          "shine": 0
+         },
+         "position": {
+          "method": "bottom",
+          "offset": -0.0127
+         },
+         "length": 0.009524999999999999,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "instanceSeparation": 0,
+         "outerRadius": 0.09540239999999998,
+         "innerRadius": 0.028905199999999995
+        },
+        {
+         "type": "innertube",
+         "id": "00000000-0000-4000-8000-000000000021",
+         "name": "54mm center",
+         "density": 958.7050344900001,
+         "materialName": "Kraft phenolic",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "appearance": {
+          "paint": "#ff3300",
+          "alpha": 255,
+          "shine": 0
+         },
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "length": 0.36829999999999996,
+         "outerRadius": 0.028905199999999995,
+         "thickness": 0.0015747999999999943,
+         "motorMount": true
+        },
+        {
+         "type": "innertube",
+         "id": "00000000-0000-4000-8000-000000000022",
+         "name": "38mm airstart",
+         "density": 1250,
+         "materialName": "Vulcanized Fiber",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "appearance": {
+          "paint": "#ff3300",
+          "alpha": 255,
+          "shine": 0
+         },
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "length": 0.35559999999999803,
+         "outerRadius": 0.0209423,
+         "thickness": 0.0015748000000000012,
+         "cluster": "3-ring",
+         "clusterScale": 2.5,
+         "clusterRotation": 0.4799655442984406,
+         "motorMount": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "designer": "Kevin Ruland (an adaptation of a 1/2 Sport Scale Patriot Missile)",
+   "comment": "This file demonstrates the effect of different airstart timings on overall altitude.",
+   "designType": "original",
+   "docExtra": [
+    "<docprefs>\n    \n  </docprefs>"
+   ],
+   "documentMaterials": [
+    {
+     "name": "Cardboard",
+     "type": "bulk",
+     "density": 680,
+     "group": "Custom"
+    },
+    {
+     "name": "Fiberglass",
+     "type": "bulk",
+     "density": 1320.9443228835382,
+     "group": "Custom"
+    },
+    {
+     "name": "Kraft phenolic",
+     "type": "bulk",
+     "density": 958.7050344900001,
+     "group": "Custom"
+    },
+    {
+     "name": "Plywood (birch)",
+     "type": "bulk",
+     "density": 630,
+     "group": "Custom"
+    },
+    {
+     "name": "Ripstop nylon, lightweight, 3 mil",
+     "type": "surface",
+     "density": 0.035653924,
+     "group": "Custom"
+    },
+    {
+     "name": "Spectra #200 [Round 1.5 mm, 1/16 in]",
+     "type": "line",
+     "density": 0.000656168,
+     "group": "Custom"
+    },
+    {
+     "name": "Vulcanized Fiber",
+     "type": "bulk",
+     "density": 1250,
+     "group": "Custom"
+    }
+   ],
+   "photoStudio": {}
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "00000000-0000-4000-8000-000000000021",
+   {
+    "designation": "K550",
+    "manufacturer": "AeroTech",
+    "diameter": 0.054,
+    "length": 0.41,
+    "times": [
+     0,
+     0.065,
+     0.196,
+     0.327,
+     0.458,
+     0.591,
+     0.723,
+     0.854,
+     0.985,
+     1.117,
+     1.249,
+     1.381,
+     1.512,
+     1.644,
+     1.775,
+     1.907,
+     2.04,
+     2.171,
+     2.302,
+     2.433,
+     2.566,
+     2.698,
+     2.829,
+     2.96,
+     3.092,
+     3.224,
+     3.356
+    ],
+    "thrusts": [
+     0,
+     604.264,
+     642.625,
+     682.197,
+     732.995,
+     758.236,
+     780.289,
+     794.452,
+     797.939,
+     797.601,
+     773.842,
+     711.608,
+     646.522,
+     590.724,
+     537.505,
+     491.012,
+     445.836,
+     401.461,
+     364.291,
+     319.614,
+     255.577,
+     172.573,
+     103.501,
+     51.795,
+     26.814,
+     15.203,
+     0
+    ],
+    "masses": [
+     1.4873599999999998,
+     1.476614139467458,
+     1.4319251832533013,
+     1.3844430799148713,
+     1.3337220828392495,
+     1.279459846815622,
+     1.2238976241394048,
+     1.167458332752892,
+     1.1103864589334764,
+     1.0527651991107165,
+     0.9960141772625288,
+     0.9423687027500011,
+     0.8936928285517903,
+     0.8490109821357366,
+     0.8085748435696398,
+     0.7714310268748997,
+     0.7373414275477241,
+     0.7069739942530312,
+     0.6795291634790785,
+     0.6550177590159364,
+     0.6340879702704862,
+     0.618625780420583,
+     0.6087311876397764,
+     0.6031653223989781,
+     0.6003264405073255,
+     0.5988090404584562,
+     0.5982599999999998
+    ],
+    "cgX": 0.205,
+    "ejectionDelay": 1000000000,
+    "curveSrc": "Certified · RASP",
+    "type": "reload",
+    "code": "K550W",
+    "publishedNozzleExit": 0.03175
+   }
+  ],
+  [
+   "setMotorIgnitionById",
+   "00000000-0000-4000-8000-000000000021",
+   "automatic",
+   0
+  ],
+  [
+   "setMotorById",
+   "00000000-0000-4000-8000-000000000022",
+   {
+    "designation": "I211",
+    "manufacturer": "AeroTech",
+    "diameter": 0.038,
+    "length": 0.248,
+    "times": [
+     0,
+     0.044,
+     0.134,
+     0.226,
+     0.318,
+     0.408,
+     0.499,
+     0.591,
+     0.682,
+     0.773,
+     0.864,
+     0.955,
+     1.047,
+     1.138,
+     1.228,
+     1.32,
+     1.411,
+     1.502,
+     1.593,
+     1.684,
+     1.776,
+     1.867,
+     1.957,
+     2.049,
+     2.141,
+     2.232,
+     2.324
+    ],
+    "thrusts": [
+     0,
+     257.326,
+     295.533,
+     296.087,
+     298.204,
+     295.082,
+     287.669,
+     282.578,
+     272.875,
+     266.997,
+     257.602,
+     250.495,
+     238.574,
+     228.571,
+     215.135,
+     198.047,
+     180.631,
+     161.261,
+     146.708,
+     134.484,
+     101.241,
+     52.688,
+     35.461,
+     24.321,
+     11.165,
+     4.587,
+     0
+    ],
+    "masses": [
+     0.46637,
+     0.46306767370205226,
+     0.44855523057824864,
+     0.4326802094550563,
+     0.4167335170201773,
+     0.4011598728701337,
+     0.38569280265274436,
+     0.3703912861887353,
+     0.35564874511465805,
+     0.3413197467390183,
+     0.3273961162879814,
+     0.31391047323246557,
+     0.3007872172477143,
+     0.2883885006145342,
+     0.2767413028865594,
+     0.26565433324773235,
+     0.2556036611497341,
+     0.24652934369551496,
+     0.23835539264647482,
+     0.23089214263305888,
+     0.22456690117018657,
+     0.22048139869744518,
+     0.2181675042887078,
+     0.21656336563080794,
+     0.2156111648945624,
+     0.21519308360415818,
+     0.21506999999999998
+    ],
+    "cgX": 0.125,
+    "ejectionDelay": 1000000000,
+    "curveSrc": "Certified · RASP",
+    "type": "reload",
+    "code": "I211W",
+    "publishedNozzleExit": 0.011125
+   }
+  ],
+  [
+   "setMotorIgnitionById",
+   "00000000-0000-4000-8000-000000000022",
+   "automatic",
+   1
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.1,
+  "machMax": 2,
+  "machStep": 0.1
+ },
+ "flights": [
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "stepper": "rk6"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "windLevels": [
+    {
+     "altitude": 0,
+     "speed": 3,
+     "direction": 1,
+     "stddev": 0.5
+    },
+    {
+     "altitude": 500,
+     "speed": 8,
+     "direction": 1.4,
+     "stddev": 1
+    }
+   ],
+   "geodetic": "wgs84",
+   "gravityModel": "wgs"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0.08,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "guideAwareRodClearance": true,
+   "railExitMinSpeed": 15
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full"
+  },
+  "samples": [
+   {
+    "windAverage": 0
+   },
+   {
+    "windAverage": 4
+   },
+   {
+    "windAverage": 8,
+    "launchRodAngle": 0.05
+   }
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "timeToApogee",
+   "flightTime",
+   "groundHitVelocity"
+  ]
+ }
+}

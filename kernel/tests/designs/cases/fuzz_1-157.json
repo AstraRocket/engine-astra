@@ -1,0 +1,290 @@
+{
+ "id": "fuzz/1-157",
+ "source": "drawCase(1, 157)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-6",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "power",
+       "length": 0.06901928597628393,
+       "aftRadius": 0.02782343270303682,
+       "thickness": 0.0011631320286542178,
+       "shapeParameter": 0.9665926604066044,
+       "filled": true,
+       "materialName": "Cardboard",
+       "density": 680,
+       "overrideSubcomponentsCG": true
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-2",
+       "name": "Body tube",
+       "length": 0.46420473059552886,
+       "outerRadius": 0.02782343270303682,
+       "thickness": 0.0005642661580117419,
+       "motorMount": true,
+       "children": [
+        {
+         "type": "trapezoidfinset",
+         "id": "fins-3",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 6,
+         "thickness": 0.004949620997300372,
+         "crossSection": "airfoil",
+         "rootChord": 0.1650433394686327,
+         "tipChord": 0.09347530445764114,
+         "sweep": 0.2139394144844409,
+         "height": 0.016988258550007997,
+         "rotation": 1.9052220818120986,
+         "materialName": "Cardboard",
+         "density": 680
+        },
+        {
+         "type": "parachute",
+         "id": "chute-4",
+         "name": "Parachute",
+         "diameter": 0.6040738333715125,
+         "cdAuto": true,
+         "lineCount": 7,
+         "lineLength": 0.6062413204461337,
+         "surfaceDensity": 0.030399096813052896,
+         "lineDensity": 0.0011574570495868101,
+         "length": 0.10985354651865394,
+         "radiusAuto": true,
+         "position": {
+          "method": "top",
+          "offset": 0.16893329095923879
+         },
+         "deployEvent": "apogee"
+        },
+        {
+         "type": "launchlug",
+         "id": "lug-5",
+         "name": "Launch lug",
+         "length": 0.1205917209109218,
+         "outerRadius": 0.003725235844563112,
+         "thickness": 0.000505280876159668,
+         "angleOffset": 2.310486406944692,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finish": "polished"
+        }
+       ],
+       "materialName": "Plywood (birch)",
+       "density": 630
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setRogersKbf",
+   true
+  ],
+  [
+   "setMotorById",
+   "tube-2",
+   {
+    "designation": "B6",
+    "manufacturer": "Estes",
+    "diameter": 0.018,
+    "length": 0.07,
+    "times": [
+     0,
+     0.036,
+     0.064,
+     0.082,
+     0.111,
+     0.135,
+     0.146,
+     0.172,
+     0.181,
+     0.191,
+     0.211,
+     0.239,
+     0.264,
+     0.275,
+     0.333,
+     0.394,
+     0.445,
+     0.556,
+     0.667,
+     0.723,
+     0.78,
+     0.793,
+     0.812,
+     0.833,
+     0.857
+    ],
+    "thrusts": [
+     0,
+     1.364,
+     2.727,
+     4.215,
+     6.694,
+     9.05,
+     9.545,
+     11.901,
+     12.149,
+     11.901,
+     9.174,
+     7.314,
+     6.074,
+     5.95,
+     5.207,
+     4.835,
+     4.835,
+     4.339,
+     4.587,
+     4.339,
+     4.339,
+     4.091,
+     2.603,
+     1.24,
+     0
+    ],
+    "masses": [
+     0.0156,
+     0.015568231146029048,
+     0.015494121935279121,
+     0.01541327905248354,
+     0.01520860272446334,
+     0.0149641409273379,
+     0.014831806285852725,
+     0.014471057957838993,
+     0.014331021129026424,
+     0.014175424652568018,
+     0.01390272646201825,
+     0.013604043336414531,
+     0.01338750221096493,
+     0.013301931265591562,
+     0.012883272581620276,
+     0.012486962856828944,
+     0.012167896269323776,
+     0.01150907685007942,
+     0.010868067242909691,
+     0.0105446750086619,
+     0.010224653492261709,
+     0.010153751962718768,
+     0.010071466335047921,
+     0.010019253850891485,
+     0.009999999999999998
+    ],
+    "cgX": 0.035,
+    "ejectionDelay": 0
+   }
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.0719778950093314,
+  "machMax": 2.411481720232405,
+  "machStep": 0.25
+ },
+ "flights": [
+  {
+   "launchRodLength": 2.84753908123821,
+   "launchRodAngle": 0.0679524807492271,
+   "windAverage": 0.963382177054882,
+   "windStdDeviation": 0,
+   "randomSeed": 533,
+   "timeStep": 0.1,
+   "launchRodDirection": 0.07956712385639549,
+   "launchLatitude": -21.9496117439121,
+   "launchLongitude": -123.25417933054268,
+   "maxTime": 150.29159920290112,
+   "guideAwareRodClearance": true,
+   "dragLookup": [
+    "Mach,CD",
+    "0,0.755",
+    "0.5,0.729",
+    "1,0.689",
+    "1.5,0.840",
+    "3,0.892"
+   ],
+   "expressions": [
+    {
+     "name": "X0",
+     "symbol": "X0",
+     "unit": "",
+     "expression": "(cbrt(sinh(sin(Cd)))+max(Az[t-1:t]))"
+    }
+   ]
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 2.84753908123821,
+   "launchRodAngle": 0.0679524807492271,
+   "windAverage": 0.963382177054882,
+   "windStdDeviation": 0,
+   "randomSeed": 533,
+   "timeStep": 0.1,
+   "launchRodDirection": 0.07956712385639549,
+   "launchLatitude": -21.9496117439121,
+   "launchLongitude": -123.25417933054268,
+   "maxTime": 150.29159920290112,
+   "guideAwareRodClearance": true,
+   "dragLookup": [
+    "Mach,CD",
+    "0,0.755",
+    "0.5,0.729",
+    "1,0.689",
+    "1.5,0.840",
+    "3,0.892"
+   ]
+  },
+  "samples": [
+   {},
+   {
+    "windAverage": 0.7513933125883341,
+    "randomSeed": 84
+   },
+   {
+    "windAverage": 3.1553227603435516,
+    "launchRodAngle": 0.0994278202066198
+   }
+  ],
+  "metrics": [
+   "maxVelocity",
+   "maxAcceleration",
+   "maxMachNumber",
+   "timeToApogee",
+   "flightTime",
+   "groundHitVelocity",
+   "launchRodVelocity",
+   "deploymentVelocity",
+   "optimumDelay"
+  ],
+  "expressions": [
+   {
+    "name": "X0",
+    "symbol": "X0",
+    "unit": "",
+    "expression": "(cbrt(sinh(sin(Cd)))+max(Az[t-1:t]))",
+    "reduction": "min"
+   }
+  ]
+ }
+}

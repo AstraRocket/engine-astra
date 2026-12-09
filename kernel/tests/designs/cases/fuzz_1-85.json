@@ -1,0 +1,268 @@
+{
+ "id": "fuzz/1-85",
+ "source": "drawCase(1, 85)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-8",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "conical",
+       "length": 0.2625260427001122,
+       "aftRadius": 0.03820925878547132,
+       "thickness": 0.003055135944392532,
+       "shoulderLength": 0.06262182731284505,
+       "shoulderRadius": 0.03662887577949536,
+       "shoulderThickness": 0.0010233337930403651,
+       "materialName": "Balsa",
+       "density": 170,
+       "overrideCGX": 0.050090109813027084
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-2",
+       "name": "Body tube",
+       "length": 0.2696295354532291,
+       "outerRadius": 0.03820925878547132,
+       "thickness": 0.000444552229042165,
+       "children": [
+        {
+         "type": "innertube",
+         "id": "mount-3",
+         "name": "Motor mount",
+         "length": 0.08493998445128091,
+         "outerRadius": 0.009842695099767297,
+         "thickness": 0.0009525581857888028,
+         "motorMount": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         }
+        },
+        {
+         "type": "ellipticalfinset",
+         "id": "fins-4",
+         "name": "Fins",
+         "position": {
+          "method": "absolute",
+          "offset": 0.2601750517121687
+         },
+         "finCount": 3,
+         "thickness": 0.0026357194737065583,
+         "crossSection": "airfoil",
+         "rootChord": 0.17495829055086115,
+         "height": 0.05574598582488158,
+         "cant": 0.015963656147941943,
+         "rotation": 4.333578981161118,
+         "tabLength": 0.12617549196310848,
+         "tabHeight": 0.0070405333122809935,
+         "tabOffset": -0.023812430199851988,
+         "tabOffsetMethod": "bottom",
+         "materialName": "Balsa",
+         "density": 170
+        },
+        {
+         "type": "trapezoidfinset",
+         "id": "fins-5",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": -0.004493423970607754
+         },
+         "finCount": 2,
+         "thickness": 0.001798359124455601,
+         "crossSection": "rounded",
+         "rootChord": 0.10162707552500805,
+         "tipChord": 0.0266214994718238,
+         "sweep": 0.036156304257409934,
+         "height": 0.10591842930555678,
+         "cant": -0.031996349226683374,
+         "tabLength": 0.06542004441396634,
+         "tabHeight": 0.012867741188098681,
+         "tabOffset": -0.01877449797972568,
+         "tabOffsetMethod": "top"
+        },
+        {
+         "type": "parachute",
+         "id": "chute-6",
+         "name": "Parachute",
+         "diameter": 1.1444839514326304,
+         "cdAuto": true,
+         "lineCount": 9,
+         "lineLength": 0.8575267862528564,
+         "length": 0.07319295960435435,
+         "radiusAuto": true,
+         "position": {
+          "method": "top",
+          "offset": 0.10888636018314662
+         },
+         "deployEvent": "apogee"
+        },
+        {
+         "type": "parachute",
+         "id": "chute-7",
+         "name": "Parachute",
+         "diameter": 1.4031895256135614,
+         "cd": 1.3010894171893597,
+         "lineCount": 9,
+         "lineLength": 0.33081972245126967,
+         "length": 0.06152926555138552,
+         "radius": 0.03386866977518512,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "deployEvent": "altitude",
+         "deployAltitude": 344.7669644327834
+        }
+       ],
+       "finish": "normal"
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "mount-3",
+   {
+    "designation": "C6",
+    "manufacturer": "Klima",
+    "diameter": 0.018,
+    "length": 0.07,
+    "times": [
+     0,
+     0.046,
+     0.168,
+     0.235,
+     0.291,
+     0.418,
+     0.505,
+     0.582,
+     0.679,
+     0.786,
+     1.26,
+     1.357,
+     1.423,
+     1.469,
+     1.618,
+     1.701
+    ],
+    "thrusts": [
+     0,
+     0.953,
+     5.259,
+     10.023,
+     15,
+     9.87,
+     7.546,
+     6.631,
+     6.136,
+     5.716,
+     5.678,
+     5.488,
+     4.992,
+     4.116,
+     1.22,
+     0
+    ],
+    "masses": [
+     0.0205,
+     0.020478946799703926,
+     0.02011498259994153,
+     0.019623257487848177,
+     0.01895028890040155,
+     0.017433424020545096,
+     0.016705753035030038,
+     0.016181498187956653,
+     0.015586757045718002,
+     0.014977721261688837,
+     0.012384008094614058,
+     0.011863848339445517,
+     0.011531669006884985,
+     0.011330459617276755,
+     0.010948630116838828,
+     0.010900000000000002
+    ],
+    "cgX": 0.035,
+    "ejectionDelay": 6
+   }
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.33836807842366395,
+  "machMax": 3.034497345457785,
+  "machStep": 0.25,
+  "machAlt": [
+   [
+    0.49965880811214447,
+    446.99764251708984
+   ],
+   [
+    0.7677397985709831,
+    1799.5743686333299
+   ]
+  ]
+ },
+ "flights": [
+  {
+   "launchRodLength": 2.28322434250731,
+   "launchRodAngle": 0,
+   "windAverage": 0.06620915047824383,
+   "windStdDeviation": 1.704571000766009,
+   "randomSeed": 839,
+   "timeStep": 0.02,
+   "windDirection": 6.108587458990515,
+   "launchAltitude": 365.1921385899186,
+   "pressure": 99610.00934941694,
+   "maxTime": 9.242782451212406,
+   "series": "full"
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 2.28322434250731,
+   "launchRodAngle": 0,
+   "windAverage": 0.06620915047824383,
+   "windStdDeviation": 1.704571000766009,
+   "randomSeed": 839,
+   "timeStep": 0.02,
+   "windDirection": 6.108587458990515,
+   "launchAltitude": 365.1921385899186,
+   "pressure": 99610.00934941694,
+   "maxTime": 9.242782451212406
+  },
+  "samples": [
+   {},
+   {
+    "windAverage": 1.8581086993217468,
+    "launchRodAngle": 0.0300391661003232,
+    "randomSeed": 62
+   }
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "maxAcceleration",
+   "maxMachNumber",
+   "flightTime",
+   "groundHitVelocity",
+   "launchRodVelocity",
+   "optimumDelay"
+  ]
+ }
+}

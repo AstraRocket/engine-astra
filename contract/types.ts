@@ -252,7 +252,7 @@ export type ComponentType =
   | "engineblock"
   | "launchlug"
   | "railbutton"
-  // mmrocket-sim's .ork extension elements. A fairing (camera shroud) flies as mass alone on OpenRocket and with
+  // mmrocket-sim's .ork extension elements. A fairing flies as mass alone on OpenRocket and with
   // mmrocket-sim's drag and strake lift on astra; a protuberance flies on astra only.
   | "fairing"
   | "protuberance"

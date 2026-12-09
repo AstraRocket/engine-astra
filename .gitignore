@@ -4,3 +4,8 @@ kernel/target/
 node_modules/
 .DS_Store
 Thumbs.db
+
+# Gradle, for the goldens writer (goldens/)
+goldens/build/
+goldens/.gradle/
+goldens/gradle/

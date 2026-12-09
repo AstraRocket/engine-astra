@@ -1,0 +1,393 @@
+{
+ "id": "fuzz/1-93",
+ "source": "drawCase(1, 93)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-11",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "power",
+       "length": 0.04263771911695402,
+       "aftRadius": 0.012470626109978183,
+       "thickness": 0.003560360123636201,
+       "shapeParameter": 0.06202241010032594,
+       "filled": true,
+       "shoulderLength": 0.020728391920894415,
+       "shoulderRadius": 0.011776326476561228,
+       "shoulderThickness": 0.000900354098295793,
+       "children": [
+        {
+         "type": "masscomponent",
+         "id": "mass-2",
+         "name": "Mass",
+         "mass": 0.22643608863605186,
+         "length": 0.010197216211292954,
+         "radius": 0.0030299337459728124,
+         "massComponentType": "altimeter",
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         }
+        }
+       ],
+       "finish": "normal"
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-3",
+       "name": "Body tube",
+       "length": 0.07986849527641723,
+       "outerRadius": 0.012470626109978183,
+       "thickness": 0.00238279215346879,
+       "motorMount": true,
+       "children": [
+        {
+         "type": "tubefinset",
+         "id": "fins-4",
+         "name": "Fins",
+         "position": {
+          "method": "top",
+          "offset": 0.03304946371495021
+         },
+         "finCount": 3,
+         "length": 0.042356968725014266,
+         "outerRadius": 0.00562669005663945,
+         "thickness": 0.00021600273826609327,
+         "materialName": "Aluminum",
+         "density": 2700,
+         "finish": "polished",
+         "overrideCD": 1.1631795015884563
+        },
+        {
+         "type": "trapezoidfinset",
+         "id": "fins-5",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": 0.0016814521047269378
+         },
+         "finCount": 3,
+         "thickness": 0.0012906641771551221,
+         "crossSection": "airfoil",
+         "rootChord": 0.07214994132380952,
+         "tipChord": 0.035047234445325384,
+         "sweep": 0.09833827945341847,
+         "height": 0.023035962677351057,
+         "materialName": "Cardboard",
+         "density": 680,
+         "overrideMass": 0.2650978263905272
+        },
+        {
+         "type": "parachute",
+         "id": "chute-6",
+         "name": "Parachute",
+         "diameter": 1.4533279478084296,
+         "cdAuto": true,
+         "lineCount": 0,
+         "lineLength": 0.6906519655138255,
+         "length": 0.030488379100953523,
+         "radiusAuto": true,
+         "position": {
+          "method": "top",
+          "offset": -0.01611719543273933
+         },
+         "deployEvent": "apogee",
+         "deployDelay": 0
+        },
+        {
+         "type": "shockcord",
+         "id": "cord-7",
+         "name": "Shock cord",
+         "length": 0.005484951737944377,
+         "cordLength": 1.9028316212352367,
+         "lineDensity": 0.000831030756351538,
+         "position": {
+          "method": "bottom",
+          "offset": -0.023645171178026916
+         }
+        },
+        {
+         "type": "tubecoupler",
+         "id": "tubecoupler-8",
+         "name": "tubecoupler",
+         "position": {
+          "method": "top",
+          "offset": 0
+         },
+         "length": 0.004577600425739337,
+         "thickness": 0.0008895044514210895
+        },
+        {
+         "type": "bulkhead",
+         "id": "bulkhead-9",
+         "name": "bulkhead",
+         "position": {
+          "method": "top",
+          "offset": 0.06736913789478283
+         },
+         "length": 0.005731841189786792,
+         "outerRadius": 0.010599234537678215,
+         "instanceCount": 3,
+         "instanceSeparation": 0.027928734410088512
+        },
+        {
+         "type": "launchlug",
+         "id": "lug-10",
+         "name": "Launch lug",
+         "length": 0.005136018187435799,
+         "outerRadius": 0.0029512476373797507,
+         "thickness": 0.000749805823341012,
+         "angleOffset": 0.43598836464807394,
+         "position": {
+          "method": "bottom",
+          "offset": -0.013803031053872164
+         }
+        }
+       ],
+       "finish": "rough"
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "tube-3",
+   {
+    "designation": "D21",
+    "manufacturer": "AeroTech",
+    "diameter": 0.018,
+    "length": 0.07,
+    "times": [
+     0,
+     0.01,
+     0.021,
+     0.029,
+     0.037,
+     0.051,
+     0.094,
+     0.115,
+     0.133,
+     0.177,
+     0.189,
+     0.203,
+     0.226,
+     0.275,
+     0.296,
+     0.331,
+     0.421,
+     0.478,
+     0.579,
+     0.659,
+     0.739,
+     0.799,
+     0.852,
+     0.899,
+     0.94
+    ],
+    "thrusts": [
+     0,
+     1.367,
+     19.367,
+     32.12,
+     31.667,
+     30.528,
+     30.074,
+     31.213,
+     30.074,
+     30.76,
+     29.842,
+     30.528,
+     29.842,
+     28.935,
+     29.389,
+     28.027,
+     25.971,
+     24.146,
+     20.728,
+     17.774,
+     14.356,
+     9.569,
+     4.557,
+     1.139,
+     0
+    ],
+    "masses": [
+     0.025,
+     0.024996650596171014,
+     0.024940768231219122,
+     0.024839846063000808,
+     0.02471481406765943,
+     0.024501469049662813,
+     0.023862978592727686,
+     0.023547633079793566,
+     0.02327733692585003,
+     0.022621496704091894,
+     0.02244331332076116,
+     0.02223622852718522,
+     0.02189601779488189,
+     0.021190346431753753,
+     0.020890246709196446,
+     0.0203978671950356,
+     0.019207121056324054,
+     0.01850718410776897,
+     0.017396692821037625,
+     0.01664199642762928,
+     0.016012200699609687,
+     0.01566047654478082,
+     0.015477036533085268,
+     0.015411442122122157,
+     0.015400000000000002
+    ],
+    "cgX": 0.035,
+    "ejectionDelay": 4
+   }
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.028015684587880972,
+  "machMax": 0.6565322676394134,
+  "machStep": 0.2
+ },
+ "flights": [
+  {
+   "launchRodLength": 1.980340991402045,
+   "launchRodAngle": 0,
+   "windAverage": 0,
+   "windStdDeviation": 0,
+   "randomSeed": 372,
+   "timeStep": 0.05,
+   "launchAltitude": 1407.7837788499892,
+   "temperature": 299.5898844115436,
+   "pressure": 89413.49027422257,
+   "launchLatitude": 49.037370923906565,
+   "maxTime": 13.813511775573716,
+   "series": "summary",
+   "expressions": [
+    {
+     "name": "X0a",
+     "symbol": "X0a",
+     "unit": "",
+     "expression": "0"
+    },
+    {
+     "name": "X1",
+     "symbol": "X1",
+     "unit": "",
+     "expression": "dΦ"
+    },
+    {
+     "name": "X2",
+     "symbol": "X2",
+     "unit": "",
+     "expression": "expm1(sin(trapz(X1[1:])))"
+    },
+    {
+     "name": "X3a",
+     "symbol": "X3a",
+     "unit": "",
+     "expression": "lclip((tnear(Az[:2],50)*Vz[t-0.2]),0)"
+    },
+    {
+     "name": "X4b",
+     "symbol": "X4b",
+     "unit": "",
+     "expression": "((sinh(sin(g))*exp(sin(0.5)))/(binf(Az[t-1:t],5,50)%(0-Vl)))"
+    },
+    {
+     "name": "X5a",
+     "symbol": "X5a",
+     "unit": "",
+     "expression": "dΦ"
+    }
+   ]
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 1.980340991402045,
+   "launchRodAngle": 0,
+   "windAverage": 0,
+   "windStdDeviation": 0,
+   "randomSeed": 372,
+   "timeStep": 0.05,
+   "launchAltitude": 1407.7837788499892,
+   "temperature": 299.5898844115436,
+   "pressure": 89413.49027422257,
+   "launchLatitude": 49.037370923906565,
+   "maxTime": 13.813511775573716
+  },
+  "samples": [
+   {}
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "maxMachNumber",
+   "flightTime",
+   "groundHitVelocity",
+   "launchRodVelocity",
+   "deploymentVelocity",
+   "optimumDelay"
+  ],
+  "expressions": [
+   {
+    "name": "X0a",
+    "symbol": "X0a",
+    "unit": "",
+    "expression": "0",
+    "reduction": "max"
+   },
+   {
+    "name": "X1",
+    "symbol": "X1",
+    "unit": "",
+    "expression": "dΦ",
+    "reduction": "final"
+   },
+   {
+    "name": "X2",
+    "symbol": "X2",
+    "unit": "",
+    "expression": "expm1(sin(trapz(X1[1:])))",
+    "reduction": "max"
+   },
+   {
+    "name": "X3a",
+    "symbol": "X3a",
+    "unit": "",
+    "expression": "lclip((tnear(Az[:2],50)*Vz[t-0.2]),0)",
+    "reduction": "final"
+   },
+   {
+    "name": "X4b",
+    "symbol": "X4b",
+    "unit": "",
+    "expression": "((sinh(sin(g))*exp(sin(0.5)))/(binf(Az[t-1:t],5,50)%(0-Vl)))",
+    "reduction": "max"
+   },
+   {
+    "name": "X5a",
+    "symbol": "X5a",
+    "unit": "",
+    "expression": "dΦ",
+    "reduction": "min"
+   }
+  ]
+ }
+}

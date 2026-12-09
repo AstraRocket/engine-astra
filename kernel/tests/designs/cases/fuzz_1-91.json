@@ -1,0 +1,283 @@
+{
+ "id": "fuzz/1-91",
+ "source": "drawCase(1, 91)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-10",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "conical",
+       "length": 0.11999513069938518,
+       "aftRadius": 0.02519892633194104,
+       "thickness": 0.0012337159912567586,
+       "children": [
+        {
+         "type": "masscomponent",
+         "id": "mass-2",
+         "name": "Mass",
+         "mass": 0.18002481030020862,
+         "length": 0.011945900682640722,
+         "radius": 0.01281328506488353,
+         "massComponentType": "battery",
+         "position": {
+          "method": "middle",
+          "offset": -0.007526274895919118
+         },
+         "radiusAuto": true
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-3",
+       "name": "Body tube",
+       "length": 0.10960215380450766,
+       "outerRadius": 0.02519892633194104,
+       "thickness": 0.0006052406000671908,
+       "children": [
+        {
+         "type": "innertube",
+         "id": "mount-4",
+         "name": "Motor mount",
+         "length": 0.09501794215380215,
+         "outerRadius": 0.01305390642117709,
+         "thickness": 0.0007270692687481641,
+         "motorMount": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "motorOverhang": 0.007417798759415747
+        },
+        {
+         "type": "centeringring",
+         "id": "ring-5",
+         "name": "Ring",
+         "length": 0.005820155339315534,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "position": {
+          "method": "bottom",
+          "offset": -0.09440728990960653
+         },
+         "overrideCD": 1.0191761523834428
+        },
+        {
+         "type": "centeringring",
+         "id": "ring-6",
+         "name": "Ring",
+         "length": 0.004727998737245798,
+         "position": {
+          "method": "bottom",
+          "offset": -0.027581332697508162
+         }
+        },
+        {
+         "type": "parachute",
+         "id": "chute-7",
+         "name": "Parachute",
+         "diameter": 0.8830147317610682,
+         "cd": 0.5893624210730195,
+         "lineCount": 10,
+         "lineLength": 0.9677777407690884,
+         "length": 0.0159410648918876,
+         "radius": 0.017897130650029534,
+         "position": {
+          "method": "absolute",
+          "offset": 0
+         },
+         "deployEvent": "ejection",
+         "deployDelay": 0
+        },
+        {
+         "type": "masscomponent",
+         "id": "mass-8",
+         "name": "Mass",
+         "mass": 0.08302726172585971,
+         "length": 0.013839295730747244,
+         "radius": 0.011149237403646112,
+         "massComponentType": "altimeter",
+         "position": {
+          "method": "bottom",
+          "offset": 0.09862658495418809
+         },
+         "radiusAuto": true
+        },
+        {
+         "type": "tubecoupler",
+         "id": "tubecoupler-9",
+         "name": "tubecoupler",
+         "position": {
+          "method": "bottom",
+          "offset": -0.03205174539463861
+         },
+         "length": 0.019014714793170556,
+         "thickness": 0.0007469844648148865,
+         "overrideCGX": 0.04660620745271444
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "mount-4",
+   {
+    "designation": "F51",
+    "manufacturer": "Cesaroni",
+    "diameter": 0.024,
+    "length": 0.101,
+    "times": [
+     0,
+     0.001,
+     0.027,
+     0.051,
+     0.06,
+     0.092,
+     0.119,
+     0.17,
+     0.3,
+     0.462,
+     0.569,
+     0.675,
+     0.778,
+     0.846,
+     0.917,
+     1.009,
+     1.032,
+     1.045
+    ],
+    "thrusts": [
+     0,
+     5.145,
+     67.976,
+     53.807,
+     52.88,
+     55.916,
+     57.94,
+     59.711,
+     61.145,
+     58.952,
+     55.578,
+     52.205,
+     46.386,
+     38.12,
+     20.325,
+     3.542,
+     1.602,
+     0
+    ],
+    "masses": [
+     0.073,
+     0.07299886329778552,
+     0.07257883669559953,
+     0.07193309439455774,
+     0.0717209579237308,
+     0.07095178456473278,
+     0.07027261062538294,
+     0.06894696596765389,
+     0.06547581985136787,
+     0.061177403293921795,
+     0.05846992885372906,
+     0.055945765485991006,
+     0.05370221512120038,
+     0.052432641807517805,
+     0.05151585777920121,
+     0.051030740227933545,
+     0.051004601158468166,
+     0.051
+    ],
+    "cgX": 0.0505,
+    "ejectionDelay": 4
+   }
+  ],
+  [
+   "setMotorIgnitionById",
+   "mount-4",
+   "burnout",
+   0.9312502169050276
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.15729908369714396,
+  "machMax": 0.6055324274278246,
+  "machStep": 0.05,
+  "aoaDeg": 3.264563111588359,
+  "thetaDeg": 53.860910770017654,
+  "rollRate": 22.080399950500578,
+  "machAlt": [
+   [
+    0.3619287424720824,
+    232.7573113143444
+   ],
+   [
+    0.9006314313272015,
+    5366.4261505473405
+   ]
+  ]
+ },
+ "flights": [
+  {
+   "launchRodLength": 0.5491669052280486,
+   "launchRodAngle": 0,
+   "windAverage": 9.308922608383,
+   "windStdDeviation": 0,
+   "randomSeed": 300,
+   "timeStep": 0.01,
+   "launchRodDirection": 3.1850787037797272,
+   "windDirection": 4.334118557898328,
+   "stepper": "rk4",
+   "launchAltitude": 1647.243952844292,
+   "relativeHumidity": 0.7423931765370071,
+   "launchLongitude": -75.04605852998793,
+   "maxTime": 35.060663643758744
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 0.5491669052280486,
+   "launchRodAngle": 0,
+   "windAverage": 9.308922608383,
+   "windStdDeviation": 0,
+   "randomSeed": 300,
+   "timeStep": 0.01,
+   "launchRodDirection": 3.1850787037797272,
+   "windDirection": 4.334118557898328,
+   "stepper": "rk4",
+   "launchAltitude": 1647.243952844292,
+   "relativeHumidity": 0.7423931765370071,
+   "launchLongitude": -75.04605852998793,
+   "maxTime": 35.060663643758744
+  },
+  "samples": [
+   {}
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "maxAcceleration",
+   "maxMachNumber",
+   "timeToApogee",
+   "groundHitVelocity",
+   "deploymentVelocity",
+   "optimumDelay"
+  ]
+ }
+}

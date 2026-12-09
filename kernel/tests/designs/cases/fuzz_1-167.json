@@ -1,0 +1,382 @@
+{
+ "id": "fuzz/1-167",
+ "source": "drawCase(1, 167)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-11",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "conical",
+       "length": 0.0453645335944978,
+       "aftRadius": 0.010456789080286398,
+       "thickness": 0.0018495692223077641
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-2",
+       "name": "Body tube",
+       "length": 0.08845457408315971,
+       "outerRadius": 0.010456789080286398,
+       "thickness": 0.0008183595729196066,
+       "children": [
+        {
+         "type": "parachute",
+         "id": "chute-3",
+         "name": "Parachute",
+         "diameter": 0.363523080246523,
+         "cdAuto": true,
+         "lineCount": 2,
+         "lineLength": 0.7309618098661304,
+         "surfaceDensity": 0.02749775174073875,
+         "lineDensity": 0.0008816396130714565,
+         "drogue": true,
+         "length": 0.024913118195571567,
+         "radius": 0.007240889978022369,
+         "position": {
+          "method": "after",
+          "offset": 0
+         },
+         "deployEvent": "ejection",
+         "deployDelay": 3.983870171941817
+        }
+       ],
+       "overrideSubcomponentsCD": true
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-4",
+       "name": "Body tube",
+       "length": 0.11364081631101582,
+       "outerRadius": 0.010456789080286398,
+       "thickness": 0.0019818652854123285,
+       "children": [
+        {
+         "type": "innertube",
+         "id": "mount-5",
+         "name": "Motor mount",
+         "length": 0.02509906364879571,
+         "outerRadius": 0.004139527983963489,
+         "thickness": 0.0008889293837361038,
+         "motorMount": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         }
+        },
+        {
+         "type": "centeringring",
+         "id": "ring-6",
+         "name": "Ring",
+         "length": 0.007666391938924789,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "position": {
+          "method": "bottom",
+          "offset": -0.011674038436805732
+         },
+         "instanceCount": 3,
+         "instanceSeparation": 0.012530195163562893
+        },
+        {
+         "type": "centeringring",
+         "id": "ring-7",
+         "name": "Ring",
+         "length": 0.0052845141380094,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "position": {
+          "method": "bottom",
+          "offset": -0.0038446525711970866
+         },
+         "instanceCount": 3,
+         "instanceSeparation": 0.025959227224811914
+        },
+        {
+         "type": "ellipticalfinset",
+         "id": "fins-8",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": -0.021738948984764372
+         },
+         "finCount": 3,
+         "thickness": 0.002004804251715541,
+         "crossSection": "rounded",
+         "rootChord": 0.03291658662522951,
+         "height": 0.02196277055895623,
+         "tabLength": 0.01337268741744195,
+         "tabHeight": 0.0014551461219733611,
+         "tabOffset": -0.00281826827969439,
+         "tabOffsetMethod": "middle",
+         "airfoilSection": "doublewedge",
+         "airfoilLeDiamond": 0.010198002182878554
+        },
+        {
+         "type": "parachute",
+         "id": "chute-9",
+         "name": "Parachute",
+         "diameter": 1.0745523231104017,
+         "cdAuto": true,
+         "lineCount": 12,
+         "lineLength": 0.543775674700737,
+         "surfaceDensity": 0.03017918345984072,
+         "lineDensity": 0.0011120493954978883,
+         "length": 0.026457437420653245,
+         "radiusAuto": true,
+         "position": {
+          "method": "middle",
+          "offset": 0
+         },
+         "deployEvent": "ejection"
+        },
+        {
+         "type": "railbutton",
+         "id": "button-10",
+         "name": "Rail button",
+         "outerDiameter": 0.008946462825872005,
+         "angleOffset": 2.524361955523491,
+         "position": {
+          "method": "middle",
+          "offset": -0.0026410182846637723
+         },
+         "instanceCount": 2,
+         "instanceSeparation": 0.11508254044456408
+        }
+       ],
+       "materialName": "Aluminum",
+       "density": 2700
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setRogersKbf",
+   true
+  ],
+  [
+   "setMotorById",
+   "mount-5",
+   {
+    "designation": "1/8A0.3",
+    "manufacturer": "Quest",
+    "diameter": 0.006,
+    "length": 0.026,
+    "times": [
+     0,
+     0.016,
+     0.02,
+     0.024,
+     0.03,
+     0.032,
+     0.038,
+     0.052,
+     0.058,
+     0.064,
+     0.066,
+     0.07,
+     0.074,
+     0.076,
+     0.078,
+     0.08,
+     0.082,
+     0.084,
+     0.086,
+     0.088,
+     0.09,
+     0.092,
+     0.098,
+     0.154,
+     0.172,
+     0.196,
+     0.23,
+     0.414,
+     0.7559,
+     0.8219,
+     0.833,
+     0.834
+    ],
+    "thrusts": [
+     0,
+     0.053,
+     0.099,
+     0.177,
+     0.416,
+     0.435,
+     0.658,
+     1.247,
+     1.454,
+     1.701,
+     1.756,
+     1.952,
+     2.065,
+     2.099,
+     2.099,
+     2.028,
+     1.912,
+     1.619,
+     1.152,
+     0.728,
+     0.434,
+     0.293,
+     0.217,
+     0.224,
+     0.15,
+     0.1,
+     0.079,
+     0.063,
+     0.082,
+     0.061,
+     0.021,
+     0
+    ],
+    "masses": [
+     0.001,
+     0.0009988679926593062,
+     0.0009980563647546579,
+     0.0009965826193488489,
+     0.0009918329942094754,
+     0.0009895609700421866,
+     0.0009808066019522455,
+     0.0009452044371216978,
+     0.0009235708157027306,
+     0.0008983008876846479,
+     0.0008890712900979059,
+     0.0008692718409502988,
+     0.0008478224377070577,
+     0.0008367052712762816,
+     0.0008254973306719591,
+     0.0008144789479006303,
+     0.0008039598230838056,
+     0.000794532658178169,
+     0.0007871345630341535,
+     0.0007821152852027751,
+     0.000779012944330402,
+     0.0007770719789136934,
+     0.0007729871411041142,
+     0.0007400200971350402,
+     0.0007310334539539661,
+     0.0007230239680528305,
+     0.0007148996795204453,
+     0.0006800210382496335,
+     0.0006138419935343424,
+     0.0006012430722118562,
+     0.000600028033200654,
+     0.0006000000000000001
+    ],
+    "cgX": 0.008,
+    "ejectionDelay": 1
+   }
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.3172411765810102,
+  "machMax": 1.6679709012061357,
+  "machStep": 0.25,
+  "rollRate": 26.819783742539585,
+  "machAlt": [
+   [
+    0.22995483512058856,
+    780.0637851469219
+   ],
+   [
+    1.2460243669571356,
+    6569.726896705106
+   ]
+  ]
+ },
+ "flights": [
+  {
+   "launchRodLength": 2.5551124395569786,
+   "launchRodAngle": 0.18082806706661358,
+   "windAverage": 0,
+   "windStdDeviation": 1.9017775827087462,
+   "randomSeed": 867,
+   "timeStep": 0.01,
+   "geodetic": "wgs84",
+   "pressure": 90313.08764172718,
+   "relativeHumidity": 0.8638942041434348,
+   "launchLongitude": 38.873595893383026,
+   "maxTime": 19.466092224698514,
+   "guideAwareRodClearance": true,
+   "series": "full",
+   "expressions": [
+    {
+     "name": "X0b",
+     "symbol": "X0b",
+     "unit": "",
+     "expression": "Vs"
+    },
+    {
+     "name": "X1",
+     "symbol": "X1",
+     "unit": "",
+     "expression": "stdev(t[0:t])"
+    }
+   ]
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 2.5551124395569786,
+   "launchRodAngle": 0.18082806706661358,
+   "windAverage": 0,
+   "windStdDeviation": 1.9017775827087462,
+   "randomSeed": 867,
+   "timeStep": 0.01,
+   "geodetic": "wgs84",
+   "pressure": 90313.08764172718,
+   "relativeHumidity": 0.8638942041434348,
+   "launchLongitude": 38.873595893383026,
+   "maxTime": 19.466092224698514,
+   "guideAwareRodClearance": true
+  },
+  "samples": [
+   {},
+   {
+    "windAverage": 3.6263412330299616,
+    "randomSeed": 49
+   }
+  ],
+  "metrics": [
+   "maxVelocity",
+   "maxMachNumber",
+   "timeToApogee",
+   "flightTime",
+   "groundHitVelocity",
+   "launchRodVelocity",
+   "deploymentVelocity"
+  ],
+  "expressions": [
+   {
+    "name": "X0b",
+    "symbol": "X0b",
+    "unit": "",
+    "expression": "Vs",
+    "reduction": "max"
+   },
+   {
+    "name": "X1",
+    "symbol": "X1",
+    "unit": "",
+    "expression": "stdev(t[0:t])",
+    "reduction": "final"
+   }
+  ]
+ }
+}
