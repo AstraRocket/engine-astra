@@ -1,0 +1,853 @@
+{
+ "id": "fuzz/1-18",
+ "source": "drawCase(1, 18)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-14",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "conical",
+       "length": 0.21476616394074788,
+       "aftRadius": 0.029970870142569765,
+       "thickness": 0.0014752467887010426,
+       "shoulderLength": 0.031228853728435785,
+       "shoulderRadius": 0.02867740781572557,
+       "shoulderThickness": 0.0011654416522942483,
+       "children": [
+        {
+         "type": "masscomponent",
+         "id": "mass-2",
+         "name": "Mass",
+         "mass": 0.26882418266730385,
+         "length": 0.03728873426741881,
+         "radius": 0.008032546405680477,
+         "massComponentType": "altimeter",
+         "position": {
+          "method": "top",
+          "offset": 0.17716702944833967
+         }
+        }
+       ],
+       "materialName": "Fiberglass",
+       "density": 1850,
+       "finish": "optimum"
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-3",
+       "name": "Body tube",
+       "length": 0.22139466863745794,
+       "outerRadius": 0.029970870142569765,
+       "thickness": 0.001966295311530121,
+       "children": [
+        {
+         "type": "parachute",
+         "id": "chute-4",
+         "name": "Parachute",
+         "diameter": 0.7606124544050545,
+         "cd": 0.8101575372274965,
+         "lineCount": 1,
+         "lineLength": 0.5345556374639273,
+         "length": 0.062409854642115854,
+         "radius": 0.019883691419034795,
+         "position": {
+          "method": "absolute",
+          "offset": 0
+         },
+         "deployEvent": "lower_stage_separation"
+        },
+        {
+         "type": "bulkhead",
+         "id": "bulkhead-5",
+         "name": "bulkhead",
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "length": 0.006603521265089512,
+         "outerRadiusAuto": true,
+         "materialName": "Balsa",
+         "density": 170
+        },
+        {
+         "type": "podset",
+         "id": "pods-8",
+         "name": "Pods",
+         "instanceCount": 2,
+         "radiusOffset": 0.00599331161312448,
+         "radiusMethod": "free",
+         "angleOffset": 4.745051029017195,
+         "position": {
+          "method": "top",
+          "offset": -0.02827974739040933
+         },
+         "children": [
+          {
+           "type": "nosecone",
+           "id": "nose-9",
+           "name": "Nose",
+           "shape": "ogive",
+           "length": 0.11538486266778701,
+           "aftRadius": 0.01723299818467357,
+           "thickness": 0.002591389603097923,
+           "shoulderLength": 0.02219283134053004,
+           "shoulderRadius": 0.015645187568440716,
+           "shoulderThickness": 0.0017722713518887759,
+           "materialName": "Cardboard",
+           "density": 680,
+           "finish": "unfinished"
+          },
+          {
+           "type": "bodytube",
+           "id": "tube-6",
+           "name": "Body tube",
+           "length": 0.2630617990232671,
+           "outerRadius": 0.01723299818467357,
+           "thickness": 0.0006680573208024726,
+           "children": [
+            {
+             "type": "tubecoupler",
+             "id": "tubecoupler-7",
+             "name": "tubecoupler",
+             "position": {
+              "method": "top",
+              "offset": 0.09433635313333505
+             },
+             "length": 0.07798706359779455,
+             "thickness": 0.0005448725699679926,
+             "materialName": "Cardboard",
+             "density": 680
+            }
+           ],
+           "materialName": "Aluminum",
+           "density": 2700,
+           "overrideCGX": 0.14271136850584298
+          }
+         ]
+        }
+       ],
+       "overrideCD": 0.4532417624490335
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-10",
+       "name": "Body tube",
+       "length": 0.3523273879182717,
+       "outerRadius": 0.029970870142569765,
+       "thickness": 0.0009048268673708662,
+       "children": [
+        {
+         "type": "innertube",
+         "id": "mount-11",
+         "name": "Motor mount",
+         "length": 0.08340237311152741,
+         "outerRadius": 0.010069918130524456,
+         "thickness": 0.0008548827522899954,
+         "motorMount": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "motorOverhang": -0.009605981279164552,
+         "cluster": "4-star",
+         "clusterScale": 1.3738017403520644,
+         "clusterRotation": 0.4308582488447428
+        },
+        {
+         "type": "engineblock",
+         "id": "block-12",
+         "name": "Engine block",
+         "length": 0.007937410683603957,
+         "outerRadius": 0.009669918130524457,
+         "thickness": 0.0011001848825253546,
+         "position": {
+          "method": "top",
+          "offset": 0
+         }
+        },
+        {
+         "type": "parachute",
+         "id": "chute-13",
+         "name": "Parachute",
+         "diameter": 0.2750809523975477,
+         "cd": 0.9443024580832571,
+         "lineCount": 5,
+         "lineLength": 0.3559291398152709,
+         "surfaceDensity": 0.014921005866490304,
+         "lineDensity": 0.0011131696224911138,
+         "length": 0.061219968193516244,
+         "radius": 0.016964504004507434,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "deployEvent": "ejection",
+         "deployAltitude": 104.81472017010674
+        }
+       ],
+       "materialName": "Aluminum",
+       "density": 2700,
+       "overrideMass": 0.27708675103681163
+      }
+     ]
+    },
+    {
+     "type": "stage",
+     "id": "stage-20",
+     "name": "Stage 2",
+     "children": [
+      {
+       "type": "bodytube",
+       "id": "tube-15",
+       "name": "Body tube",
+       "length": 0.3292565599187215,
+       "outerRadius": 0.029970870142569765,
+       "thickness": 0.0029889280926436185,
+       "motorMount": true,
+       "children": [
+        {
+         "type": "ellipticalfinset",
+         "id": "fins-16",
+         "name": "Fins",
+         "position": {
+          "method": "top",
+          "offset": 0
+         },
+         "finCount": 4,
+         "thickness": 0.0014385971114970744,
+         "crossSection": "rounded",
+         "rootChord": 0.1624330360232609,
+         "height": 0.06573694992604012,
+         "tabLength": 0.12999962628501724,
+         "tabHeight": 0.010467104871951596,
+         "tabOffset": -0.002599208654054816,
+         "tabOffsetMethod": "bottom",
+         "materialName": "Fiberglass",
+         "density": 1850
+        },
+        {
+         "type": "parachute",
+         "id": "chute-17",
+         "name": "Parachute",
+         "diameter": 1.3475205580238252,
+         "cd": 1.2014464146923274,
+         "lineCount": 11,
+         "lineLength": 0.47320314664393665,
+         "surfaceDensity": 0.015999883259646595,
+         "lineDensity": 0.0008748956704279407,
+         "length": 0.038674210987124015,
+         "radius": 0.013150301481747811,
+         "position": {
+          "method": "after",
+          "offset": 0
+         },
+         "deployEvent": "altitude",
+         "deployAltitude": 162.57258389145136,
+         "deployDelay": 0
+        },
+        {
+         "type": "shockcord",
+         "id": "cord-18",
+         "name": "Shock cord",
+         "length": 0.04973757977138889,
+         "cordLength": 0.5918260354315863,
+         "position": {
+          "method": "top",
+          "offset": 0.06821636447643098
+         }
+        },
+        {
+         "type": "launchlug",
+         "id": "lug-19",
+         "name": "Launch lug",
+         "length": 0.029548163931505864,
+         "outerRadius": 0.0034973770811062223,
+         "thickness": 0.00047040593666024505,
+         "angleOffset": 5.318269790848717,
+         "position": {
+          "method": "top",
+          "offset": 0.20703002649691937
+         },
+         "instanceCount": 2,
+         "instanceSeparation": 0.05082238253671676,
+         "materialName": "Balsa",
+         "density": 170
+        }
+       ],
+       "materialName": "Fiberglass",
+       "density": 1850,
+       "finish": "optimum"
+      }
+     ],
+     "separationEvent": "ejection",
+     "separationDelay": 1.2503300607204437
+    },
+    {
+     "type": "stage",
+     "id": "stage-26",
+     "name": "Stage 3",
+     "children": [
+      {
+       "type": "bodytube",
+       "id": "tube-21",
+       "name": "Body tube",
+       "length": 0.15786943483574653,
+       "outerRadius": 0.029970870142569765,
+       "thickness": 0.0026279310313984754,
+       "children": [
+        {
+         "type": "innertube",
+         "id": "mount-22",
+         "name": "Motor mount",
+         "length": 0.06569374980195426,
+         "outerRadius": 0.010461923025548457,
+         "thickness": 0.0005219269612804055,
+         "motorMount": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "motorOverhang": 0.0018008038029074663
+        },
+        {
+         "type": "engineblock",
+         "id": "block-23",
+         "name": "Engine block",
+         "length": 0.0054890222011599685,
+         "outerRadius": 0.010061923025548458,
+         "thickness": 0.001830937936436385,
+         "position": {
+          "method": "top",
+          "offset": 0
+         }
+        },
+        {
+         "type": "parachute",
+         "id": "chute-24",
+         "name": "Parachute",
+         "diameter": 0.8890929999295623,
+         "cdAuto": true,
+         "lineCount": 3,
+         "lineLength": 0.5511123985052109,
+         "drogue": true,
+         "length": 0.016796153422534512,
+         "radius": 0.014546208694353135,
+         "position": {
+          "method": "bottom",
+          "offset": 0.026883776446277072
+         },
+         "deployEvent": "apogee"
+        }
+       ],
+       "materialName": "Cardboard",
+       "density": 680
+      },
+      {
+       "type": "transition",
+       "id": "transition-25",
+       "name": "Transition",
+       "shape": "conical",
+       "length": 0.034774497121713835,
+       "foreRadius": 0.029970870142569765,
+       "aftRadius": 0.021904866489885197,
+       "thickness": 0.002933346047764644,
+       "clipped": true,
+       "materialName": "Cardboard",
+       "density": 680
+      }
+     ],
+     "separationEvent": "burnout"
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "mount-11",
+   {
+    "designation": "C18",
+    "manufacturer": "Quest",
+    "diameter": 0.018,
+    "length": 0.081,
+    "times": [
+     0,
+     0.013,
+     0.022,
+     0.03,
+     0.039,
+     0.044,
+     0.052,
+     0.059,
+     0.071,
+     0.08,
+     0.088,
+     0.122,
+     0.132,
+     0.143,
+     0.152,
+     0.167,
+     0.177,
+     0.187,
+     0.197,
+     0.218,
+     0.225,
+     0.232,
+     0.241,
+     0.247,
+     0.261,
+     0.268,
+     0.277,
+     0.294,
+     0.313,
+     0.324,
+     0.331,
+     0.34,
+     0.347,
+     0.356,
+     0.363,
+     0.377,
+     0.384,
+     0.396,
+     0.404,
+     0.414,
+     0.424,
+     0.436,
+     0.443,
+     0.454,
+     0.461,
+     0.468,
+     0.477,
+     0.482,
+     0.49,
+     0.5,
+     0.509,
+     0.52,
+     0.532,
+     0.539,
+     0.543
+    ],
+    "thrusts": [
+     0,
+     0.043,
+     0.937,
+     2.428,
+     6.218,
+     12.436,
+     20.06,
+     21.721,
+     22.019,
+     21.848,
+     22.189,
+     21.38,
+     21.422,
+     21.082,
+     21.55,
+     21.678,
+     21.721,
+     21.934,
+     21.21,
+     21.252,
+     21.976,
+     22.061,
+     21.082,
+     20.954,
+     21.337,
+     21.38,
+     20.911,
+     21.082,
+     21.167,
+     21.38,
+     21.38,
+     21.124,
+     21.124,
+     21.039,
+     21.124,
+     21.55,
+     21.678,
+     22.147,
+     22.785,
+     22.913,
+     22.785,
+     22.061,
+     21.337,
+     20.784,
+     20.145,
+     19.463,
+     17.973,
+     15.928,
+     13.032,
+     9.114,
+     6.133,
+     3.279,
+     0.894,
+     0.256,
+     0
+    ],
+    "masses": [
+     0.0209,
+     0.020899840466784485,
+     0.020897323323741838,
+     0.02088964061504478,
+     0.020867433248976695,
+     0.020840814889386258,
+     0.020766622526289802,
+     0.020683155261635184,
+     0.020533359565464624,
+     0.020420686592146485,
+     0.020320144707185912,
+     0.01989738282763349,
+     0.01977523004247322,
+     0.01964179748842207,
+     0.019532296629040324,
+     0.019347243806850652,
+     0.019223387241195527,
+     0.019098800076199227,
+     0.018975671255981603,
+     0.018721188094370032,
+     0.018634830110681518,
+     0.018546855961341018,
+     0.018436042591658465,
+     0.01836406257469201,
+     0.018195090358157775,
+     0.018109753215814334,
+     0.018001128219470898,
+     0.017797393458424685,
+     0.017568301763213036,
+     0.017434734219517987,
+     0.017349311174673886,
+     0.017240139084995672,
+     0.017155738879229217,
+     0.017047442652589312,
+     0.016963212254091604,
+     0.01679270977440605,
+     0.016706351790717534,
+     0.016556264996371972,
+     0.016453679716379052,
+     0.016323262026171723,
+     0.016192844335964393,
+     0.016039260938834423,
+     0.01595256334060841,
+     0.015820333136176153,
+     0.015738567939674184,
+     0.015659441747901844,
+     0.015563286883672745,
+     0.015514911789404739,
+     0.01544879254902828,
+     0.015385589998209175,
+     0.01534642787578955,
+     0.015316880840246318,
+     0.015302589632196028,
+     0.01530029223973647,
+     0.015299999999999998
+    ],
+    "cgX": 0.04,
+    "ejectionDelay": 4
+   }
+  ],
+  [
+   "setMotorIgnitionById",
+   "mount-11",
+   "launch",
+   0
+  ],
+  [
+   "setMotorById",
+   "tube-15",
+   {
+    "designation": "G55",
+    "manufacturer": "AeroTech",
+    "diameter": 0.024,
+    "length": 0.177,
+    "times": [
+     0,
+     0.009,
+     0.014,
+     0.034,
+     0.084,
+     0.13,
+     0.18,
+     0.206,
+     0.342,
+     0.483,
+     0.513,
+     0.543,
+     0.664,
+     0.876,
+     0.901,
+     0.997,
+     1.062,
+     1.088,
+     1.148,
+     1.158,
+     1.173,
+     1.209,
+     1.325,
+     1.395,
+     1.456,
+     1.486,
+     1.587,
+     1.708,
+     1.824,
+     1.95,
+     2.112,
+     2.258,
+     2.44
+    ],
+    "thrusts": [
+     0,
+     81.136,
+     84.65,
+     80.557,
+     77.064,
+     71.823,
+     72.422,
+     68.919,
+     69.538,
+     68.989,
+     66.663,
+     68.42,
+     66.114,
+     66.164,
+     64.418,
+     65.026,
+     66.793,
+     63.879,
+     63.889,
+     66.813,
+     63.31,
+     62.741,
+     61.593,
+     59.277,
+     57.541,
+     58.129,
+     52.32,
+     40.094,
+     26.11,
+     15.63,
+     7.498,
+     3.446,
+     0
+    ],
+    "masses": [
+     0.1148,
+     0.11460914860918141,
+     0.11439249941196077,
+     0.11352892917261048,
+     0.1114691374462213,
+     0.10967913412239037,
+     0.10779414000629539,
+     0.1068336767961408,
+     0.10191222707862209,
+     0.09680726208589986,
+     0.09574364162694524,
+     0.09468448258427009,
+     0.09042990299978793,
+     0.08310059947342262,
+     0.08224737647897595,
+     0.07899955324448954,
+     0.0767601588030435,
+     0.07587219530627101,
+     0.0738685881526763,
+     0.07352698532282176,
+     0.07301685099018916,
+     0.07183084188626127,
+     0.06806131260234233,
+     0.06584997124328405,
+     0.06398754609136988,
+     0.06308060053592446,
+     0.0601650378158321,
+     0.05724248502084842,
+     0.05523532755215468,
+     0.053860772253165955,
+     0.05288152509526637,
+     0.052463917713581686,
+     0.0523
+    ],
+    "cgX": 0.0585,
+    "ejectionDelay": 1
+   }
+  ],
+  [
+   "setMotorIgnitionById",
+   "tube-15",
+   "burnout",
+   0
+  ],
+  [
+   "setMotorById",
+   "mount-22",
+   {
+    "designation": "D21",
+    "manufacturer": "AeroTech",
+    "diameter": 0.018,
+    "length": 0.07,
+    "times": [
+     0,
+     0.01,
+     0.021,
+     0.029,
+     0.037,
+     0.051,
+     0.094,
+     0.115,
+     0.133,
+     0.177,
+     0.189,
+     0.203,
+     0.226,
+     0.275,
+     0.296,
+     0.331,
+     0.421,
+     0.478,
+     0.579,
+     0.659,
+     0.739,
+     0.799,
+     0.852,
+     0.899,
+     0.94
+    ],
+    "thrusts": [
+     0,
+     1.367,
+     19.367,
+     32.12,
+     31.667,
+     30.528,
+     30.074,
+     31.213,
+     30.074,
+     30.76,
+     29.842,
+     30.528,
+     29.842,
+     28.935,
+     29.389,
+     28.027,
+     25.971,
+     24.146,
+     20.728,
+     17.774,
+     14.356,
+     9.569,
+     4.557,
+     1.139,
+     0
+    ],
+    "masses": [
+     0.025,
+     0.024996650596171014,
+     0.024940768231219122,
+     0.024839846063000808,
+     0.02471481406765943,
+     0.024501469049662813,
+     0.023862978592727686,
+     0.023547633079793566,
+     0.02327733692585003,
+     0.022621496704091894,
+     0.02244331332076116,
+     0.02223622852718522,
+     0.02189601779488189,
+     0.021190346431753753,
+     0.020890246709196446,
+     0.0203978671950356,
+     0.019207121056324054,
+     0.01850718410776897,
+     0.017396692821037625,
+     0.01664199642762928,
+     0.016012200699609687,
+     0.01566047654478082,
+     0.015477036533085268,
+     0.015411442122122157,
+     0.015400000000000002
+    ],
+    "cgX": 0.035,
+    "ejectionDelay": 8
+   }
+  ],
+  [
+   "setStageActiveById",
+   "stage-26",
+   false
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.33679207366192715,
+  "machMax": 3.0588564407383094,
+  "machStep": 0.05,
+  "aoaDeg": 2.3572431039065123
+ },
+ "flights": [
+  {
+   "launchRodLength": 0.7781258162576705,
+   "launchRodAngle": 0,
+   "windAverage": 0.4241891875863075,
+   "windStdDeviation": 0,
+   "randomSeed": 146,
+   "timeStep": 0.02,
+   "launchRodDirection": 0.4161597431264818,
+   "launchAltitude": 32.95753803104162,
+   "launchLongitude": 72.02895862050354,
+   "maxTime": 158.0735150584951,
+   "series": "summary",
+   "expressions": [
+    {
+     "name": "X0a",
+     "symbol": "X0a",
+     "unit": "",
+     "expression": "stdev(h[t-2:t])"
+    }
+   ]
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 0.7781258162576705,
+   "launchRodAngle": 0,
+   "windAverage": 0.4241891875863075,
+   "windStdDeviation": 0,
+   "randomSeed": 146,
+   "timeStep": 0.02,
+   "launchRodDirection": 0.4161597431264818,
+   "launchAltitude": 32.95753803104162,
+   "launchLongitude": 72.02895862050354,
+   "maxTime": 158.0735150584951
+  },
+  "samples": [
+   {}
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "maxAcceleration",
+   "maxMachNumber",
+   "timeToApogee",
+   "flightTime",
+   "launchRodVelocity"
+  ],
+  "expressions": [
+   {
+    "name": "X0a",
+    "symbol": "X0a",
+    "unit": "",
+    "expression": "stdev(h[t-2:t])",
+    "reduction": "apogee"
+   }
+  ]
+ }
+}

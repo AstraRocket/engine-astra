@@ -1,0 +1,18 @@
+// engine-astra's goldens: engine-java's facade run on the JVM over engine-astra's design inputs. engine-java is
+// included as it stands, knowing nothing of this build: ENGINE_JAVA when set, else ../../engine-java.
+rootProject.name = 'astra-goldens'
+
+// Gradle verifies dependencies only by this build's gradle/verification-metadata.xml, which run.mjs copies from
+// engine-java before it starts Gradle. Started any other way, without that file or with one that is not engine-java's,
+// the build stops here, before it resolves anything.
+def engineJava = file(System.getenv('ENGINE_JAVA') ?: '../../engine-java')
+def metadata = file('gradle/verification-metadata.xml')
+if (!metadata.isFile() || metadata.bytes != new File(engineJava, 'gradle/verification-metadata.xml').bytes) {
+    throw new GradleException("gradle/verification-metadata.xml is not engine-java's: start this build with `npm run goldens`")
+}
+
+includeBuild(engineJava) {
+    dependencySubstitution {
+        substitute module('openrocket:engine') using project(':')
+    }
+}

@@ -1,0 +1,335 @@
+{
+ "id": "fuzz/1-49",
+ "source": "drawCase(1, 49)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-11",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "conical",
+       "length": 0.14543909365887608,
+       "aftRadius": 0.0441373992478475,
+       "thickness": 0.0006837598807178439,
+       "shoulderLength": 0.058729415748607953,
+       "shoulderRadius": 0.03829556661332956,
+       "shoulderThickness": 0.0019470976397860796,
+       "materialName": "Balsa",
+       "density": 170,
+       "finish": "unfinished",
+       "overrideSubcomponentsCD": true
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-2",
+       "name": "Body tube",
+       "length": 0.1899844124898802,
+       "outerRadius": 0.0441373992478475,
+       "thickness": 0.0007454167602583766,
+       "children": [
+        {
+         "type": "streamer",
+         "id": "streamer-3",
+         "name": "Streamer",
+         "stripLength": 1.213981380034238,
+         "stripWidth": 0.0911289524822496,
+         "cd": 0.4088363751536235,
+         "length": 0.04639471059752464,
+         "radius": 0.0190009453148904,
+         "position": {
+          "method": "bottom",
+          "offset": 0.175750807510889
+         },
+         "deployEvent": "altitude",
+         "deployAltitude": 221.8523603444919,
+         "deployDelay": 0
+        },
+        {
+         "type": "parachute",
+         "id": "chute-4",
+         "name": "Parachute",
+         "diameter": 0.22032030278351158,
+         "cdAuto": true,
+         "lineCount": 10,
+         "lineLength": 0.9688149403780699,
+         "length": 0.05585869327741711,
+         "radius": 0.030622043322548895,
+         "position": {
+          "method": "bottom",
+          "offset": 0.15543015311981362
+         },
+         "deployEvent": "ejection",
+         "deployDelay": 2.9942413363605738
+        },
+        {
+         "type": "bulkhead",
+         "id": "bulkhead-5",
+         "name": "bulkhead",
+         "position": {
+          "method": "top",
+          "offset": 0.08188452515870887
+         },
+         "length": 0.005352053850889206,
+         "outerRadius": 0.03645274627988454
+        }
+       ],
+       "materialName": "Plywood (birch)",
+       "density": 630
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-6",
+       "name": "Body tube",
+       "length": 0.7211610729261381,
+       "outerRadius": 0.0441373992478475,
+       "thickness": 0.0017442655575228855,
+       "motorMount": true,
+       "motorOverhang": 0.02490708967670798,
+       "children": [
+        {
+         "type": "trapezoidfinset",
+         "id": "fins-7",
+         "name": "Fins",
+         "position": {
+          "method": "absolute",
+          "offset": 0.6617335350122557
+         },
+         "finCount": 3,
+         "thickness": 0.0011956978347152471,
+         "crossSection": "rounded",
+         "rootChord": 0.1730537035501107,
+         "tipChord": 0.10686993340907767,
+         "sweep": 0.07080683510143732,
+         "height": 0.09736351047605409,
+         "rotation": 0.3433496509771794,
+         "tabLength": 0.11444312317409414,
+         "tabHeight": 0.002524363824181006,
+         "tabOffset": 0.02241477830052078,
+         "tabOffsetMethod": "middle",
+         "materialName": "Aluminum",
+         "density": 2700,
+         "overrideSubcomponentsCG": true
+        },
+        {
+         "type": "streamer",
+         "id": "streamer-8",
+         "name": "Streamer",
+         "stripLength": 0.8003866382408886,
+         "stripWidth": 0.05346006714738906,
+         "cd": 0.6981382207944988,
+         "length": 0.25413418857404446,
+         "radius": 0.017285754986176256,
+         "position": {
+          "method": "top",
+          "offset": 0.3178213473901879
+         },
+         "deployEvent": "apogee",
+         "deployDelay": 3.1477070385590196
+        },
+        {
+         "type": "masscomponent",
+         "id": "mass-9",
+         "name": "Mass",
+         "mass": 0.15183589545986614,
+         "length": 0.2103097180012762,
+         "radius": 0.003244418405927718,
+         "massComponentType": "masscomponent",
+         "position": {
+          "method": "bottom",
+          "offset": 0.5343405227445148
+         },
+         "radiusAuto": true,
+         "overrideCGX": 0.2908193981973454
+        },
+        {
+         "type": "railbutton",
+         "id": "button-10",
+         "name": "Rail button",
+         "outerDiameter": 0.011394970918074251,
+         "angleOffset": 4.856050878604874,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "instanceCount": 1,
+         "instanceSeparation": 0.3449562921421603,
+         "materialName": "Balsa",
+         "density": 170,
+         "finish": "smooth"
+        }
+       ],
+       "materialName": "Balsa",
+       "density": 170,
+       "overrideCGX": 0.16772394622676073
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setRogersKbf",
+   true
+  ],
+  [
+   "setMotorById",
+   "tube-6",
+   {
+    "designation": "B4",
+    "manufacturer": "Quest",
+    "diameter": 0.018,
+    "length": 0.07,
+    "times": [
+     0,
+     0.033,
+     0.061,
+     0.104,
+     0.138,
+     0.184,
+     0.222,
+     0.258,
+     0.275,
+     0.289,
+     0.298,
+     0.309,
+     0.329,
+     0.359,
+     0.444,
+     0.55,
+     0.646,
+     0.723,
+     0.787,
+     0.814,
+     0.831,
+     0.843,
+     0.862,
+     0.882,
+     0.904,
+     0.91
+    ],
+    "thrusts": [
+     0,
+     1.091,
+     2.25,
+     4.228,
+     6.002,
+     8.457,
+     10.504,
+     12.81,
+     9.412,
+     6.07,
+     4.842,
+     4.228,
+     3.751,
+     3.546,
+     3.41,
+     3.274,
+     3.478,
+     3.615,
+     3.751,
+     3.751,
+     3.478,
+     2.796,
+     1.773,
+     0.818,
+     0.136,
+     0
+    ],
+    "masses": [
+     0.0166,
+     0.016551236807100078,
+     0.0164245334998923,
+     0.016047254316628557,
+     0.015576159859098618,
+     0.014675315977132177,
+     0.013699431794651135,
+     0.012562661446244752,
+     0.012050996684014534,
+     0.011757428799819551,
+     0.011624413894164038,
+     0.011489283384050296,
+     0.01127314499772223,
+     0.010976648856908366,
+     0.010175834329396574,
+     0.009216222152012319,
+     0.008338297769816799,
+     0.007598566241960411,
+     0.006960060021655098,
+     0.0066857167787406045,
+     0.0065192680087756034,
+     0.006417296415656994,
+     0.006299717837793067,
+     0.006229531779518094,
+     0.006201105206938489,
+     0.006200000000000001
+    ],
+    "cgX": 0.035,
+    "ejectionDelay": 4
+   }
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.43458967517362906,
+  "machMax": 1.0229894215823152,
+  "machStep": 0.05,
+  "aoaDeg": 14.229044151725248
+ },
+ "flights": [
+  {
+   "launchRodLength": 2.643976263469085,
+   "launchRodAngle": 0,
+   "windAverage": 2.9262014171108603,
+   "windStdDeviation": 0,
+   "randomSeed": 919,
+   "timeStep": 0.02,
+   "launchRodDirection": 3.747920042630285,
+   "windDirection": 2.823223412912339,
+   "geodetic": "spherical",
+   "stepper": "rk6",
+   "relativeHumidity": 0.10329581028781831,
+   "maxTime": 234.22280215658247,
+   "series": "summary"
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 2.643976263469085,
+   "launchRodAngle": 0,
+   "windAverage": 2.9262014171108603,
+   "windStdDeviation": 0,
+   "randomSeed": 919,
+   "timeStep": 0.02,
+   "launchRodDirection": 3.747920042630285,
+   "windDirection": 2.823223412912339,
+   "geodetic": "spherical",
+   "stepper": "rk6",
+   "relativeHumidity": 0.10329581028781831,
+   "maxTime": 234.22280215658247
+  },
+  "samples": [
+   {}
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "maxAcceleration",
+   "maxMachNumber",
+   "timeToApogee",
+   "flightTime",
+   "deploymentVelocity"
+  ]
+ }
+}

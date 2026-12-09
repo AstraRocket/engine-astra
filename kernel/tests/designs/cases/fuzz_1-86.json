@@ -1,0 +1,255 @@
+{
+ "id": "fuzz/1-86",
+ "source": "drawCase(1, 86)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-6",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "ellipsoid",
+       "length": 0.3543829877733731,
+       "aftRadius": 0.0452423916454427,
+       "thickness": 0.0014766148395137862,
+       "materialName": "Cardboard",
+       "density": 680
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-2",
+       "name": "Body tube",
+       "length": 0.4345329931983677,
+       "outerRadius": 0.0452423916454427,
+       "thickness": 0.0017919507601764054,
+       "motorMount": true,
+       "children": [
+        {
+         "type": "trapezoidfinset",
+         "id": "fins-3",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 2,
+         "thickness": 0.005950733169680461,
+         "crossSection": "rounded",
+         "rootChord": 0.18255979231702732,
+         "tipChord": 0.05352436871638418,
+         "sweep": 0.003854225910946418,
+         "height": 0.06514450436870073,
+         "tabLength": 0.1220121759953711,
+         "tabHeight": 0.011950806197726977,
+         "tabOffset": 0.0031187994275834194,
+         "tabOffsetMethod": "bottom",
+         "airfoilSection": "hexagonal",
+         "airfoilLeDiamond": 0.006809400185011328,
+         "airfoilTeDiamond": 0.0009477881481871009,
+         "overrideCD": 0.2821091320714913
+        },
+        {
+         "type": "streamer",
+         "id": "streamer-4",
+         "name": "Streamer",
+         "stripLength": 0.507429690216668,
+         "stripWidth": 0.02391323349904269,
+         "cd": 0.8826806373894214,
+         "length": 0.11947910737034859,
+         "radiusAuto": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0.12624476380648816
+         },
+         "deployEvent": "ejection"
+        },
+        {
+         "type": "launchlug",
+         "id": "lug-5",
+         "name": "Launch lug",
+         "length": 0.12070873193825067,
+         "outerRadius": 0.008924999077208487,
+         "thickness": 0.0002915924172382802,
+         "angleOffset": 4.926334629608318,
+         "position": {
+          "method": "top",
+          "offset": 0.2281859191450538
+         },
+         "materialName": "Cardboard",
+         "density": 680,
+         "finish": "unfinished"
+        }
+       ],
+       "overrideMass": 0.05076421223115176
+      }
+     ],
+     "overrideMass": 0.23005317476345227
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setRogersKbf",
+   true
+  ],
+  [
+   "setMotorById",
+   "tube-2",
+   {
+    "designation": "A6",
+    "manufacturer": "Klima",
+    "diameter": 0.018,
+    "length": 0.07,
+    "times": [
+     0,
+     0.088,
+     0.186,
+     0.232,
+     0.314,
+     0.418,
+     0.467,
+     0.501,
+     0.71
+    ],
+    "thrusts": [
+     0,
+     0.502,
+     4.601,
+     7.089,
+     10.477,
+     6.713,
+     3.011,
+     0.418,
+     0
+    ],
+    "masses": [
+     0.0145,
+     0.014469018592130897,
+     0.014118293850486295,
+     0.013741167305132885,
+     0.012730980967040877,
+     0.011477193350867611,
+     0.011143032329139988,
+     0.011061268511278992,
+     0.011000000000000001
+    ],
+    "cgX": 0.035,
+    "ejectionDelay": 11
+   }
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.32456119628855956,
+  "machMax": 2.413390144428704,
+  "machStep": 0.2,
+  "aoaDeg": 5.6614926480688155,
+  "thetaDeg": 78.26296337647364
+ },
+ "flights": [
+  {
+   "launchRodLength": 0.7899914258159697,
+   "launchRodAngle": 0.1997721553198062,
+   "windAverage": 0,
+   "windStdDeviation": 0,
+   "randomSeed": 218,
+   "timeStep": 0.05,
+   "launchLatitude": 39.88934705033898,
+   "launchLongitude": 57.0199597813189,
+   "maxTime": 11.94589369976893,
+   "series": "full",
+   "expressions": [
+    {
+     "name": "X0",
+     "symbol": "X0",
+     "unit": "",
+     "expression": "(var(Vt[:2])-rms(h[0:t]))"
+    },
+    {
+     "name": "X1b",
+     "symbol": "X1b",
+     "unit": "",
+     "expression": "Cda"
+    },
+    {
+     "name": "X2b",
+     "symbol": "X2b",
+     "unit": "",
+     "expression": "dθ"
+    },
+    {
+     "name": "X3b",
+     "symbol": "X3b",
+     "unit": "",
+     "expression": "0"
+    }
+   ]
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 0.7899914258159697,
+   "launchRodAngle": 0.1997721553198062,
+   "windAverage": 0,
+   "windStdDeviation": 0,
+   "randomSeed": 218,
+   "timeStep": 0.05,
+   "launchLatitude": 39.88934705033898,
+   "launchLongitude": 57.0199597813189,
+   "maxTime": 11.94589369976893
+  },
+  "samples": [
+   {}
+  ],
+  "metrics": [
+   "maxVelocity",
+   "maxAcceleration",
+   "maxMachNumber",
+   "timeToApogee",
+   "launchRodVelocity",
+   "deploymentVelocity",
+   "optimumDelay"
+  ],
+  "expressions": [
+   {
+    "name": "X0",
+    "symbol": "X0",
+    "unit": "",
+    "expression": "(var(Vt[:2])-rms(h[0:t]))",
+    "reduction": "final"
+   },
+   {
+    "name": "X1b",
+    "symbol": "X1b",
+    "unit": "",
+    "expression": "Cda",
+    "reduction": "final"
+   },
+   {
+    "name": "X2b",
+    "symbol": "X2b",
+    "unit": "",
+    "expression": "dθ",
+    "reduction": "max"
+   },
+   {
+    "name": "X3b",
+    "symbol": "X3b",
+    "unit": "",
+    "expression": "0",
+    "reduction": "max"
+   }
+  ]
+ }
+}

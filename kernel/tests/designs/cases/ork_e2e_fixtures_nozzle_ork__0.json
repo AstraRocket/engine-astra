@@ -1,0 +1,362 @@
+{
+ "id": "ork/e2e_fixtures_nozzle_ork__0",
+ "source": "e2e/fixtures/nozzle.ork [49a65f11-ed90-4c6a-8110-ae1c38607dba]",
+ "input": {
+  "tree": {
+   "name": "Two Stage",
+   "components": [
+    {
+     "type": "stage",
+     "id": "00000000-0000-4000-8000-000000000002",
+     "name": "Sustainer",
+     "nozzleExitDiameter": 0.012,
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "00000000-0000-4000-8000-000000000003",
+       "name": "Nose Cone",
+       "density": 680,
+       "materialName": "Cardboard",
+       "materialGroup": "PaperProducts",
+       "length": 0.1,
+       "aftRadius": 0.013,
+       "thickness": 0.001,
+       "shape": "ogive",
+       "shapeParameter": 1
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000004",
+       "name": "Body Tube",
+       "density": 680,
+       "materialName": "Cardboard",
+       "materialGroup": "PaperProducts",
+       "length": 0.2,
+       "outerRadius": 0.013,
+       "thickness": 0.0005,
+       "children": [
+        {
+         "type": "trapezoidfinset",
+         "id": "00000000-0000-4000-8000-000000000005",
+         "name": "Trapezoidal Fin Set",
+         "density": 680,
+         "materialName": "Cardboard",
+         "materialGroup": "PaperProducts",
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 4,
+         "rootChord": 0.06,
+         "tipChord": 0.03,
+         "sweep": 0.03,
+         "height": 0.05,
+         "thickness": 0.003,
+         "filletDensity": 680,
+         "filletMaterialGroup": "PaperProducts",
+         "filletMaterialName": "Cardboard"
+        },
+        {
+         "type": "innertube",
+         "id": "00000000-0000-4000-8000-000000000006",
+         "name": "Inner Tube",
+         "density": 680,
+         "materialName": "Cardboard",
+         "materialGroup": "PaperProducts",
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "length": 0.07,
+         "outerRadius": 0.0092,
+         "thickness": 0.0004,
+         "motorMount": true,
+         "motorOverhang": 0.00635
+        },
+        {
+         "type": "centeringring",
+         "id": "00000000-0000-4000-8000-000000000007",
+         "name": "Centering Ring",
+         "density": 680,
+         "materialName": "Cardboard",
+         "materialGroup": "PaperProducts",
+         "position": {
+          "method": "top",
+          "offset": 0.13
+         },
+         "length": 0.003,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "instanceSeparation": 0,
+         "outerRadius": 0.012499999999999999,
+         "innerRadius": 0.0092
+        },
+        {
+         "type": "centeringring",
+         "id": "00000000-0000-4000-8000-000000000008",
+         "name": "Centering Ring",
+         "density": 680,
+         "materialName": "Cardboard",
+         "materialGroup": "PaperProducts",
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "length": 0.003,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "instanceSeparation": 0,
+         "outerRadius": 0.012499999999999999,
+         "innerRadius": 0.0092
+        },
+        {
+         "type": "parachute",
+         "id": "00000000-0000-4000-8000-000000000009",
+         "name": "Parachute",
+         "position": {
+          "method": "top",
+          "offset": 0.02
+         },
+         "length": 0.025,
+         "diameter": 0.3,
+         "cd": 0.8,
+         "lineCount": 6,
+         "lineLength": 0.3,
+         "surfaceDensity": 0.067,
+         "surfaceMaterialName": "Ripstop nylon",
+         "lineDensity": 0.0018,
+         "lineMaterialName": "Elastic cord (round 2 mm, 1/16 in)",
+         "deployEvent": "apogee",
+         "deployAltitude": 200,
+         "deployDelay": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "stage",
+     "id": "00000000-0000-4000-8000-000000000010",
+     "name": "Booster",
+     "children": [
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000011",
+       "name": "Booster Tube",
+       "density": 680,
+       "materialName": "Cardboard",
+       "materialGroup": "PaperProducts",
+       "length": 0.15,
+       "outerRadius": 0.013,
+       "thickness": 0.0005
+      }
+     ],
+     "separationEvent": "ejection",
+     "separationDelay": 0,
+     "separationAltitude": 200
+    }
+   ],
+   "designType": "original"
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "00000000-0000-4000-8000-000000000006",
+   {
+    "designation": "C6",
+    "manufacturer": "Estes",
+    "diameter": 0.018,
+    "length": 0.07,
+    "times": [
+     0,
+     0.031,
+     0.092,
+     0.139,
+     0.192,
+     0.209,
+     0.231,
+     0.248,
+     0.292,
+     0.37,
+     0.475,
+     0.671,
+     0.702,
+     0.723,
+     0.85,
+     1.063,
+     1.211,
+     1.242,
+     1.303,
+     1.468,
+     1.656,
+     1.821,
+     1.834,
+     1.847,
+     1.86
+    ],
+    "thrusts": [
+     0,
+     0.946,
+     4.826,
+     9.936,
+     14.09,
+     11.446,
+     7.381,
+     6.151,
+     5.489,
+     4.921,
+     4.448,
+     4.258,
+     4.542,
+     4.164,
+     4.448,
+     4.353,
+     4.353,
+     4.069,
+     4.258,
+     4.353,
+     4.448,
+     4.448,
+     2.933,
+     1.325,
+     0
+    ],
+    "masses": [
+     0.023100000000000002,
+     0.023082039681814194,
+     0.02286640562498143,
+     0.02244148847972574,
+     0.02166162508032561,
+     0.02139575896669683,
+     0.021142091366933728,
+     0.02100120398247161,
+     0.02068753841055442,
+     0.02019025207213416,
+     0.019587770546740376,
+     0.018542723288177094,
+     0.01837565056086725,
+     0.01826368121173547,
+     0.017593844512306465,
+     0.016445762743389714,
+     0.01565664542569907,
+     0.015496749231448673,
+     0.015185663855279854,
+     0.014315504628546947,
+     0.013302174240958453,
+     0.012403215179175161,
+     0.01234445004206533,
+     0.012310549221876512,
+     0.012300000000000002
+    ],
+    "cgX": 0.035,
+    "ejectionDelay": 3,
+    "curveSrc": "Certified · RASP",
+    "type": "SU"
+   }
+  ],
+  [
+   "setMotorIgnitionById",
+   "00000000-0000-4000-8000-000000000006",
+   "automatic",
+   0
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.1,
+  "machMax": 2,
+  "machStep": 0.1
+ },
+ "flights": [
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "stepper": "rk6"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "windLevels": [
+    {
+     "altitude": 0,
+     "speed": 3,
+     "direction": 1,
+     "stddev": 0.5
+    },
+    {
+     "altitude": 500,
+     "speed": 8,
+     "direction": 1.4,
+     "stddev": 1
+    }
+   ],
+   "geodetic": "wgs84",
+   "gravityModel": "wgs"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0.08,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "guideAwareRodClearance": true,
+   "railExitMinSpeed": 15
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full"
+  },
+  "samples": [
+   {
+    "windAverage": 0
+   },
+   {
+    "windAverage": 4
+   },
+   {
+    "windAverage": 8,
+    "launchRodAngle": 0.05
+   }
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "timeToApogee",
+   "flightTime",
+   "groundHitVelocity"
+  ]
+ }
+}

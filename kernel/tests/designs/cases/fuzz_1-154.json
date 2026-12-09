@@ -1,0 +1,419 @@
+{
+ "id": "fuzz/1-154",
+ "source": "drawCase(1, 154)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-10",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "power",
+       "length": 0.08109217731566888,
+       "aftRadius": 0.01587661104183644,
+       "thickness": 0.0032938335358630865,
+       "children": [
+        {
+         "type": "masscomponent",
+         "id": "mass-2",
+         "name": "Mass",
+         "mass": 0.03315889574494213,
+         "length": 0.028581981329299632,
+         "radius": 0.010533399584703148,
+         "massComponentType": "battery",
+         "position": {
+          "method": "top",
+          "offset": 0.013257984806397618
+         }
+        }
+       ],
+       "materialName": "Plywood (birch)",
+       "density": 630,
+       "finish": "rough"
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-3",
+       "name": "Body tube",
+       "length": 0.31403800023644063,
+       "outerRadius": 0.01587661104183644,
+       "thickness": 0.0014293528287671507,
+       "children": [
+        {
+         "type": "innertube",
+         "id": "mount-4",
+         "name": "Motor mount",
+         "length": 0.0700085602470208,
+         "outerRadius": 0.009610248223599046,
+         "thickness": 0.0006904652618570253,
+         "motorMount": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "cluster": "9-grid",
+         "clusterScale": 1.3204988655634224,
+         "clusterRotation": 0.6724437484517694
+        },
+        {
+         "type": "centeringring",
+         "id": "ring-5",
+         "name": "Ring",
+         "length": 0.006018423803616315,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "position": {
+          "method": "bottom",
+          "offset": -0.03564295130494568
+         }
+        },
+        {
+         "type": "centeringring",
+         "id": "ring-6",
+         "name": "Ring",
+         "length": 0.006445871736854315,
+         "position": {
+          "method": "bottom",
+          "offset": -0.06885377824794876
+         },
+         "overrideCGX": 0.12982140225358307
+        },
+        {
+         "type": "engineblock",
+         "id": "block-7",
+         "name": "Engine block",
+         "length": 0.00792246345593594,
+         "outerRadius": 0.009210248223599046,
+         "thickness": 0.002795170139055699,
+         "position": {
+          "method": "top",
+          "offset": 0
+         }
+        },
+        {
+         "type": "freeformfinset",
+         "id": "fins-8",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 3,
+         "thickness": 0.0019131851652637124,
+         "crossSection": "airfoil",
+         "points": [
+          [
+           0,
+           0
+          ],
+          [
+           0.00503078083682727,
+           0.009081914574799182
+          ],
+          [
+           0.061403809574658255,
+           0.012061002455678317
+          ],
+          [
+           0.06742985428135981,
+           0
+          ]
+         ],
+         "materialName": "Cardboard",
+         "density": 680
+        },
+        {
+         "type": "streamer",
+         "id": "streamer-9",
+         "name": "Streamer",
+         "stripLength": 1.199135931697674,
+         "stripWidth": 0.14982630296843125,
+         "cd": 0.6911253961035981,
+         "length": 0.11359534060383408,
+         "radius": 0.00730888171588781,
+         "position": {
+          "method": "absolute",
+          "offset": 0
+         },
+         "deployEvent": "apogee",
+         "deployAltitude": 264.64240628061816
+        }
+       ],
+       "overrideCGX": 0.11361398503649979
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "mount-4",
+   {
+    "designation": "D10",
+    "manufacturer": "Apogee",
+    "diameter": 0.018,
+    "length": 0.07,
+    "times": [
+     0,
+     0.011,
+     0.018,
+     0.032,
+     0.079,
+     0.122,
+     0.136,
+     0.169,
+     0.201,
+     0.223,
+     0.233,
+     0.255,
+     0.276,
+     0.352,
+     0.402,
+     0.42,
+     0.459,
+     0.488,
+     0.556,
+     0.671,
+     0.707,
+     0.729,
+     0.779,
+     0.793,
+     0.836,
+     0.904,
+     0.926,
+     0.99,
+     1.026,
+     1.123,
+     1.231,
+     1.342,
+     1.4
+    ],
+    "thrusts": [
+     0,
+     14.506,
+     25.13,
+     20.938,
+     19.065,
+     21.139,
+     19.686,
+     21.139,
+     20.728,
+     21.76,
+     20.938,
+     21.97,
+     20.938,
+     20.728,
+     20.107,
+     20.728,
+     20.107,
+     20.517,
+     18.243,
+     15.959,
+     14.717,
+     15.127,
+     12.853,
+     13.474,
+     11.401,
+     10.158,
+     10.569,
+     8.083,
+     8.498,
+     6.011,
+     2.487,
+     0.829,
+     0
+    ],
+    "masses": [
+     0.0259,
+     0.025858290298568988,
+     0.02578576582542661,
+     0.025617178812169822,
+     0.02512571998160315,
+     0.024673828200382268,
+     0.024524428078470998,
+     0.02417227064825157,
+     0.023822068711535808,
+     0.023577733706103464,
+     0.0234661234111972,
+     0.023219373119041983,
+     0.022983838749257458,
+     0.022156102214490273,
+     0.021622399653187956,
+     0.02143026673111912,
+     0.021013978733303313,
+     0.02070603072171521,
+     0.020017078025854652,
+     0.0189889526798568,
+     0.01870028513890499,
+     0.018528661765196585,
+     0.01816297062609437,
+     0.018066626302528956,
+     0.017787032031862618,
+     0.01740382431333688,
+     0.017284629913562916,
+     0.01697259578054061,
+     0.016816565121506775,
+     0.016448685324857958,
+     0.016208781481820228,
+     0.016112568378377636,
+     0.016099999999999996
+    ],
+    "cgX": 0.035,
+    "ejectionDelay": 3
+   }
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.1256551006878726,
+  "machMax": 2.3344723517377863,
+  "machStep": 0.25,
+  "thetaDeg": 88.38332856539637,
+  "machAlt": [
+   [
+    0.3700789654627442,
+    30.813137535005808
+   ],
+   [
+    1.2351381791057066,
+    1071.633416460827
+   ]
+  ]
+ },
+ "flights": [
+  {
+   "launchRodLength": 1.3988058747490868,
+   "launchRodAngle": 0,
+   "windAverage": 3.6667699348181486,
+   "windStdDeviation": 1.4772231597453356,
+   "randomSeed": 288,
+   "timeStep": 0.05,
+   "launchAltitude": 111.68626556172967,
+   "pressure": 102618.17027977668,
+   "relativeHumidity": 0.9421872913371772,
+   "maxTime": 19.719373357482255,
+   "expressions": [
+    {
+     "name": "X0b",
+     "symbol": "X0b",
+     "unit": "",
+     "expression": "(Cdb%Pl)"
+    },
+    {
+     "name": "X1b",
+     "symbol": "X1b",
+     "unit": "",
+     "expression": "cbrt(rms(Vt[0:t]))"
+    },
+    {
+     "name": "X2b",
+     "symbol": "X2b",
+     "unit": "",
+     "expression": "(((2^P)-(φ/Cdm_prop))%1)"
+    },
+    {
+     "name": "X3b",
+     "symbol": "X3b",
+     "unit": "",
+     "expression": "Vz[t-1]"
+    },
+    {
+     "name": "X4",
+     "symbol": "X4",
+     "unit": "",
+     "expression": "Vz[t-1]"
+    },
+    {
+     "name": "X5a",
+     "symbol": "X5a",
+     "unit": "",
+     "expression": "min(t[:])"
+    }
+   ]
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 1.3988058747490868,
+   "launchRodAngle": 0,
+   "windAverage": 3.6667699348181486,
+   "windStdDeviation": 1.4772231597453356,
+   "randomSeed": 288,
+   "timeStep": 0.05,
+   "launchAltitude": 111.68626556172967,
+   "pressure": 102618.17027977668,
+   "relativeHumidity": 0.9421872913371772,
+   "maxTime": 19.719373357482255
+  },
+  "samples": [
+   {}
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "maxAcceleration",
+   "maxMachNumber",
+   "timeToApogee",
+   "flightTime",
+   "groundHitVelocity",
+   "deploymentVelocity",
+   "optimumDelay"
+  ],
+  "expressions": [
+   {
+    "name": "X0b",
+    "symbol": "X0b",
+    "unit": "",
+    "expression": "(Cdb%Pl)",
+    "reduction": "final"
+   },
+   {
+    "name": "X1b",
+    "symbol": "X1b",
+    "unit": "",
+    "expression": "cbrt(rms(Vt[0:t]))",
+    "reduction": "max"
+   },
+   {
+    "name": "X2b",
+    "symbol": "X2b",
+    "unit": "",
+    "expression": "(((2^P)-(φ/Cdm_prop))%1)",
+    "reduction": "max"
+   },
+   {
+    "name": "X3b",
+    "symbol": "X3b",
+    "unit": "",
+    "expression": "Vz[t-1]",
+    "reduction": "final"
+   },
+   {
+    "name": "X4",
+    "symbol": "X4",
+    "unit": "",
+    "expression": "Vz[t-1]",
+    "reduction": "min"
+   },
+   {
+    "name": "X5a",
+    "symbol": "X5a",
+    "unit": "",
+    "expression": "min(t[:])",
+    "reduction": "min"
+   }
+  ]
+ }
+}

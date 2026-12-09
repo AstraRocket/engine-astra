@@ -1,0 +1,433 @@
+{
+ "id": "ork/public_examples_tube-fin-rocket_ork__0",
+ "source": "public/examples/tube-fin-rocket.ork [f58f38e4-0cb4-45b3-9899-8b5e561d1b73]",
+ "input": {
+  "tree": {
+   "name": "Tube fin rocket",
+   "components": [
+    {
+     "type": "stage",
+     "id": "00000000-0000-4000-8000-000000000002",
+     "name": "Sustainer",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "00000000-0000-4000-8000-000000000003",
+       "name": "Nose cone",
+       "density": 1050,
+       "materialName": "Polystyrene, cast, bulk",
+       "materialGroup": "Custom",
+       "shearModulus": 0,
+       "appearance": {
+        "paint": "#333333",
+        "alpha": 255,
+        "shine": 0.3
+       },
+       "length": 0.119888,
+       "aftRadius": 0.012395199999999999,
+       "thickness": 0.00116078,
+       "shape": "ogive",
+       "shapeParameter": 1,
+       "shoulderRadius": 0.012065,
+       "shoulderLength": 0.0127
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000004",
+       "name": "Body tube",
+       "density": 894.4,
+       "materialName": "Paper, spiral kraft glassine, Estes avg, bulk",
+       "materialGroup": "Custom",
+       "shearModulus": 0,
+       "appearance": {
+        "paint": "#ffcc00",
+        "alpha": 255,
+        "shine": 0.3,
+        "decal": {
+         "name": "decals/Background.00.01.png",
+         "offset": [
+          0.6,
+          0
+         ],
+         "center": [
+          0,
+          0
+         ],
+         "scale": [
+          1,
+          1
+         ],
+         "rotation": 0,
+         "edgeMode": "REPEAT",
+         "hash": "n4tq9mxo4v2e4oemacnlci2"
+        }
+       },
+       "length": 0.4572,
+       "outerRadius": 0.012395199999999999,
+       "thickness": 0.00033019999999999924,
+       "motorMount": true,
+       "motorOverhang": 0.00635,
+       "children": [
+        {
+         "type": "shockcord",
+         "id": "00000000-0000-4000-8000-000000000005",
+         "name": "Shock Cord",
+         "position": {
+          "method": "top",
+          "offset": 0.015875
+         },
+         "length": 0.025,
+         "radius": 0.0117475,
+         "cordLength": 1.2191999999999998,
+         "lineDensity": 0.0018,
+         "lineMaterialName": "Elastic cord (round 2 mm, 1/16 in)"
+        },
+        {
+         "type": "parachute",
+         "id": "00000000-0000-4000-8000-000000000006",
+         "name": "Parachute kit, plastic, 12 in., PN 85564",
+         "position": {
+          "method": "top",
+          "offset": 0.041275
+         },
+         "length": 0.05606978823036396,
+         "radiusAuto": true,
+         "radius": 0.012065,
+         "diameter": 0.30479999999999996,
+         "cdAuto": true,
+         "lineCount": 6,
+         "lineLength": 0.30479999999999996,
+         "surfaceDensity": 0.0235,
+         "surfaceMaterialName": "Polyethylene film, HDPE, 1.0 mil, bare",
+         "lineDensity": 0.00033,
+         "lineMaterialName": "Carpet Thread",
+         "deployEvent": "ejection",
+         "deployAltitude": 200,
+         "deployDelay": 0
+        },
+        {
+         "type": "engineblock",
+         "id": "00000000-0000-4000-8000-000000000007",
+         "name": "Engine Block",
+         "density": 1121.2924380000002,
+         "materialName": "Paper",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "position": {
+          "method": "bottom",
+          "offset": -0.0635
+         },
+         "length": 0.00635,
+         "thickness": 0.0026669999999999992,
+         "outerRadius": 0.012065
+        },
+        {
+         "type": "tubefinset",
+         "id": "00000000-0000-4000-8000-000000000008",
+         "name": "Tube fin set",
+         "density": 894.4,
+         "materialName": "Paper, spiral kraft glassine, Estes avg, bulk",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "appearance": {
+          "paint": "#000000",
+          "alpha": 255,
+          "shine": 0.3,
+          "decal": {
+           "name": "decals/Background.00.02.png",
+           "offset": [
+            0.05,
+            -0.049999999999999906
+           ],
+           "center": [
+            0,
+            0
+           ],
+           "scale": [
+            1,
+            1.1111111111111112
+           ],
+           "rotation": 0,
+           "edgeMode": "STICKER",
+           "hash": "1xx0410fvkgrb80okh3dyoh"
+          }
+         },
+         "insideAppearance": {
+          "paint": "#ff3333",
+          "alpha": 255,
+          "shine": 0.3
+         },
+         "separateInsideOutside": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 6,
+         "length": 0.07619999999999999,
+         "outerRadiusAuto": true,
+         "thickness": 0.0003301999999999975,
+         "rotation": 0.5235987755982988,
+         "outerRadius": 0.012395199999999997
+        },
+        {
+         "type": "launchlug",
+         "id": "00000000-0000-4000-8000-000000000009",
+         "name": "Launch Lug",
+         "density": 894.4,
+         "materialName": "Paper, spiral kraft glassine, Estes avg, bulk",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "appearance": {
+          "paint": "#ffcc33",
+          "alpha": 255,
+          "shine": 0.3
+         },
+         "position": {
+          "method": "middle",
+          "offset": 0.10159999999999998
+         },
+         "length": 0.060325,
+         "outerRadius": 0.0021970999999999996,
+         "thickness": 0.00021589999999999977,
+         "angleOffset": 3.141592653589793,
+         "instanceSeparation": 0
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "designType": "original",
+   "docExtra": [
+    "<docprefs>\n    \n  </docprefs>"
+   ],
+   "documentMaterials": [
+    {
+     "name": "Carpet Thread",
+     "type": "line",
+     "density": 0.00033,
+     "group": "Custom"
+    },
+    {
+     "name": "Elastic cord (round 2 mm, 1/16 in)",
+     "type": "line",
+     "density": 0.0018,
+     "group": "Custom"
+    },
+    {
+     "name": "Paper",
+     "type": "bulk",
+     "density": 1121.2924380000002,
+     "group": "Custom"
+    },
+    {
+     "name": "Paper, spiral kraft glassine, Estes avg, bulk",
+     "type": "bulk",
+     "density": 894.4,
+     "group": "Custom"
+    },
+    {
+     "name": "Polyethylene film, HDPE, 1.0 mil, bare",
+     "type": "surface",
+     "density": 0.0235,
+     "group": "Custom"
+    },
+    {
+     "name": "Polystyrene, cast, bulk",
+     "type": "bulk",
+     "density": 1050,
+     "group": "Custom"
+    }
+   ],
+   "photoStudio": {}
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "00000000-0000-4000-8000-000000000004",
+   {
+    "designation": "D12",
+    "manufacturer": "Estes",
+    "diameter": 0.024,
+    "length": 0.07,
+    "times": [
+     0,
+     0.049,
+     0.116,
+     0.184,
+     0.237,
+     0.282,
+     0.297,
+     0.311,
+     0.322,
+     0.348,
+     0.386,
+     0.442,
+     0.546,
+     0.718,
+     0.879,
+     1.066,
+     1.257,
+     1.436,
+     1.59,
+     1.612,
+     1.65
+    ],
+    "thrusts": [
+     0,
+     2.569,
+     9.369,
+     17.275,
+     24.258,
+     29.73,
+     27.01,
+     22.589,
+     17.99,
+     14.126,
+     12.099,
+     10.808,
+     9.876,
+     9.306,
+     9.105,
+     8.901,
+     8.698,
+     8.31,
+     8.294,
+     4.613,
+     0
+    ],
+    "masses": [
+     0.0426,
+     0.042521133467063446,
+     0.042020016690876634,
+     0.04088489897301462,
+     0.03950577998952975,
+     0.03798368303202192,
+     0.037450454775316756,
+     0.03701541043709508,
+     0.03673575286017436,
+     0.036212601496056256,
+     0.03558824640356474,
+     0.03478455595370535,
+     0.03343683359532712,
+     0.03136976495443844,
+     0.02951266269277002,
+     0.02740310495082008,
+     0.02529712649806126,
+     0.023389739389592917,
+     0.02178772648388595,
+     0.021609824596440928,
+     0.0215
+    ],
+    "cgX": 0.035,
+    "ejectionDelay": 7,
+    "curveSrc": "User · RASP",
+    "type": "SU"
+   }
+  ],
+  [
+   "setMotorIgnitionById",
+   "00000000-0000-4000-8000-000000000004",
+   "automatic",
+   0
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.1,
+  "machMax": 2,
+  "machStep": 0.1
+ },
+ "flights": [
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "stepper": "rk6"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "windLevels": [
+    {
+     "altitude": 0,
+     "speed": 3,
+     "direction": 1,
+     "stddev": 0.5
+    },
+    {
+     "altitude": 500,
+     "speed": 8,
+     "direction": 1.4,
+     "stddev": 1
+    }
+   ],
+   "geodetic": "wgs84",
+   "gravityModel": "wgs"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0.08,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "guideAwareRodClearance": true,
+   "railExitMinSpeed": 15
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full"
+  },
+  "samples": [
+   {
+    "windAverage": 0
+   },
+   {
+    "windAverage": 4
+   },
+   {
+    "windAverage": 8,
+    "launchRodAngle": 0.05
+   }
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "timeToApogee",
+   "flightTime",
+   "groundHitVelocity"
+  ]
+ }
+}

@@ -1,0 +1,246 @@
+{
+ "id": "fuzz/1-172",
+ "source": "drawCase(1, 172)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-8",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "ogive",
+       "length": 0.058787470420017654,
+       "aftRadius": 0.0346265246483963,
+       "thickness": 0.0019880961080780252,
+       "aftRadiusAuto": true,
+       "finish": "optimum"
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-2",
+       "name": "Body tube",
+       "length": 0.25888046626460437,
+       "outerRadius": 0.0346265246483963,
+       "thickness": 0.0012997021269751713,
+       "outerRadiusAuto": true,
+       "motorMount": true,
+       "motorOverhang": -0.009548166608437896,
+       "children": [
+        {
+         "type": "trapezoidfinset",
+         "id": "fins-3",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": 0.04621194516300372
+         },
+         "finCount": 3,
+         "thickness": 0.003627583530265838,
+         "crossSection": "square",
+         "rootChord": 0.10410544571885078,
+         "tipChord": 0.03908732923494603,
+         "sweep": 0.13894204704277333,
+         "height": 0.04752263995296631,
+         "rotation": 4.8539827323798095,
+         "materialName": "Plywood (birch)",
+         "density": 630,
+         "finish": "mirror",
+         "overrideMass": 0.16019054072257133
+        },
+        {
+         "type": "parachute",
+         "id": "chute-4",
+         "name": "Parachute",
+         "diameter": 0.3396018142113462,
+         "cd": 0.8841634213458747,
+         "lineCount": 1,
+         "lineLength": 0.21047655604779722,
+         "surfaceDensity": 0.065218387208879,
+         "lineDensity": 0.0010337952858535573,
+         "length": 0.02639117577123264,
+         "radius": 0.024276133852070995,
+         "position": {
+          "method": "top",
+          "offset": 0.20778586436832935
+         },
+         "deployEvent": "apogee",
+         "deployAltitude": 57.26255749585107,
+         "overrideSubcomponentsMass": true
+        },
+        {
+         "type": "shockcord",
+         "id": "cord-5",
+         "name": "Shock cord",
+         "length": 0.017156797297812634,
+         "cordLength": 0.8438327453797683,
+         "lineDensity": 0.0011397667562123388,
+         "position": {
+          "method": "top",
+          "offset": 0
+         }
+        },
+        {
+         "type": "masscomponent",
+         "id": "mass-6",
+         "name": "Mass",
+         "mass": 0.25393251851969395,
+         "length": 0.09938025430584436,
+         "radius": 0.012260353202931583,
+         "massComponentType": "masscomponent",
+         "position": {
+          "method": "bottom",
+          "offset": 0.04730887094149326
+         },
+         "radialPosition": 0.004201897472376004,
+         "radialDirection": 5.716685692397878
+        },
+        {
+         "type": "masscomponent",
+         "id": "mass-7",
+         "name": "Mass",
+         "mass": 0.2971080976666417,
+         "length": 0.09151093697085852,
+         "radius": 0.007982782607898116,
+         "massComponentType": "masscomponent",
+         "position": {
+          "method": "top",
+          "offset": 0.23131163754604095
+         },
+         "overrideMass": 0.23008991546486507
+        }
+       ],
+       "materialName": "Fiberglass",
+       "density": 1850
+      }
+     ],
+     "overrideMass": 0.0032441660654731097
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "tube-2",
+   {
+    "designation": "H153",
+    "manufacturer": "Cesaroni",
+    "diameter": 0.038,
+    "length": 0.185,
+    "times": [
+     0,
+     0.13,
+     0.17,
+     0.23,
+     0.39,
+     0.6,
+     0.81,
+     1.01,
+     1.18,
+     1.29,
+     1.41,
+     1.6,
+     1.69,
+     1.75
+    ],
+    "thrusts": [
+     0,
+     149.36,
+     173.7,
+     171.77,
+     179.91,
+     188.3,
+     180.4,
+     168.25,
+     160.91,
+     149.64,
+     136.95,
+     105.37,
+     23.58,
+     0
+    ],
+    "masses": [
+     0.3039,
+     0.298499636133037,
+     0.2949055494640471,
+     0.2891404479896959,
+     0.2734904956619505,
+     0.2519844660543203,
+     0.23044981703247608,
+     0.21105592244411292,
+     0.19549263493142172,
+     0.18599162910773348,
+     0.17642657030937584,
+     0.1636213154411138,
+     0.16039349608581122,
+     0.16
+    ],
+    "cgX": 0.093,
+    "ejectionDelay": 4
+   }
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.16749318110058084,
+  "machMax": 2.2603285229136234,
+  "machStep": 0.05,
+  "rollRate": 17.180340529885143
+ },
+ "flights": [
+  {
+   "launchRodLength": 1.5650379955768585,
+   "launchRodAngle": 0,
+   "windAverage": 0,
+   "windStdDeviation": 0,
+   "randomSeed": 512,
+   "timeStep": 0.01,
+   "windDirection": 5.120940122688189,
+   "geodetic": "wgs84",
+   "pressure": 92858.61956863664,
+   "maxTime": 72.3990782070905,
+   "railExitMinSpeed": 6.807611994445324,
+   "series": "summary"
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 1.5650379955768585,
+   "launchRodAngle": 0,
+   "windAverage": 0,
+   "windStdDeviation": 0,
+   "randomSeed": 512,
+   "timeStep": 0.01,
+   "windDirection": 5.120940122688189,
+   "geodetic": "wgs84",
+   "pressure": 92858.61956863664,
+   "maxTime": 72.3990782070905,
+   "railExitMinSpeed": 6.807611994445324
+  },
+  "samples": [
+   {},
+   {
+    "windAverage": 5.705514980480075
+   }
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "maxAcceleration",
+   "timeToApogee",
+   "flightTime",
+   "launchRodVelocity",
+   "deploymentVelocity"
+  ]
+ }
+}

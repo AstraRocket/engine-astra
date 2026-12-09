@@ -1,0 +1,59 @@
+{
+ "id": "warnings/small-step-m",
+ "source": "hand-written: a design that raises a warning no other design reaches",
+ "input": {
+  "tree": {
+   "name": "small-step-m",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-60",
+     "name": "Sustainer",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-57",
+       "name": "Nose",
+       "shape": "ogive",
+       "length": 0.1,
+       "aftRadius": 0.02,
+       "thickness": 0.002
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-59",
+       "name": "Body",
+       "length": 0.3,
+       "outerRadius": 0.02005,
+       "thickness": 0.001,
+       "children": [
+        {
+         "type": "trapezoidfinset",
+         "id": "fins-58",
+         "name": "Fins",
+         "finCount": 3,
+         "rootChord": 0.06,
+         "tipChord": 0.03,
+         "height": 0.04,
+         "sweep": 0.02,
+         "thickness": 0.003,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "m"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ]
+ ]
+}

@@ -1,9 +1,8 @@
-//! The buffers the TypeScript front end and the kernel share. These `#[repr(C)]` structs ARE the layout: the
-//! TypeScript side never computes an offset, it reads them from `ts/layout.generated.ts`, which the test at the
-//! bottom of this file writes from what the compiler actually laid out (`offset_of!`, `size_of`).
+//! The buffers the front end (kernel/src/front/) hands the kernel's hot path, and its answers. These `#[repr(C)]`
+//! structs ARE the layout; the test at the bottom of this file checks that each is listed whole, with no padding. They
+//! stay inside the kernel: the app crosses into it as JSON (api.rs).
 //!
-//! Changing a struct: bump `LAYOUT_VERSION`, then `npm run layout` in engine-astra/ to regenerate the TypeScript.
-//! `cargo test` fails while the committed file is stale.
+//! Changing a struct: bump `LAYOUT_VERSION`, which the kernel's goldens' stored buffers are checked against.
 //!
 //! A model buffer is a `ModelHeader`, then packed arrays of `ModelEntry`, `AeroPart`, `AeroInstance`, `BodyAero`, `FinAero`,
 //! `TubeFinAero`, `LugAero`, `ButtonAero`, `f64` (the pool), `StageEntry`, `MotorEntry`, `MotorPlacement`, `MassBody`,
@@ -165,7 +164,7 @@ pub struct AeroPart {
     pub override_cd: f64,
     /// m: the surface finish's roughness (ExternalComponent.Finish.getRoughnessSize); 0 for an assembly.
     pub roughness: f64,
-    /// CD_BODY_*: an override that follows the body's own drag, as mmrocket-sim's shroud and protuberance carriers'
+    /// CD_BODY_*: an override that follows the body's own drag, as mmrocket-sim's fairing and protuberance carriers'
     /// are flown (astra's own); CD_BODY_NONE for a plain override.
     pub cd_body_mode: u32,
     /// Nonzero when the body drag it follows includes the base drag.
@@ -179,7 +178,7 @@ pub struct AeroPart {
 
 /// `AeroPart.cd_body_mode`: a plain override; the part's drag a fixed share of the body's drag at the moment
 /// (a protuberance); or the override scaled by the body's drag at the moment over its drag at the model's reference
-/// conditions, Mach 0.3 at sea level (a shroud).
+/// conditions, Mach 0.3 at sea level (a fairing).
 pub const CD_BODY_NONE: u32 = 0;
 pub const CD_BODY_RATIO: u32 = 1;
 pub const CD_BODY_SCALED: u32 = 2;
@@ -346,7 +345,7 @@ pub struct ButtonAero {
     pub inner_height: f64,
 }
 
-/// What `astra_aero_forces` reports: the status, and the whole rocket's CP, CNa and CN.
+/// What `aero_forces` reports: the status, and the whole rocket's CP, CNa and CN.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct AeroResult {
@@ -571,7 +570,7 @@ pub struct MotorTimelineRow {
     pub ejection: f64,
 }
 
-/// The motors and the rocket at one time on the motor timeline: the front of `astra_motor_eval`'s output, which
+/// The motors and the rocket at one time on the motor timeline: the front of `motor_eval`'s output, which
 /// `MotorEvalRow` rows (one per motor) and `PlacementEvalRow` rows (one per placement) follow.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -1079,7 +1078,7 @@ pub const EXPRESSION_SYMBOLS: [&str; EXPRESSION_TYPES.len()] = {
     out
 };
 
-/// The replay of a recorded branch through the expressions (`astra_expression_replay`, for comparing the evaluator
+/// The replay of a recorded branch through the expressions (`expression_replay`, for comparing the evaluator
 /// with OpenRocket's on OpenRocket's own data): beside each `FlightRow`, which STORED_* parts it stored, whether the
 /// listener ran while it was the branch's last point, and its time step then.
 #[repr(C)]
@@ -1090,7 +1089,7 @@ pub struct ReplayPoint {
     pub time_step: f64,
 }
 
-/// The front of a replay's answer (`astra_expression_replay`), which the expressions' values follow, an `f64` per
+/// The front of a replay's answer (`expression_replay`), which the expressions' values follow, an `f64` per
 /// point and expression, point by point.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -1173,6 +1172,10 @@ pub const FAIL_NAN_STRUCTURE_ROTATIONAL_INERTIA: u32 = 15;
 pub const FAIL_NAN_MOTOR_CG: u32 = 16;
 pub const FAIL_NAN_MOTOR_LONGITUDINAL_INERTIA: u32 = 17;
 pub const FAIL_NAN_MOTOR_ROTATIONAL_INERTIA: u32 = 18;
+/// computeCoastTime's coast flight failed with anything but a SimulationException (FAIL_NAN_RESULT and
+/// FAIL_VALUES_TOO_LARGE pass through as they are): OpenRocket logs it and returns null, and the deployment that asked
+/// for it dereferences the null.
+pub const FAIL_COAST: u32 = 19;
 
 /// One branch of a flight (a FlightDataBranch): the stage it is named for, how it ended, and its counts. Its rows and
 /// events follow the previous branch's.
@@ -1379,7 +1382,7 @@ pub const SOURCE_STAGE: u32 = 3;
 /// A recovery device; `index` is its recovery id, its row in the launch model's recovery table.
 pub const SOURCE_DEVICE: u32 = 4;
 
-/// What `astra_check_model` reports back: the status, and the header as the kernel read it.
+/// What `check_model` reports back: the status, and the header as the kernel read it.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct CheckResult {
@@ -1491,288 +1494,15 @@ pub const BATCH_OPTIMUM_DELAY: u32 = 512;
 /// expression values, a batch's expression figures, a replay's values).
 pub const F64_BYTES: u32 = core::mem::size_of::<f64>() as u32;
 
-/// The constants the TypeScript side needs, by name.
-pub const CONSTANTS: &[(&str, u32)] = &[
-    ("F64_BYTES", F64_BYTES),
-    ("STATUS_OK", STATUS_OK),
-    ("STATUS_TOO_SHORT", STATUS_TOO_SHORT),
-    ("STATUS_BAD_MAGIC", STATUS_BAD_MAGIC),
-    ("STATUS_BAD_VERSION", STATUS_BAD_VERSION),
-    ("STATUS_BAD_INDEX", STATUS_BAD_INDEX),
-    ("STATUS_SHORT_OUTPUT", STATUS_SHORT_OUTPUT),
-    ("MODEL_ROGERS_KBF", MODEL_ROGERS_KBF),
-    ("MODEL_SUPERSONIC_AERO", MODEL_SUPERSONIC_AERO),
-    ("MODEL_STUBBY_NOSE_FLOOR", MODEL_STUBBY_NOSE_FLOOR),
-    ("KIND_BODY", KIND_BODY),
-    ("KIND_FIN", KIND_FIN),
-    ("KIND_TUBE_FIN", KIND_TUBE_FIN),
-    ("KIND_LUG", KIND_LUG),
-    ("KIND_BUTTON", KIND_BUTTON),
-    ("KIND_ASSEMBLY", KIND_ASSEMBLY),
-    ("NOSE_NONE", NOSE_NONE),
-    ("NOSE_CONICAL", NOSE_CONICAL),
-    ("NOSE_OTHER", NOSE_OTHER),
-    ("SHAPE_CONICAL", SHAPE_CONICAL),
-    ("SHAPE_OGIVE", SHAPE_OGIVE),
-    ("SHAPE_ELLIPSOID", SHAPE_ELLIPSOID),
-    ("SHAPE_POWER", SHAPE_POWER),
-    ("SHAPE_PARABOLIC", SHAPE_PARABOLIC),
-    ("SHAPE_HAACK", SHAPE_HAACK),
-    ("SHAPE_NONE", SHAPE_NONE),
-    ("CROSS_SQUARE", CROSS_SQUARE),
-    ("CROSS_ROUNDED", CROSS_ROUNDED),
-    ("CROSS_AIRFOIL", CROSS_AIRFOIL),
-    ("AIRFOIL_NONE", AIRFOIL_NONE),
-    ("AIRFOIL_HEXAGONAL", AIRFOIL_HEXAGONAL),
-    ("AIRFOIL_NACA", AIRFOIL_NACA),
-    ("AIRFOIL_DOUBLEWEDGE", AIRFOIL_DOUBLEWEDGE),
-    ("AIRFOIL_BICONVEX", AIRFOIL_BICONVEX),
-    ("AIRFOIL_HEXBLUNTBASE", AIRFOIL_HEXBLUNTBASE),
-    ("AIRFOIL_SINGLEWEDGE", AIRFOIL_SINGLEWEDGE),
-    ("NO_STAGE", NO_STAGE),
-    ("IGNITION_AUTOMATIC", IGNITION_AUTOMATIC),
-    ("IGNITION_LAUNCH", IGNITION_LAUNCH),
-    ("IGNITION_EJECTION_CHARGE", IGNITION_EJECTION_CHARGE),
-    ("IGNITION_BURNOUT", IGNITION_BURNOUT),
-    ("IGNITION_NEVER", IGNITION_NEVER),
-    ("THRUST_ARMED", THRUST_ARMED),
-    ("THRUST_THRUSTING", THRUST_THRUSTING),
-    ("THRUST_DELAYING", THRUST_DELAYING),
-    ("THRUST_SPENT", THRUST_SPENT),
-    ("STATUS_BAD_OPTIONS", STATUS_BAD_OPTIONS),
-    ("STATUS_FLIGHT_FAILED", STATUS_FLIGHT_FAILED),
-    ("STATUS_BAD_BATCH", STATUS_BAD_BATCH),
-    ("BATCH_MAX_ALTITUDE", BATCH_MAX_ALTITUDE),
-    ("BATCH_MAX_VELOCITY", BATCH_MAX_VELOCITY),
-    ("BATCH_MAX_ACCELERATION", BATCH_MAX_ACCELERATION),
-    ("BATCH_MAX_MACH", BATCH_MAX_MACH),
-    ("BATCH_TIME_TO_APOGEE", BATCH_TIME_TO_APOGEE),
-    ("BATCH_FLIGHT_TIME", BATCH_FLIGHT_TIME),
-    ("BATCH_GROUND_HIT_VELOCITY", BATCH_GROUND_HIT_VELOCITY),
-    ("BATCH_LAUNCH_ROD_VELOCITY", BATCH_LAUNCH_ROD_VELOCITY),
-    ("BATCH_DEPLOYMENT_VELOCITY", BATCH_DEPLOYMENT_VELOCITY),
-    ("BATCH_OPTIMUM_DELAY", BATCH_OPTIMUM_DELAY),
-    ("DEPLOY_LAUNCH", DEPLOY_LAUNCH),
-    ("DEPLOY_EJECTION", DEPLOY_EJECTION),
-    ("DEPLOY_APOGEE", DEPLOY_APOGEE),
-    ("DEPLOY_ALTITUDE", DEPLOY_ALTITUDE),
-    (
-        "DEPLOY_LOWER_STAGE_SEPARATION",
-        DEPLOY_LOWER_STAGE_SEPARATION,
-    ),
-    ("DEPLOY_NEVER", DEPLOY_NEVER),
-    ("GEODETIC_FLAT", GEODETIC_FLAT),
-    ("GEODETIC_SPHERICAL", GEODETIC_SPHERICAL),
-    ("GEODETIC_WGS84", GEODETIC_WGS84),
-    ("GRAVITY_WGS", GRAVITY_WGS),
-    ("GRAVITY_CONSTANT", GRAVITY_CONSTANT),
-    ("ATMOSPHERE_STANDARD", ATMOSPHERE_STANDARD),
-    ("ATMOSPHERE_SITE", ATMOSPHERE_SITE),
-    ("ATMOSPHERE_PROFILE", ATMOSPHERE_PROFILE),
-    ("END_GROUND", END_GROUND),
-    ("END_MAX_TIME", END_MAX_TIME),
-    ("END_ABORT", END_ABORT),
-    ("ABORT_NO_MOTORS_DEFINED", ABORT_NO_MOTORS_DEFINED),
-    ("ABORT_NO_LIFTOFF", ABORT_NO_LIFTOFF),
-    ("ABORT_NO_MOTORS_FIRED", ABORT_NO_MOTORS_FIRED),
-    ("ABORT_ACTIVE_LENGTH_ZERO", ABORT_ACTIVE_LENGTH_ZERO),
-    ("ABORT_NO_CP", ABORT_NO_CP),
-    ("ABORT_ACTIVE_MASS_ZERO", ABORT_ACTIVE_MASS_ZERO),
-    ("ABORT_TUMBLE_UNDER_THRUST", ABORT_TUMBLE_UNDER_THRUST),
-    ("ABORT_DEPLOY_UNDER_THRUST", ABORT_DEPLOY_UNDER_THRUST),
-    ("ABORT_NO_ACTIVE_STAGES", ABORT_NO_ACTIVE_STAGES),
-    ("EVENT_LAUNCH", EVENT_LAUNCH),
-    ("EVENT_IGNITION", EVENT_IGNITION),
-    ("EVENT_LIFTOFF", EVENT_LIFTOFF),
-    ("EVENT_LAUNCHROD", EVENT_LAUNCHROD),
-    ("EVENT_BURNOUT", EVENT_BURNOUT),
-    ("EVENT_EJECTION_CHARGE", EVENT_EJECTION_CHARGE),
-    ("EVENT_STAGE_SEPARATION", EVENT_STAGE_SEPARATION),
-    ("EVENT_APOGEE", EVENT_APOGEE),
-    (
-        "EVENT_RECOVERY_DEVICE_DEPLOYMENT",
-        EVENT_RECOVERY_DEVICE_DEPLOYMENT,
-    ),
-    ("EVENT_GROUND_HIT", EVENT_GROUND_HIT),
-    ("EVENT_SIMULATION_END", EVENT_SIMULATION_END),
-    ("EVENT_ALTITUDE", EVENT_ALTITUDE),
-    ("EVENT_TUMBLE", EVENT_TUMBLE),
-    ("EVENT_SIM_WARN", EVENT_SIM_WARN),
-    ("EVENT_SIM_ABORT", EVENT_SIM_ABORT),
-    ("EVENT_EXCEPTION", EVENT_EXCEPTION),
-    ("SOURCE_NONE", SOURCE_NONE),
-    ("SOURCE_ROCKET", SOURCE_ROCKET),
-    ("SOURCE_MOUNT", SOURCE_MOUNT),
-    ("SOURCE_STAGE", SOURCE_STAGE),
-    ("SOURCE_DEVICE", SOURCE_DEVICE),
-    ("MODEL_HAS_RECOVERY", MODEL_HAS_RECOVERY),
-    ("MODEL_DROGUE_WITHOUT_MAIN", MODEL_DROGUE_WITHOUT_MAIN),
-    ("WARNING_GEOMETRY", WARNING_GEOMETRY),
-    ("WARNING_SUPERSONIC", WARNING_SUPERSONIC),
-    ("NO_PART", NO_PART),
-    ("SEPARATION_LAUNCH", SEPARATION_LAUNCH),
-    ("SEPARATION_IGNITION", SEPARATION_IGNITION),
-    ("SEPARATION_BURNOUT", SEPARATION_BURNOUT),
-    ("SEPARATION_EJECTION", SEPARATION_EJECTION),
-    ("SEPARATION_UPPER_IGNITION", SEPARATION_UPPER_IGNITION),
-    (
-        "SEPARATION_ALTITUDE_ASCENDING",
-        SEPARATION_ALTITUDE_ASCENDING,
-    ),
-    ("SEPARATION_APOGEE", SEPARATION_APOGEE),
-    (
-        "SEPARATION_ALTITUDE_DESCENDING",
-        SEPARATION_ALTITUDE_DESCENDING,
-    ),
-    ("SEPARATION_NEVER", SEPARATION_NEVER),
-    ("WARN_LISTED", WARN_LISTED),
-    ("WARN_NO_RECOVERY_DEVICE", WARN_NO_RECOVERY_DEVICE),
-    ("WARN_DROGUE_WITHOUT_MAIN", WARN_DROGUE_WITHOUT_MAIN),
-    ("WARN_LARGE_AOA", WARN_LARGE_AOA),
-    ("WARN_SEPARATION_ORDER", WARN_SEPARATION_ORDER),
-    ("WARN_EARLY_SEPARATION", WARN_EARLY_SEPARATION),
-    ("WARN_RECOVERY_LAUNCH_ROD", WARN_RECOVERY_LAUNCH_ROD),
-    ("WARN_RECOVERY_HIGH_SPEED", WARN_RECOVERY_HIGH_SPEED),
-    ("WARN_MAIN_HIGH_SPEED", WARN_MAIN_HIGH_SPEED),
-    ("WARN_MAIN_LOW_SPEED", WARN_MAIN_LOW_SPEED),
-    ("WARN_EVENT_AFTER_LANDING", WARN_EVENT_AFTER_LANDING),
-    ("WARN_EMPTY_BRANCH", WARN_EMPTY_BRANCH),
-    ("WARN_SEPARATION_UNDER_THRUST", WARN_SEPARATION_UNDER_THRUST),
-    ("MODEL_GUIDED", MODEL_GUIDED),
-    ("MODEL_UNGUIDED_BUTTONS", MODEL_UNGUIDED_BUTTONS),
-    ("STEPPER_RK4", STEPPER_RK4),
-    ("STEPPER_RK6", STEPPER_RK6),
-    ("NO_CONTROL_FIN", NO_CONTROL_FIN),
-    ("CD_BODY_NONE", CD_BODY_NONE),
-    ("CD_BODY_RATIO", CD_BODY_RATIO),
-    ("CD_BODY_SCALED", CD_BODY_SCALED),
-    ("RULE_STOP", RULE_STOP),
-    ("RULE_IGNITE", RULE_IGNITE),
-    ("RULE_DEPLOY", RULE_DEPLOY),
-    ("RULE_ALTITUDE", RULE_ALTITUDE),
-    ("RULE_SPEED", RULE_SPEED),
-    ("RULE_ABOVE", RULE_ABOVE),
-    ("RULE_BELOW", RULE_BELOW),
-    ("FAIL_NAN_RESULT", FAIL_NAN_RESULT),
-    ("FAIL_VALUES_TOO_LARGE", FAIL_VALUES_TOO_LARGE),
-    ("FAIL_BACKWARDS", FAIL_BACKWARDS),
-    ("FAIL_NAN_PRESSURE", FAIL_NAN_PRESSURE),
-    ("FAIL_NAN_TEMPERATURE", FAIL_NAN_TEMPERATURE),
-    ("FAIL_NAN_THRUST", FAIL_NAN_THRUST),
-    ("FAIL_NAN_TIME_STEP", FAIL_NAN_TIME_STEP),
-    ("FAIL_NAN_WIND", FAIL_NAN_WIND),
-    ("FAIL_NAN_ACCELERATION", FAIL_NAN_ACCELERATION),
-    (
-        "FAIL_NAN_ANGULAR_ACCELERATION",
-        FAIL_NAN_ANGULAR_ACCELERATION,
-    ),
-    ("FAIL_NAN_VELOCITY", FAIL_NAN_VELOCITY),
-    ("FAIL_NAN_ROTATION", FAIL_NAN_ROTATION),
-    ("FAIL_NAN_STRUCTURE_CG", FAIL_NAN_STRUCTURE_CG),
-    (
-        "FAIL_NAN_STRUCTURE_LONGITUDINAL_INERTIA",
-        FAIL_NAN_STRUCTURE_LONGITUDINAL_INERTIA,
-    ),
-    (
-        "FAIL_NAN_STRUCTURE_ROTATIONAL_INERTIA",
-        FAIL_NAN_STRUCTURE_ROTATIONAL_INERTIA,
-    ),
-    ("FAIL_NAN_MOTOR_CG", FAIL_NAN_MOTOR_CG),
-    (
-        "FAIL_NAN_MOTOR_LONGITUDINAL_INERTIA",
-        FAIL_NAN_MOTOR_LONGITUDINAL_INERTIA,
-    ),
-    (
-        "FAIL_NAN_MOTOR_ROTATIONAL_INERTIA",
-        FAIL_NAN_MOTOR_ROTATIONAL_INERTIA,
-    ),
-    ("STORED_DATA", STORED_DATA),
-    ("STORED_CORIOLIS", STORED_CORIOLIS),
-    ("STORED_ACCELERATION", STORED_ACCELERATION),
-    ("STORED_MASS", STORED_MASS),
-    ("STORED_MOTOR_MASS", STORED_MOTOR_MASS),
-    ("STORED_CONDITIONS", STORED_CONDITIONS),
-    ("STORED_FORCES", STORED_FORCES),
-    ("STORED_PAST_GUIDE", STORED_PAST_GUIDE),
-    ("STORED_STABILITY", STORED_STABILITY),
-    ("OP_NUMBER", OP_NUMBER),
-    ("OP_BUILTIN", OP_BUILTIN),
-    ("OP_EXPRESSION", OP_EXPRESSION),
-    ("OP_UNKNOWN", OP_UNKNOWN),
-    ("OP_PART", OP_PART),
-    ("OP_FUNCTION", OP_FUNCTION),
-    ("OP_CUSTOM", OP_CUSTOM),
-    ("OP_ADD", OP_ADD),
-    ("OP_SUBTRACT", OP_SUBTRACT),
-    ("OP_MULTIPLY", OP_MULTIPLY),
-    ("OP_DIVIDE", OP_DIVIDE),
-    ("OP_MODULO", OP_MODULO),
-    ("OP_POWER", OP_POWER),
-    ("OP_NEGATE", OP_NEGATE),
-    ("FUNCTION_ABS", FUNCTION_ABS),
-    ("FUNCTION_ACOS", FUNCTION_ACOS),
-    ("FUNCTION_ASIN", FUNCTION_ASIN),
-    ("FUNCTION_ATAN", FUNCTION_ATAN),
-    ("FUNCTION_CBRT", FUNCTION_CBRT),
-    ("FUNCTION_CEIL", FUNCTION_CEIL),
-    ("FUNCTION_COS", FUNCTION_COS),
-    ("FUNCTION_COSH", FUNCTION_COSH),
-    ("FUNCTION_EXP", FUNCTION_EXP),
-    ("FUNCTION_EXPM1", FUNCTION_EXPM1),
-    ("FUNCTION_FLOOR", FUNCTION_FLOOR),
-    ("FUNCTION_ROUND", FUNCTION_ROUND),
-    ("FUNCTION_RANDOM", FUNCTION_RANDOM),
-    ("FUNCTION_LOG", FUNCTION_LOG),
-    ("FUNCTION_SIN", FUNCTION_SIN),
-    ("FUNCTION_SINH", FUNCTION_SINH),
-    ("FUNCTION_SQRT", FUNCTION_SQRT),
-    ("FUNCTION_TAN", FUNCTION_TAN),
-    ("FUNCTION_TANH", FUNCTION_TANH),
-    ("FUNCTION_LOG10", FUNCTION_LOG10),
-    ("CUSTOM_MEAN", CUSTOM_MEAN),
-    ("CUSTOM_MIN", CUSTOM_MIN),
-    ("CUSTOM_MAX", CUSTOM_MAX),
-    ("CUSTOM_VAR", CUSTOM_VAR),
-    ("CUSTOM_STDEV", CUSTOM_STDEV),
-    ("CUSTOM_RMS", CUSTOM_RMS),
-    ("CUSTOM_LCLIP", CUSTOM_LCLIP),
-    ("CUSTOM_UCLIP", CUSTOM_UCLIP),
-    ("CUSTOM_BINF", CUSTOM_BINF),
-    ("CUSTOM_TRAPZ", CUSTOM_TRAPZ),
-    ("CUSTOM_TNEAR", CUSTOM_TNEAR),
-    ("PART_INDEX", PART_INDEX),
-    ("PART_RANGE", PART_RANGE),
-    ("REDUCE_MAX", REDUCE_MAX),
-    ("REDUCE_MIN", REDUCE_MIN),
-    ("REDUCE_FINAL", REDUCE_FINAL),
-    ("REDUCE_APOGEE", REDUCE_APOGEE),
-    ("REDUCE_BURNOUT", REDUCE_BURNOUT),
-    ("REDUCE_DEPLOYMENT", REDUCE_DEPLOYMENT),
-    ("REDUCE_SEPARATION", REDUCE_SEPARATION),
-];
-
 #[cfg(test)]
 mod generate {
     use super::*;
-    use std::path::PathBuf;
-
-    /// A scalar the TypeScript side can read and write through a `DataView`.
-    trait Scalar {
-        const TAG: &'static str;
-    }
-    impl Scalar for u32 {
-        const TAG: &'static str = "u32";
-    }
-    impl Scalar for f64 {
-        const TAG: &'static str = "f64";
-    }
 
     #[derive(Debug)]
     struct StructLayout {
         name: &'static str,
         size: usize,
-        align: usize,
-        fields: Vec<(&'static str, usize, &'static str, usize)>,
+        fields: Vec<(&'static str, usize, usize)>,
     }
 
     /// Lists a struct's fields. The closure fails to compile if a declared type is not the field's real type, and the
@@ -1783,11 +1513,9 @@ mod generate {
             StructLayout {
                 name: stringify!($ty),
                 size: core::mem::size_of::<$ty>(),
-                align: core::mem::align_of::<$ty>(),
                 fields: vec![$((
                     stringify!($field),
                     core::mem::offset_of!($ty, $field),
-                    <$t as Scalar>::TAG,
                     core::mem::size_of::<$t>(),
                 )),*],
             }
@@ -2405,88 +2133,10 @@ mod generate {
         ]
     }
 
-    fn camel(snake: &str) -> String {
-        let mut out = String::new();
-        let mut upper = false;
-        for c in snake.chars() {
-            if c == '_' {
-                upper = true;
-            } else if upper {
-                out.extend(c.to_uppercase());
-                upper = false;
-            } else {
-                out.push(c);
-            }
-        }
-        out
-    }
-
-    /// web/.prettierrc.json's printWidth: the generated file is laid out as Prettier lays it out.
-    const PRINT_WIDTH: usize = 120;
-
-    /// `export const Name: StructLayout<'a' | 'b'>`, its field union wrapped the way Prettier wraps a long one.
-    fn declaration(name: &str, keys: &[String]) -> String {
-        let union = keys.join(" | ");
-        let one_line = format!("export const {name}: StructLayout<{union}>");
-        if one_line.len() + " = {".len() <= PRINT_WIDTH {
-            return one_line;
-        }
-        if 2 + union.len() <= PRINT_WIDTH {
-            return format!("export const {name}: StructLayout<\n  {union}\n>");
-        }
-        let lines: Vec<String> = keys.iter().map(|k| format!("  | {k}")).collect();
-        format!(
-            "export const {name}: StructLayout<\n{}\n>",
-            lines.join("\n")
-        )
-    }
-
-    fn typescript() -> String {
-        let mut out = String::new();
-        out.push_str("// GENERATED from engine-astra/kernel/src/layout.rs by `npm run layout` in engine-astra/. Do not edit.\n");
-        out.push_str("// Offsets and sizes are what rustc laid out for each #[repr(C)] struct, read with offset_of!.\n\n");
-        out.push_str("export type ScalarTag = 'u32' | 'f64';\n\n");
-        out.push_str("export interface FieldLayout {\n  readonly offset: number;\n  readonly type: ScalarTag;\n}\n\n");
-        out.push_str("export interface StructLayout<F extends string> {\n  readonly size: number;\n  readonly align: number;\n  readonly fields: Readonly<Record<F, FieldLayout>>;\n}\n\n");
-        out.push_str(&format!(
-            "export const LAYOUT_VERSION = {LAYOUT_VERSION};\n\n"
-        ));
-        out.push_str(&format!("export const MODEL_MAGIC = {MODEL_MAGIC};\n\n"));
-        for (name, value) in CONSTANTS {
-            out.push_str(&format!("export const {name} = {value};\n"));
-        }
-        out.push_str("\nexport const EXPRESSION_SYMBOLS: readonly string[] = [\n");
-        for symbol in EXPRESSION_SYMBOLS {
-            out.push_str(&format!("  '{symbol}',\n"));
-        }
-        out.push_str("];\n");
-        for l in layouts() {
-            let keys: Vec<String> = l
-                .fields
-                .iter()
-                .map(|f| format!("'{}'", camel(f.0)))
-                .collect();
-            out.push_str(&format!(
-                "\n{} = {{\n  size: {},\n  align: {},\n  fields: {{\n",
-                declaration(l.name, &keys),
-                l.size,
-                l.align
-            ));
-            for (field, offset, tag, _) in &l.fields {
-                out.push_str(&format!(
-                    "    {}: {{ offset: {offset}, type: '{tag}' }},\n",
-                    camel(field)
-                ));
-            }
-            out.push_str("  },\n};\n");
-        }
-        out
-    }
-
     #[test]
     fn every_field_is_listed_with_no_padding() {
         for l in layouts() {
-            let covered: usize = l.fields.iter().map(|f| f.3).sum();
+            let covered: usize = l.fields.iter().map(|f| f.2).sum();
             assert_eq!(
                 covered, l.size,
                 "{}: the listed fields do not cover the struct",
@@ -2495,27 +2145,10 @@ mod generate {
             let mut sorted = l.fields.clone();
             sorted.sort_by_key(|f| f.1);
             let mut next = 0;
-            for (field, offset, _, size) in sorted {
+            for (field, offset, size) in sorted {
                 assert_eq!(offset, next, "{}.{field}: padding before it", l.name);
                 next = offset + size;
             }
         }
-    }
-
-    #[test]
-    fn typescript_layout_is_current() {
-        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../ts/layout.generated.ts");
-        let want = typescript();
-        if std::env::var("ASTRA_WRITE_LAYOUT").as_deref() == Ok("1") {
-            std::fs::write(&path, &want).expect("write ts/layout.generated.ts");
-            return;
-        }
-        let have = std::fs::read_to_string(&path)
-            .unwrap_or_default()
-            .replace("\r\n", "\n");
-        assert!(
-            have == want,
-            "ts/layout.generated.ts is stale: run `npm run layout` in engine-astra/"
-        );
     }
 }

@@ -1,0 +1,366 @@
+{
+ "id": "fuzz/1-107",
+ "source": "drawCase(1, 107)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-9",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "conical",
+       "length": 0.18558342963028399,
+       "aftRadius": 0.0314076906866394,
+       "thickness": 0.0024111869873013345,
+       "shoulderLength": 0.044734249377770485,
+       "shoulderRadius": 0.02944645516476986,
+       "shoulderThickness": 0.0006239286847412586,
+       "materialName": "Cardboard",
+       "density": 680,
+       "finish": "mirror"
+      },
+      {
+       "type": "transition",
+       "id": "transition-2",
+       "name": "Transition",
+       "shape": "ellipsoid",
+       "length": 0.04052099224145245,
+       "foreRadius": 0.0314076906866394,
+       "aftRadius": 0.025864058888878723,
+       "thickness": 0.001021024568588473,
+       "clipped": false,
+       "finish": "smooth"
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-3",
+       "name": "Body tube",
+       "length": 0.2564430127545775,
+       "outerRadius": 0.025864058888878723,
+       "thickness": 0.001778042069147341,
+       "children": [
+        {
+         "type": "innertube",
+         "id": "mount-4",
+         "name": "Motor mount",
+         "length": 0.07536796105350368,
+         "outerRadius": 0.009328757405653596,
+         "thickness": 0.001008639766741544,
+         "motorMount": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "motorOverhang": 0.02301899093203246
+        },
+        {
+         "type": "engineblock",
+         "id": "block-5",
+         "name": "Engine block",
+         "length": 0.007592112831771374,
+         "outerRadius": 0.008928757405653596,
+         "thickness": 0.002910600869450718,
+         "position": {
+          "method": "top",
+          "offset": 0
+         }
+        },
+        {
+         "type": "tubefinset",
+         "id": "fins-6",
+         "name": "Fins",
+         "position": {
+          "method": "middle",
+          "offset": 0
+         },
+         "finCount": 8,
+         "length": 0.08772942730866645,
+         "outerRadiusAuto": true,
+         "thickness": 0.0008601103718091004,
+         "materialName": "Aluminum",
+         "density": 2700,
+         "finish": "unfinished"
+        },
+        {
+         "type": "parachute",
+         "id": "chute-7",
+         "name": "Parachute",
+         "diameter": 1.1650231038453058,
+         "cdAuto": true,
+         "lineCount": 12,
+         "lineLength": 0.9381636107340456,
+         "surfaceDensity": 0.02244613280054182,
+         "lineDensity": 0.0019058942864881828,
+         "length": 0.07615210081270751,
+         "radius": 0.01158991464480131,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "deployEvent": "launch",
+         "overrideMass": 0.08286581986397505
+        },
+        {
+         "type": "bulkhead",
+         "id": "bulkhead-8",
+         "name": "bulkhead",
+         "position": {
+          "method": "absolute",
+          "offset": 0
+         },
+         "length": 0.004343204112723469,
+         "outerRadius": 0.022153449540104845,
+         "instanceCount": 2,
+         "instanceSeparation": 0.03010420529521071,
+         "materialName": "Balsa",
+         "density": 170
+        }
+       ],
+       "materialName": "Aluminum",
+       "density": 2700,
+       "overrideCGX": 0.22201495463959872,
+       "overrideSubcomponentsMass": true
+      }
+     ],
+     "overrideSubcomponentsCG": true
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "mount-4",
+   {
+    "designation": "A6",
+    "manufacturer": "Klima",
+    "diameter": 0.018,
+    "length": 0.07,
+    "times": [
+     0,
+     0.088,
+     0.186,
+     0.232,
+     0.314,
+     0.418,
+     0.467,
+     0.501,
+     0.71
+    ],
+    "thrusts": [
+     0,
+     0.502,
+     4.601,
+     7.089,
+     10.477,
+     6.713,
+     3.011,
+     0.418,
+     0
+    ],
+    "masses": [
+     0.0145,
+     0.014469018592130897,
+     0.014118293850486295,
+     0.013741167305132885,
+     0.012730980967040877,
+     0.011477193350867611,
+     0.011143032329139988,
+     0.011061268511278992,
+     0.011000000000000001
+    ],
+    "cgX": 0.035,
+    "ejectionDelay": 4
+   }
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.2768113384838216,
+  "machMax": 3.2560720435925763,
+  "machStep": 0.2,
+  "thetaDeg": 79.92103351280093
+ },
+ "flights": [
+  {
+   "launchRodLength": 1.373717888025567,
+   "launchRodAngle": 0.054879321600310504,
+   "windAverage": 0.9294632272794843,
+   "windStdDeviation": 0.5565811251290143,
+   "randomSeed": 684,
+   "timeStep": 0.01,
+   "windLevels": [
+    {
+     "altitude": 0,
+     "speed": 9.008624807465822,
+     "direction": 0.3559405692946166,
+     "stddev": 0.8982655765721574
+    },
+    {
+     "altitude": 56.41943729715422,
+     "speed": 9.497115281410515,
+     "direction": 1.4067106781806797,
+     "stddev": 1.482433844357729
+    },
+    {
+     "altitude": 1192.0271322131157,
+     "speed": 0.9321074606850743,
+     "direction": 2.465824913335964,
+     "stddev": 1.2960027779918164
+    }
+   ],
+   "windAltitudeReference": "msl",
+   "stepper": "rk6",
+   "temperature": 257.2350812330842,
+   "maxTime": 78.10008735861629,
+   "series": "summary",
+   "expressions": [
+    {
+     "name": "X0b",
+     "symbol": "X0b",
+     "unit": "",
+     "expression": "tnear(t[t-1:t],0)"
+    },
+    {
+     "name": "X1",
+     "symbol": "X1",
+     "unit": "",
+     "expression": "Ccm"
+    },
+    {
+     "name": "X2",
+     "symbol": "X2",
+     "unit": "",
+     "expression": "100"
+    },
+    {
+     "name": "X3",
+     "symbol": "X3",
+     "unit": "",
+     "expression": "Vt[0]"
+    },
+    {
+     "name": "X4",
+     "symbol": "X4",
+     "unit": "",
+     "expression": "mp"
+    },
+    {
+     "name": "X5",
+     "symbol": "X5",
+     "unit": "",
+     "expression": "(Cτs%((1*CNα)+floor(T)))"
+    }
+   ]
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 1.373717888025567,
+   "launchRodAngle": 0.054879321600310504,
+   "windAverage": 0.9294632272794843,
+   "windStdDeviation": 0.5565811251290143,
+   "randomSeed": 684,
+   "timeStep": 0.01,
+   "windLevels": [
+    {
+     "altitude": 0,
+     "speed": 9.008624807465822,
+     "direction": 0.3559405692946166,
+     "stddev": 0.8982655765721574
+    },
+    {
+     "altitude": 56.41943729715422,
+     "speed": 9.497115281410515,
+     "direction": 1.4067106781806797,
+     "stddev": 1.482433844357729
+    },
+    {
+     "altitude": 1192.0271322131157,
+     "speed": 0.9321074606850743,
+     "direction": 2.465824913335964,
+     "stddev": 1.2960027779918164
+    }
+   ],
+   "windAltitudeReference": "msl",
+   "stepper": "rk6",
+   "temperature": 257.2350812330842,
+   "maxTime": 78.10008735861629
+  },
+  "samples": [
+   {},
+   {
+    "windAverage": 7.768925704061985,
+    "randomSeed": 62
+   },
+   {
+    "windAverage": 3.5642856303602457,
+    "launchRodAngle": 0.09522094172425569
+   }
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "maxAcceleration",
+   "timeToApogee",
+   "flightTime",
+   "launchRodVelocity",
+   "deploymentVelocity",
+   "optimumDelay"
+  ],
+  "expressions": [
+   {
+    "name": "X0b",
+    "symbol": "X0b",
+    "unit": "",
+    "expression": "tnear(t[t-1:t],0)",
+    "reduction": "final"
+   },
+   {
+    "name": "X1",
+    "symbol": "X1",
+    "unit": "",
+    "expression": "Ccm",
+    "reduction": "apogee"
+   },
+   {
+    "name": "X2",
+    "symbol": "X2",
+    "unit": "",
+    "expression": "100",
+    "reduction": "min"
+   },
+   {
+    "name": "X3",
+    "symbol": "X3",
+    "unit": "",
+    "expression": "Vt[0]",
+    "reduction": "apogee"
+   },
+   {
+    "name": "X4",
+    "symbol": "X4",
+    "unit": "",
+    "expression": "mp",
+    "reduction": "max"
+   },
+   {
+    "name": "X5",
+    "symbol": "X5",
+    "unit": "",
+    "expression": "(Cτs%((1*CNα)+floor(T)))",
+    "reduction": "min"
+   }
+  ]
+ }
+}

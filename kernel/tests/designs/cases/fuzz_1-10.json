@@ -1,0 +1,608 @@
+{
+ "id": "fuzz/1-10",
+ "source": "drawCase(1, 10)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-7",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "haack",
+       "length": 0.1088166538500622,
+       "aftRadius": 0.03000659382436425,
+       "thickness": 0.0012745298215886577,
+       "shapeParameter": 0.11874692165222951,
+       "shoulderLength": 0.023634088111879368,
+       "shoulderRadius": 0.028346006878536858,
+       "shoulderThickness": 0.0008584474008530379,
+       "shoulderCapped": true,
+       "children": [
+        {
+         "type": "masscomponent",
+         "id": "mass-2",
+         "name": "Mass",
+         "mass": 0.09074573907791636,
+         "length": 0.03585235244140964,
+         "radius": 0.009979729003272951,
+         "massComponentType": "tracker",
+         "position": {
+          "method": "top",
+          "offset": -0.005265123773485123
+         }
+        }
+       ],
+       "materialName": "Cardboard",
+       "density": 680,
+       "overrideCD": 1.154861373384483
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-3",
+       "name": "Body tube",
+       "length": 0.3940376015871179,
+       "outerRadius": 0.03000659382436425,
+       "thickness": 0.0028450401566689834,
+       "motorMount": true,
+       "motorOverhang": 0.010048784399405123,
+       "children": [
+        {
+         "type": "trapezoidfinset",
+         "id": "fins-4",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 4,
+         "thickness": 0.0024321789843961598,
+         "crossSection": "airfoil",
+         "rootChord": 0.08652999081912147,
+         "tipChord": 0.06590756448169527,
+         "sweep": 0.035900213153151915,
+         "height": 0.05612257412313246,
+         "cant": 0.03306826178915799,
+         "rotation": 0.4309868439100683,
+         "tabLength": 0.03454606395157591,
+         "tabHeight": 0.004497086831382236,
+         "tabOffset": 0.016345984602044797,
+         "tabOffsetMethod": "top",
+         "materialName": "Aluminum",
+         "density": 2700,
+         "finish": "smooth",
+         "overrideCD": 0.7346721260109916,
+         "overrideSubcomponentsMass": true
+        },
+        {
+         "type": "streamer",
+         "id": "streamer-5",
+         "name": "Streamer",
+         "stripLength": 0.9446865892037748,
+         "stripWidth": 0.10001383632654325,
+         "cd": 0.5224841920426115,
+         "length": 0.11856024163140551,
+         "radiusAuto": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0.2628941692537046
+         },
+         "deployEvent": "ejection",
+         "deployAltitude": 312.95830947346985
+        },
+        {
+         "type": "bulkhead",
+         "id": "bulkhead-6",
+         "name": "bulkhead",
+         "position": {
+          "method": "top",
+          "offset": 0
+         },
+         "length": 0.007386502118781209,
+         "outerRadiusAuto": true,
+         "materialName": "Balsa",
+         "density": 170
+        }
+       ],
+       "materialName": "Aluminum",
+       "density": 2700
+      }
+     ]
+    },
+    {
+     "type": "stage",
+     "id": "stage-15",
+     "name": "Stage 2",
+     "children": [
+      {
+       "type": "bodytube",
+       "id": "tube-8",
+       "name": "Body tube",
+       "length": 0.33693288435900914,
+       "outerRadius": 0.03000659382436425,
+       "thickness": 0.0011605534889968113,
+       "children": [
+        {
+         "type": "innertube",
+         "id": "mount-9",
+         "name": "Motor mount",
+         "length": 0.08210227226046847,
+         "outerRadius": 0.010424854075256734,
+         "thickness": 0.0003221405738499015,
+         "motorMount": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "motorOverhang": -0.007284864028915762
+        },
+        {
+         "type": "centeringring",
+         "id": "ring-10",
+         "name": "Ring",
+         "length": 0.005988318558316678,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "position": {
+          "method": "bottom",
+          "offset": -0.07196353842275574
+         }
+        },
+        {
+         "type": "freeformfinset",
+         "id": "fins-11",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 3,
+         "thickness": 0.003084183462429792,
+         "crossSection": "airfoil",
+         "points": [
+          [
+           0,
+           0
+          ],
+          [
+           0.051592480069298556,
+           0.024856955656567033
+          ],
+          [
+           0.05876739395807701,
+           0.022826558409373757
+          ],
+          [
+           0.07352205869023883,
+           0.02280304611961309
+          ],
+          [
+           0.08470018930970732,
+           0.013274132661189835
+          ],
+          [
+           0.08864832714119049,
+           0
+          ]
+         ],
+         "rotation": 2.135496497740969,
+         "tabLength": 0.06978533654883161,
+         "tabHeight": 0.0032266708498121482,
+         "tabOffset": -0.0029933219311977814,
+         "tabOffsetMethod": "bottom",
+         "materialName": "Fiberglass",
+         "density": 1850
+        },
+        {
+         "type": "centeringring",
+         "id": "centeringring-12",
+         "name": "centeringring",
+         "position": {
+          "method": "top",
+          "offset": 0.33086828120504375
+         },
+         "length": 0.002337722633033991,
+         "outerRadius": 0.027217625655472887,
+         "innerRadius": 0.012036704580421595,
+         "materialName": "Balsa",
+         "density": 170,
+         "finish": "smooth"
+        },
+        {
+         "type": "bulkhead",
+         "id": "bulkhead-13",
+         "name": "bulkhead",
+         "position": {
+          "method": "bottom",
+          "offset": 0.26982372682400496
+         },
+         "length": 0.004817127937451005,
+         "outerRadiusAuto": true,
+         "materialName": "Fiberglass",
+         "density": 1850,
+         "finish": "polished"
+        }
+       ],
+       "materialName": "Fiberglass",
+       "density": 1850
+      },
+      {
+       "type": "transition",
+       "id": "transition-14",
+       "name": "Transition",
+       "shape": "conical",
+       "length": 0.06990798876746881,
+       "foreRadius": 0.03000659382436425,
+       "aftRadius": 0.028340029541889484,
+       "thickness": 0.0015566071403445676,
+       "clipped": true,
+       "materialName": "Balsa",
+       "density": 170,
+       "finish": "normal"
+      }
+     ],
+     "separationEvent": "burnout"
+    },
+    {
+     "type": "stage",
+     "id": "stage-21",
+     "name": "Stage 3",
+     "children": [
+      {
+       "type": "bodytube",
+       "id": "tube-16",
+       "name": "Body tube",
+       "length": 0.4955160345137642,
+       "outerRadius": 0.03000659382436425,
+       "thickness": 0.0007618131119292229,
+       "children": [
+        {
+         "type": "innertube",
+         "id": "mount-17",
+         "name": "Motor mount",
+         "length": 0.08175078785768711,
+         "outerRadius": 0.009334416288044304,
+         "thickness": 0.00092215611229185,
+         "motorMount": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         }
+        },
+        {
+         "type": "trapezoidfinset",
+         "id": "fins-18",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": 0.03560044539845852
+         },
+         "finCount": 3,
+         "thickness": 0.0031208429278340192,
+         "crossSection": "square",
+         "rootChord": 0.17855031111563988,
+         "tipChord": 0.10995322379164674,
+         "sweep": 0.177644904968356,
+         "height": 0.07078102526122841,
+         "rotation": 3.713425174355507,
+         "materialName": "Balsa",
+         "density": 170,
+         "finish": "optimum",
+         "overrideCD": 0.5028178642620332
+        },
+        {
+         "type": "parachute",
+         "id": "chute-19",
+         "name": "Parachute",
+         "diameter": 0.659864415298216,
+         "cdAuto": true,
+         "lineCount": 2,
+         "lineLength": 0.5730774382129311,
+         "length": 0.16090543733582632,
+         "radiusAuto": true,
+         "position": {
+          "method": "top",
+          "offset": 0
+         },
+         "deployEvent": "altitude",
+         "deployAltitude": 283.49101692205295,
+         "deployDelay": 0
+        },
+        {
+         "type": "bulkhead",
+         "id": "bulkhead-20",
+         "name": "bulkhead",
+         "position": {
+          "method": "bottom",
+          "offset": 0.47705477132775564
+         },
+         "length": 0.0031296937558799986,
+         "outerRadius": 0.024394597291084705,
+         "materialName": "Polystyrene, cast, bulk",
+         "density": 1050,
+         "finish": "mirror"
+        }
+       ],
+       "materialName": "Fiberglass",
+       "density": 1850,
+       "finish": "smooth"
+      }
+     ],
+     "separationEvent": "burnout",
+     "separationDelay": 2.5324271481949836,
+     "nozzleExitDiameter": 0.020245132287964224
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "tube-3",
+   {
+    "designation": "A8",
+    "manufacturer": "SCR",
+    "diameter": 0.018,
+    "length": 0.07,
+    "times": [
+     0,
+     0.0806,
+     0.1391,
+     0.2137,
+     0.3998,
+     0.582,
+     0.6311,
+     0.6853,
+     0.7372
+    ],
+    "thrusts": [
+     0,
+     0.403,
+     1.311,
+     3.042,
+     8.706,
+     2.303,
+     1.16,
+     0.353,
+     0.017
+    ],
+    "masses": [
+     0.0115,
+     0.011480197518401276,
+     0.011419068670017796,
+     0.011221095186436719,
+     0.009888218899831921,
+     0.008665361615768568,
+     0.008561701064493072,
+     0.008511707080707975,
+     0.0085
+    ],
+    "cgX": 0,
+    "ejectionDelay": 3
+   }
+  ],
+  [
+   "setMotorById",
+   "mount-9",
+   {
+    "designation": "B6",
+    "manufacturer": "SCR",
+    "diameter": 0.018,
+    "length": 0.07,
+    "times": [
+     0,
+     0.3545,
+     0.4782,
+     0.5113,
+     0.55,
+     1.0061,
+     1.111,
+     1.1817,
+     1.2071
+    ],
+    "thrusts": [
+     0,
+     12.202,
+     3.63,
+     2.79,
+     2.353,
+     2.286,
+     1.815,
+     0.101,
+     0.067
+    ],
+    "masses": [
+     0.0148,
+     0.012033479581535451,
+     0.010780938149451165,
+     0.010645028703644909,
+     0.01051773289359349,
+     0.009164504615745136,
+     0.008889365791415586,
+     0.008802729163900314,
+     0.0088
+    ],
+    "cgX": 0.035,
+    "ejectionDelay": 12
+   }
+  ],
+  [
+   "setMotorById",
+   "mount-17",
+   {
+    "designation": "D10",
+    "manufacturer": "Apogee",
+    "diameter": 0.018,
+    "length": 0.07,
+    "times": [
+     0,
+     0.011,
+     0.018,
+     0.032,
+     0.079,
+     0.122,
+     0.136,
+     0.169,
+     0.201,
+     0.223,
+     0.233,
+     0.255,
+     0.276,
+     0.352,
+     0.402,
+     0.42,
+     0.459,
+     0.488,
+     0.556,
+     0.671,
+     0.707,
+     0.729,
+     0.779,
+     0.793,
+     0.836,
+     0.904,
+     0.926,
+     0.99,
+     1.026,
+     1.123,
+     1.231,
+     1.342,
+     1.4
+    ],
+    "thrusts": [
+     0,
+     14.506,
+     25.13,
+     20.938,
+     19.065,
+     21.139,
+     19.686,
+     21.139,
+     20.728,
+     21.76,
+     20.938,
+     21.97,
+     20.938,
+     20.728,
+     20.107,
+     20.728,
+     20.107,
+     20.517,
+     18.243,
+     15.959,
+     14.717,
+     15.127,
+     12.853,
+     13.474,
+     11.401,
+     10.158,
+     10.569,
+     8.083,
+     8.498,
+     6.011,
+     2.487,
+     0.829,
+     0
+    ],
+    "masses": [
+     0.0259,
+     0.025858290298568988,
+     0.02578576582542661,
+     0.025617178812169822,
+     0.02512571998160315,
+     0.024673828200382268,
+     0.024524428078470998,
+     0.02417227064825157,
+     0.023822068711535808,
+     0.023577733706103464,
+     0.0234661234111972,
+     0.023219373119041983,
+     0.022983838749257458,
+     0.022156102214490273,
+     0.021622399653187956,
+     0.02143026673111912,
+     0.021013978733303313,
+     0.02070603072171521,
+     0.020017078025854652,
+     0.0189889526798568,
+     0.01870028513890499,
+     0.018528661765196585,
+     0.01816297062609437,
+     0.018066626302528956,
+     0.017787032031862618,
+     0.01740382431333688,
+     0.017284629913562916,
+     0.01697259578054061,
+     0.016816565121506775,
+     0.016448685324857958,
+     0.016208781481820228,
+     0.016112568378377636,
+     0.016099999999999996
+    ],
+    "cgX": 0.035,
+    "ejectionDelay": 3
+   }
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.06210097570903599,
+  "machMax": 2.891510444069281,
+  "machStep": 0.25,
+  "aoaDeg": 3.4451998269651085,
+  "rollRate": 14.20567526249215
+ },
+ "flights": [
+  {
+   "launchRodLength": 0.9076084966072813,
+   "launchRodAngle": 0,
+   "windAverage": 8.38938966486603,
+   "windStdDeviation": 0.6441921652294695,
+   "randomSeed": 140,
+   "timeStep": 0.01,
+   "launchRodDirection": 6.120642419457436,
+   "windDirection": 3.1545857934188097,
+   "temperature": 292.27429436985403,
+   "maxTime": 28.879600744927302
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 0.9076084966072813,
+   "launchRodAngle": 0,
+   "windAverage": 8.38938966486603,
+   "windStdDeviation": 0.6441921652294695,
+   "randomSeed": 140,
+   "timeStep": 0.01,
+   "launchRodDirection": 6.120642419457436,
+   "windDirection": 3.1545857934188097,
+   "temperature": 292.27429436985403,
+   "maxTime": 28.879600744927302
+  },
+  "samples": [
+   {},
+   {
+    "windAverage": 4.538570312783122,
+    "launchRodAngle": 0.06481483632232994
+   }
+  ],
+  "metrics": [
+   "maxVelocity",
+   "maxAcceleration",
+   "maxMachNumber",
+   "timeToApogee",
+   "groundHitVelocity",
+   "deploymentVelocity",
+   "optimumDelay"
+  ]
+ }
+}

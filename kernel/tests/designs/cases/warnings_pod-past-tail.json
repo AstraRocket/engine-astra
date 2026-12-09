@@ -1,0 +1,83 @@
+{
+ "id": "warnings/pod-past-tail",
+ "source": "hand-written: a design that raises a warning no other design reaches",
+ "input": {
+  "tree": {
+   "name": "pod-past-tail",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-18",
+     "name": "Sustainer",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-13",
+       "name": "Nose",
+       "shape": "ogive",
+       "length": 0.1,
+       "aftRadius": 0.02,
+       "thickness": 0.002
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-17",
+       "name": "Body",
+       "length": 0.3,
+       "outerRadius": 0.02,
+       "thickness": 0.001,
+       "children": [
+        {
+         "type": "trapezoidfinset",
+         "id": "fins-14",
+         "name": "Fins",
+         "finCount": 3,
+         "rootChord": 0.06,
+         "tipChord": 0.03,
+         "height": 0.04,
+         "sweep": 0.02,
+         "thickness": 0.003,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         }
+        },
+        {
+         "type": "podset",
+         "id": "pod-16",
+         "name": "Pod",
+         "instanceCount": 1,
+         "radiusOffset": 0,
+         "radiusMethod": "coaxial",
+         "angleOffset": 0,
+         "position": {
+          "method": "top",
+          "offset": 0.4
+         },
+         "children": [
+          {
+           "type": "bodytube",
+           "id": "tube-15",
+           "name": "Pod body",
+           "length": 0.1,
+           "outerRadius": 0.008,
+           "thickness": 0.001,
+           "children": []
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ]
+ ]
+}

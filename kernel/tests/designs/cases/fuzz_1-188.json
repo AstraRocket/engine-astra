@@ -1,0 +1,663 @@
+{
+ "id": "fuzz/1-188",
+ "source": "drawCase(1, 188)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-8",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "parabolic",
+       "length": 0.05223593798347852,
+       "aftRadius": 0.01502466043806635,
+       "thickness": 0.0018626440628431737,
+       "shapeParameter": 0.1509792220313102,
+       "shoulderLength": 0.028883269672207248,
+       "shoulderRadius": 0.013404582876807522,
+       "shoulderThickness": 0.0013612833237275483,
+       "materialName": "Fiberglass",
+       "density": 1850
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-2",
+       "name": "Body tube",
+       "length": 0.12506936818746378,
+       "outerRadius": 0.01502466043806635,
+       "thickness": 0.0015342748330906034,
+       "children": [
+        {
+         "type": "innertube",
+         "id": "mount-3",
+         "name": "Motor mount",
+         "length": 0.07604193515749649,
+         "outerRadius": 0.009528017239272595,
+         "thickness": 0.0005150297284824773,
+         "motorMount": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         }
+        },
+        {
+         "type": "centeringring",
+         "id": "ring-4",
+         "name": "Ring",
+         "length": 0.006125071601010859,
+         "position": {
+          "method": "bottom",
+          "offset": -0.012197070234413727
+         }
+        },
+        {
+         "type": "trapezoidfinset",
+         "id": "fins-5",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": 0.0013274645597613943
+         },
+         "finCount": 3,
+         "thickness": 0.0021700216168537736,
+         "crossSection": "airfoil",
+         "rootChord": 0.044017308709788025,
+         "tipChord": 0.0298517547287311,
+         "sweep": 0.012072045207468095,
+         "height": 0.04202746839063965,
+         "rotation": 3.6164199383184314,
+         "tabLength": 0.021866501157238462,
+         "tabHeight": 0.0013100521893512546,
+         "tabOffset": -0.005811365922723865,
+         "tabOffsetMethod": "middle",
+         "materialName": "Polystyrene, cast, bulk",
+         "density": 1050
+        },
+        {
+         "type": "streamer",
+         "id": "streamer-6",
+         "name": "Streamer",
+         "stripLength": 1.1561963761923835,
+         "stripWidth": 0.11742644852725789,
+         "cdAuto": true,
+         "surfaceDensity": 0.035855106287635864,
+         "length": 0.044534801709558,
+         "radius": 0.010123595175079981,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "deployEvent": "never"
+        },
+        {
+         "type": "tubecoupler",
+         "id": "tubecoupler-7",
+         "name": "tubecoupler",
+         "position": {
+          "method": "absolute",
+          "offset": 0.06479922533664444
+         },
+         "length": 0.029828687253805476,
+         "thickness": 0.0016732291230000555,
+         "materialName": "Plywood (birch)",
+         "density": 630
+        }
+       ],
+       "materialName": "Polystyrene, cast, bulk",
+       "density": 1050
+      }
+     ]
+    },
+    {
+     "type": "stage",
+     "id": "stage-16",
+     "name": "Stage 2",
+     "children": [
+      {
+       "type": "bodytube",
+       "id": "tube-9",
+       "name": "Body tube",
+       "length": 0.13340739471346583,
+       "outerRadius": 0.01502466043806635,
+       "thickness": 0.0012848048298619687,
+       "children": [
+        {
+         "type": "innertube",
+         "id": "mount-10",
+         "name": "Motor mount",
+         "length": 0.09810694563402794,
+         "outerRadius": 0.010391936472617089,
+         "thickness": 0.0003464758625021204,
+         "motorMount": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         }
+        },
+        {
+         "type": "centeringring",
+         "id": "ring-11",
+         "name": "Ring",
+         "length": 0.006860555833671242,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "position": {
+          "method": "bottom",
+          "offset": -0.07814816089025373
+         }
+        },
+        {
+         "type": "centeringring",
+         "id": "ring-12",
+         "name": "Ring",
+         "length": 0.004179856057278812,
+         "position": {
+          "method": "bottom",
+          "offset": -0.08177615499500211
+         },
+         "instanceCount": 2,
+         "instanceSeparation": 0.026785345058888195
+        },
+        {
+         "type": "trapezoidfinset",
+         "id": "fins-13",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 3,
+         "thickness": 0.0056878373483195905,
+         "crossSection": "rounded",
+         "rootChord": 0.04582544041855953,
+         "tipChord": 0.0011626510204231866,
+         "sweep": 0.06177816158744407,
+         "height": 0.029362258983122638,
+         "finish": "optimum"
+        },
+        {
+         "type": "centeringring",
+         "id": "centeringring-14",
+         "name": "centeringring",
+         "position": {
+          "method": "top",
+          "offset": -0.02636892703166757
+         },
+         "length": 0.009099804321303964,
+         "outerRadius": 0.013239116899743282,
+         "innerRadius": 0.005230113286904578,
+         "materialName": "Plywood (birch)",
+         "density": 630,
+         "finish": "polished",
+         "overrideMass": 0.1264005164783448
+        },
+        {
+         "type": "centeringring",
+         "id": "centeringring-15",
+         "name": "centeringring",
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "length": 0.0044624013621360065,
+         "outerRadiusAuto": true,
+         "innerRadius": 0.005450845796405368,
+         "materialName": "Balsa",
+         "density": 170
+        }
+       ],
+       "overrideCD": 0.9228093572543002
+      }
+     ],
+     "separationEvent": "altitudeascending",
+     "separationDelay": 1.0338810165412724,
+     "separationAltitude": 217.435960941948
+    },
+    {
+     "type": "stage",
+     "id": "stage-21",
+     "name": "Stage 3",
+     "children": [
+      {
+       "type": "transition",
+       "id": "transition-17",
+       "name": "Transition",
+       "shape": "parabolic",
+       "length": 0.030744051933068214,
+       "foreRadius": 0.01502466043806635,
+       "aftRadius": 0.01836306179990647,
+       "thickness": 0.0019507496025180445,
+       "shapeParameter": 0.7082906307186931,
+       "aftShoulderLength": 0.023124106652409476,
+       "aftShoulderRadius": 0.017262164866182043,
+       "aftShoulderThickness": 0.000690520138014108,
+       "aftRadiusAuto": true,
+       "materialName": "Polystyrene, cast, bulk",
+       "density": 1050
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-18",
+       "name": "Body tube",
+       "length": 0.10755369184037948,
+       "outerRadius": 0.01836306179990647,
+       "thickness": 0.0022915035971207546,
+       "children": [
+        {
+         "type": "innertube",
+         "id": "mount-19",
+         "name": "Motor mount",
+         "length": 0.060238956196932134,
+         "outerRadius": 0.013321893090102822,
+         "thickness": 0.000834428780595772,
+         "motorMount": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         }
+        },
+        {
+         "type": "freeformfinset",
+         "id": "fins-20",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 3,
+         "thickness": 0.005922309372341261,
+         "crossSection": "rounded",
+         "points": [
+          [
+           0,
+           0
+          ],
+          [
+           0.006578544077232103,
+           0.012207791503595616
+          ],
+          [
+           0.010511641243526425,
+           0.012569918368220283
+          ],
+          [
+           0.022017418172225703,
+           0.03129723153946547
+          ],
+          [
+           0.024238503543112196,
+           0
+          ]
+         ],
+         "cant": -0.05580308918841183,
+         "tabLength": 0.010618532949198196,
+         "tabHeight": 0.0037971057518839113,
+         "tabOffset": 0.0005994300663046754,
+         "tabOffsetMethod": "top",
+         "materialName": "Polystyrene, cast, bulk",
+         "density": 1050
+        }
+       ],
+       "materialName": "Fiberglass",
+       "density": 1850,
+       "finish": "rough",
+       "overrideMass": 0.31783609560318293
+      }
+     ],
+     "separationEvent": "burnout"
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "mount-3",
+   {
+    "designation": "C6",
+    "manufacturer": "Estes",
+    "diameter": 0.018,
+    "length": 0.07,
+    "times": [
+     0,
+     0.031,
+     0.092,
+     0.139,
+     0.192,
+     0.209,
+     0.231,
+     0.248,
+     0.292,
+     0.37,
+     0.475,
+     0.671,
+     0.702,
+     0.723,
+     0.85,
+     1.063,
+     1.211,
+     1.242,
+     1.303,
+     1.468,
+     1.656,
+     1.821,
+     1.834,
+     1.847,
+     1.86
+    ],
+    "thrusts": [
+     0,
+     0.946,
+     4.826,
+     9.936,
+     14.09,
+     11.446,
+     7.381,
+     6.151,
+     5.489,
+     4.921,
+     4.448,
+     4.258,
+     4.542,
+     4.164,
+     4.448,
+     4.353,
+     4.353,
+     4.069,
+     4.258,
+     4.353,
+     4.448,
+     4.448,
+     2.933,
+     1.325,
+     0
+    ],
+    "masses": [
+     0.023100000000000002,
+     0.023082039681814194,
+     0.02286640562498143,
+     0.02244148847972574,
+     0.02166162508032561,
+     0.02139575896669683,
+     0.021142091366933728,
+     0.02100120398247161,
+     0.02068753841055442,
+     0.02019025207213416,
+     0.019587770546740376,
+     0.018542723288177094,
+     0.01837565056086725,
+     0.01826368121173547,
+     0.017593844512306465,
+     0.016445762743389714,
+     0.01565664542569907,
+     0.015496749231448673,
+     0.015185663855279854,
+     0.014315504628546947,
+     0.013302174240958453,
+     0.012403215179175161,
+     0.01234445004206533,
+     0.012310549221876512,
+     0.012300000000000002
+    ],
+    "cgX": 0.035,
+    "ejectionDelay": 0
+   }
+  ],
+  [
+   "setMotorById",
+   "mount-10",
+   {
+    "designation": "D3",
+    "manufacturer": "Apogee",
+    "diameter": 0.018,
+    "length": 0.077,
+    "times": [
+     0,
+     0.05,
+     0.168,
+     0.318,
+     0.385,
+     0.402,
+     0.469,
+     0.486,
+     0.687,
+     1.122,
+     2.06,
+     3.349,
+     4.639,
+     5.727,
+     6.163,
+     6.263,
+     6.347,
+     6.364,
+     6.39
+    ],
+    "thrusts": [
+     0,
+     6.79,
+     8.788,
+     10.46,
+     10.07,
+     7.909,
+     5.432,
+     3.914,
+     3.115,
+     2.876,
+     2.636,
+     2.397,
+     2.156,
+     1.997,
+     1.837,
+     3.994,
+     2.317,
+     0.719,
+     0
+    ],
+    "masses": [
+     0.0249,
+     0.024809398823026144,
+     0.024318843754048098,
+     0.02354834679334438,
+     0.023181269253022416,
+     0.023099703375161387,
+     0.022861165554146516,
+     0.022818765270788757,
+     0.022441728539528687,
+     0.021746251755157826,
+     0.020366483628924743,
+     0.01863517733183659,
+     0.0170677716328589,
+     0.01586194495682358,
+     0.015415844509525373,
+     0.015260234652990898,
+     0.015118762316195354,
+     0.015104988802363323,
+     0.015099999999999997
+    ],
+    "cgX": 0.0385,
+    "ejectionDelay": 3
+   }
+  ],
+  [
+   "setMotorIgnitionById",
+   "mount-10",
+   "ejectioncharge",
+   2.5731705925427377
+  ],
+  [
+   "setMotorById",
+   "mount-19",
+   {
+    "designation": "C11",
+    "manufacturer": "Estes",
+    "diameter": 0.024,
+    "length": 0.07,
+    "times": [
+     0,
+     0.034,
+     0.066,
+     0.107,
+     0.145,
+     0.183,
+     0.214,
+     0.226,
+     0.256,
+     0.281,
+     0.298,
+     0.306,
+     0.323,
+     0.337,
+     0.358,
+     0.385,
+     0.413,
+     0.468,
+     0.539,
+     0.619,
+     0.683,
+     0.715,
+     0.726,
+     0.74,
+     0.758,
+     0.778,
+     0.795,
+     0.81
+    ],
+    "thrusts": [
+     0,
+     1.692,
+     3.782,
+     7.566,
+     10.946,
+     14.832,
+     17.618,
+     18.213,
+     20.107,
+     21.208,
+     21.73,
+     20.206,
+     17.321,
+     14.931,
+     13.236,
+     11.947,
+     11.65,
+     10.946,
+     10.45,
+     10.648,
+     10.648,
+     10.648,
+     10.053,
+     8.163,
+     5.773,
+     3.185,
+     1.394,
+     0
+    ],
+    "masses": [
+     0.0353,
+     0.035260758780894665,
+     0.035141272515628305,
+     0.03482390213023858,
+     0.03434405803645883,
+     0.03367587409904233,
+     0.03298969164251664,
+     0.0326963974994705,
+     0.03191222795623084,
+     0.031207679315857093,
+     0.030709765762090897,
+     0.030480921406034544,
+     0.0300457543760801,
+     0.029737756371974393,
+     0.029334275357697205,
+     0.028870471405540003,
+     0.02841978128381842,
+     0.027572051443049993,
+     0.026535826234413896,
+     0.025384510366406217,
+     0.0244548137989556,
+     0.02398996551523029,
+     0.02383463841810029,
+     0.023660680473080155,
+     0.02348957107713149,
+     0.0233673617735765,
+     0.023314263209071973,
+     0.023299999999999998
+    ],
+    "cgX": 0.035,
+    "ejectionDelay": 0
+   }
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.3549401983292773,
+  "machMax": 1.134769706232473,
+  "machStep": 0.05,
+  "rollRate": 5.286023626103997
+ },
+ "flights": [
+  {
+   "launchRodLength": 2.3578192801214755,
+   "launchRodAngle": 0,
+   "windAverage": 0.6685250550508499,
+   "windStdDeviation": 0,
+   "randomSeed": 988,
+   "timeStep": 0.1,
+   "launchRodDirection": 1.4361207708530128,
+   "windDirection": 0.29226571397855877,
+   "gravityModel": "wgs",
+   "temperature": 292.411822010763,
+   "launchLatitude": 40.67681034095585,
+   "launchLongitude": 176.82093816809356,
+   "maxTime": 108.288165461272,
+   "guideAwareRodClearance": true
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 2.3578192801214755,
+   "launchRodAngle": 0,
+   "windAverage": 0.6685250550508499,
+   "windStdDeviation": 0,
+   "randomSeed": 988,
+   "timeStep": 0.1,
+   "launchRodDirection": 1.4361207708530128,
+   "windDirection": 0.29226571397855877,
+   "gravityModel": "wgs",
+   "temperature": 292.411822010763,
+   "launchLatitude": 40.67681034095585,
+   "launchLongitude": 176.82093816809356,
+   "maxTime": 108.288165461272,
+   "guideAwareRodClearance": true
+  },
+  "samples": [
+   {},
+   {
+    "windAverage": 3.404409635812044
+   },
+   {
+    "windAverage": 5.341642189770937,
+    "randomSeed": 49
+   }
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "maxAcceleration",
+   "maxMachNumber",
+   "timeToApogee",
+   "launchRodVelocity",
+   "deploymentVelocity",
+   "optimumDelay"
+  ]
+ }
+}

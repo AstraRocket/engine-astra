@@ -8,6 +8,6 @@
   "scripts": {
     "build": "node build-kernel.mjs",
     "check": "node build-kernel.mjs --check",
-    "layout": "node build-kernel.mjs --layout"
+    "goldens": "node goldens/run.mjs"
   }
 }

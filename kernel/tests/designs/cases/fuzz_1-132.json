@@ -1,0 +1,355 @@
+{
+ "id": "fuzz/1-132",
+ "source": "drawCase(1, 132)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-8",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "conical",
+       "length": 0.27891715460027566,
+       "aftRadius": 0.04711968301096931,
+       "thickness": 0.0036128542909864337,
+       "materialName": "Balsa",
+       "density": 170,
+       "finish": "normal",
+       "overrideCD": 0.6901737902662717
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-2",
+       "name": "Body tube",
+       "length": 0.5873024279646504,
+       "outerRadius": 0.04711968301096931,
+       "thickness": 0.000986622096109204,
+       "children": [
+        {
+         "type": "innertube",
+         "id": "mount-3",
+         "name": "Motor mount",
+         "length": 0.03827378488867544,
+         "outerRadius": 0.007994763618335128,
+         "thickness": 0.0009021365505410357,
+         "motorMount": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         }
+        },
+        {
+         "type": "freeformfinset",
+         "id": "fins-4",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 3,
+         "thickness": 0.0023248823233880103,
+         "crossSection": "square",
+         "points": [
+          [
+           0,
+           0
+          ],
+          [
+           0.05325108203829229,
+           0.043224744152497746
+          ],
+          [
+           0.13348853747758904,
+           0.05345996739447999
+          ],
+          [
+           0.1860354382476684,
+           0.050756064579994625
+          ],
+          [
+           0.2850448100928231,
+           0.07055509955930453
+          ],
+          [
+           0.2963270831828418,
+           0
+          ]
+         ]
+        },
+        {
+         "type": "parachute",
+         "id": "chute-5",
+         "name": "Parachute",
+         "diameter": 0.8228333371924237,
+         "cdAuto": true,
+         "lineCount": 12,
+         "lineLength": 0.7630730602890254,
+         "drogue": true,
+         "length": 0.22039393165112295,
+         "radius": 0.018543002837861037,
+         "position": {
+          "method": "top",
+          "offset": 0
+         },
+         "deployEvent": "never"
+        },
+        {
+         "type": "shockcord",
+         "id": "cord-6",
+         "name": "Shock cord",
+         "length": 0.042054337735367986,
+         "cordLength": 0.7648994397372008,
+         "position": {
+          "method": "bottom",
+          "offset": 0.14802575247835703
+         }
+        },
+        {
+         "type": "tubecoupler",
+         "id": "tubecoupler-7",
+         "name": "tubecoupler",
+         "position": {
+          "method": "top",
+          "offset": -0.07318770612705512
+         },
+         "length": 0.19769192880869801,
+         "thickness": 0.0010435046338243409,
+         "materialName": "Aluminum",
+         "density": 2700,
+         "overrideMass": 0.35184118229919115
+        }
+       ],
+       "materialName": "Plywood (birch)",
+       "density": 630
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "mount-3",
+   {
+    "designation": "A3",
+    "manufacturer": "Estes",
+    "diameter": 0.013,
+    "length": 0.045,
+    "times": [
+     0,
+     0.024,
+     0.048,
+     0.086,
+     0.11,
+     0.14,
+     0.159,
+     0.18,
+     0.199,
+     0.215,
+     0.234,
+     0.258,
+     0.315,
+     0.441,
+     0.554,
+     0.605,
+     0.673,
+     0.764,
+     0.874,
+     0.931,
+     0.953,
+     0.966,
+     0.977,
+     0.993,
+     1.01
+    ],
+    "thrusts": [
+     0,
+     0.195,
+     0.899,
+     2.658,
+     4.183,
+     5.83,
+     5.395,
+     4.301,
+     3.635,
+     2.736,
+     2.267,
+     2.15,
+     2.072,
+     1.993,
+     2.033,
+     2.072,
+     1.954,
+     1.954,
+     2.072,
+     2.15,
+     2.072,
+     1.719,
+     1.173,
+     0.547,
+     0
+    ],
+    "masses": [
+     0.0085,
+     0.008496523341940936,
+     0.008477018398778803,
+     0.008376606868178066,
+     0.008254638571859825,
+     0.008031486154261056,
+     0.007873049349229673,
+     0.007721787980136856,
+     0.007609774217577474,
+     0.0075340484449474,
+     0.007463432913938757,
+     0.007384682151647035,
+     0.007205906154094473,
+     0.0068254126730534475,
+     0.006487450308934972,
+     0.006331925576465881,
+     0.0061285499945184785,
+     0.005864362611563603,
+     0.005535372699589866,
+     0.005356596702037303,
+     0.005287595439824034,
+     0.0052509842989853905,
+     0.005227351938691598,
+     0.005206908000703257,
+     0.005200000000000001
+    ],
+    "cgX": 0.0225,
+    "ejectionDelay": 7
+   }
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.15657088464591654,
+  "machMax": 2.0836788360401988,
+  "machStep": 0.1,
+  "thetaDeg": 8.98339751176536
+ },
+ "flights": [
+  {
+   "launchRodLength": 2.527531389030628,
+   "launchRodAngle": 0,
+   "windAverage": 6.063914940692484,
+   "windStdDeviation": 0,
+   "randomSeed": 458,
+   "timeStep": 0.1,
+   "windDirection": 5.139258779454977,
+   "launchLatitude": -41.427270183339715,
+   "maxTime": 38.40229959622957,
+   "expressions": [
+    {
+     "name": "X0",
+     "symbol": "X0",
+     "unit": "",
+     "expression": "Vt[0]"
+    },
+    {
+     "name": "X1a",
+     "symbol": "X1a",
+     "unit": "",
+     "expression": "λ"
+    },
+    {
+     "name": "X2a",
+     "symbol": "X2a",
+     "unit": "",
+     "expression": "dΨ"
+    },
+    {
+     "name": "X3a",
+     "symbol": "X3a",
+     "unit": "",
+     "expression": "0.5"
+    },
+    {
+     "name": "X4",
+     "symbol": "X4",
+     "unit": "",
+     "expression": "cosh(sin(0.5))"
+    }
+   ]
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 2.527531389030628,
+   "launchRodAngle": 0,
+   "windAverage": 6.063914940692484,
+   "windStdDeviation": 0,
+   "randomSeed": 458,
+   "timeStep": 0.1,
+   "windDirection": 5.139258779454977,
+   "launchLatitude": -41.427270183339715,
+   "maxTime": 38.40229959622957
+  },
+  "samples": [
+   {},
+   {
+    "windAverage": 5.198792360723019,
+    "launchRodAngle": 0.07340329349972308
+   }
+  ],
+  "metrics": [
+   "maxVelocity",
+   "maxAcceleration",
+   "maxMachNumber",
+   "timeToApogee",
+   "flightTime",
+   "groundHitVelocity",
+   "launchRodVelocity",
+   "deploymentVelocity",
+   "optimumDelay"
+  ],
+  "expressions": [
+   {
+    "name": "X0",
+    "symbol": "X0",
+    "unit": "",
+    "expression": "Vt[0]",
+    "reduction": "max"
+   },
+   {
+    "name": "X1a",
+    "symbol": "X1a",
+    "unit": "",
+    "expression": "λ",
+    "reduction": "min"
+   },
+   {
+    "name": "X2a",
+    "symbol": "X2a",
+    "unit": "",
+    "expression": "dΨ",
+    "reduction": "apogee"
+   },
+   {
+    "name": "X3a",
+    "symbol": "X3a",
+    "unit": "",
+    "expression": "0.5",
+    "reduction": "apogee"
+   },
+   {
+    "name": "X4",
+    "symbol": "X4",
+    "unit": "",
+    "expression": "cosh(sin(0.5))",
+    "reduction": "final"
+   }
+  ]
+ }
+}

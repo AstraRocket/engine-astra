@@ -1,0 +1,1 @@
+{"id":"fuzz-cases/build-wrong-type-message","source":"tests/engine/fuzz-cases/build-wrong-type-message.json","input":{"tree":{"name":"Fuzzed","components":[{"type":"stage","id":"stage-9","children":[{"type":"transition","id":"transition-2","filled":"yes"}]}]},"lengthUnit":"cm"},"build":{"error":"JSON: key 'filled' should be a boolean, got String"}}

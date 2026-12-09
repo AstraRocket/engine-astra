@@ -1,0 +1,163 @@
+{
+ "id": "fuzz/1-90",
+ "source": "drawCase(1, 90)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-12",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "parabolic",
+       "length": 0.05710448259294694,
+       "aftRadius": 0.018855684561654925,
+       "thickness": 0.0033615160048939287,
+       "shapeParameter": 0.33263347670435905,
+       "filled": true,
+       "children": [
+        {
+         "type": "masscomponent",
+         "id": "mass-2",
+         "name": "Mass",
+         "mass": 0.09786887867050245,
+         "length": 0.013729597337432179,
+         "radius": 0.014525971566326918,
+         "massComponentType": "masscomponent",
+         "position": {
+          "method": "top",
+          "offset": 0
+         }
+        }
+       ]
+      },
+      {
+       "type": "transition",
+       "id": "transition-3",
+       "name": "Transition",
+       "shape": "ogive",
+       "length": 0.04256714353418787,
+       "foreRadius": 0.018855684561654925,
+       "aftRadius": 0.02294082119445184,
+       "thickness": 0.0019276637940201908,
+       "clipped": true,
+       "filled": true,
+       "finish": "polished"
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-4",
+       "name": "Body tube",
+       "length": 0.26361764552801414,
+       "outerRadius": 0.02294082119445184,
+       "thickness": 0.0010598499936517328,
+       "children": [
+        {
+         "type": "innertube",
+         "id": "mount-5",
+         "name": "Motor mount",
+         "length": 0.07329083399870434,
+         "outerRadius": 0.00981809736136347,
+         "thickness": 0.000518842563824728,
+         "motorMount": true,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         }
+        },
+        {
+         "type": "centeringring",
+         "id": "ring-6",
+         "name": "Ring",
+         "length": 0.00397287105768919,
+         "position": {
+          "method": "bottom",
+          "offset": -0.05652760351132202
+         }
+        },
+        {
+         "type": "trapezoidfinset",
+         "id": "fins-7",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 2,
+         "thickness": 0.002654286937555298,
+         "crossSection": "wedge",
+         "rootChord": 0.08780913112717066,
+         "tipChord": 0.026946200977122525,
+         "sweep": 0.05023085604624257,
+         "height": 0.060869067539222596,
+         "finLeRadius": 0.0009459138691890985
+        },
+        {
+         "type": "parachute",
+         "id": "chute-8",
+         "name": "Parachute",
+         "diameter": 0.31167849993798885,
+         "cd": 0.7532543339766562,
+         "lineCount": 12,
+         "lineLength": 0.8220185181125998,
+         "surfaceDensity": 0.03937682448420674,
+         "lineDensity": 0.00030290815455373375,
+         "length": 0.03981355394199092,
+         "radius": 0.016542923844402285,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "deployEvent": "never"
+        },
+        {
+         "type": "shockcord",
+         "id": "cord-9",
+         "name": "Shock cord",
+         "length": 0.04119670383569172,
+         "cordLength": 1.840932494471781,
+         "lineDensity": 0.0016955492314882578,
+         "position": {
+          "method": "top",
+          "offset": -0.03533220009321685
+         }
+        },
+        {
+         "type": "tubecoupler",
+         "id": "tubecoupler-10",
+         "name": "tubecoupler",
+         "position": {
+          "method": "top",
+          "offset": 0.10542010896025798
+         },
+         "length": 0.06806188962171748,
+         "thickness": 0.0006595286492956802,
+         "materialName": "Fiberglass",
+         "density": 1850
+        },
+        {
+         "type": "tubecoupler",
+         "id": "tubecoupler-11",
+         "name": "tubecoupler",
+         "position": {
+          "method": "top",
+          "offset": -0.004945683199880536
+         },
+         "length": 0.07087516083969563,
+         "thickness": 0.0017227464991156013
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": []
+}

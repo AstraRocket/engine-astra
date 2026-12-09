@@ -1,0 +1,38 @@
+// The writer of engine-astra's goldens (src/astra/GoldenMain.java), run by `npm run goldens` in engine-astra.
+// gradle/verification-metadata.xml is engine-java's, copied in by run.mjs before every run.
+plugins {
+    id 'java'
+}
+
+repositories {
+    mavenCentral()
+}
+
+sourceSets.main.java.srcDirs = ['src']
+
+java {
+    toolchain {
+        // engine-java's toolchain, so the facade runs on the JVM its own reference runs on.
+        languageVersion = JavaLanguageVersion.of(21)
+        vendor = JvmVendorSpec.ADOPTIUM
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+dependencies {
+    implementation 'openrocket:engine'
+}
+
+def tests = file("${rootDir}/../kernel/tests")
+
+tasks.register('goldens', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'astra.GoldenMain'
+    args = [
+        project.findProperty('goldenInputs') ?: "${tests}/designs/cases",
+        project.findProperty('goldenOut') ?: "${tests}/java",
+    ]
+}

@@ -1,0 +1,30 @@
+{
+ "id": "fuzz-cases/build-number-format-message",
+ "source": "tests/engine/fuzz-cases/build-number-format-message.json",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-24",
+     "children": [
+      {
+       "type": "bodytube",
+       "id": "tube-15",
+       "children": [
+        {
+         "type": "trapezoidfinset",
+         "id": "fins-20",
+         "finCount": 9
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": []
+}

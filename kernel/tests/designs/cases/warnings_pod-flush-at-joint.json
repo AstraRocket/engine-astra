@@ -1,0 +1,93 @@
+{
+ "id": "warnings/pod-flush-at-joint",
+ "source": "hand-written: a design that raises a warning no other design reaches",
+ "input": {
+  "tree": {
+   "name": "pod-flush-at-joint",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-31",
+     "name": "Sustainer",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-25",
+       "name": "Nose",
+       "shape": "ogive",
+       "length": 0.1,
+       "aftRadius": 0.02,
+       "thickness": 0.002
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-27",
+       "name": "Body",
+       "length": 0.3,
+       "outerRadius": 0.02,
+       "thickness": 0.001,
+       "children": [
+        {
+         "type": "trapezoidfinset",
+         "id": "fins-26",
+         "name": "Fins",
+         "finCount": 3,
+         "rootChord": 0.06,
+         "tipChord": 0.03,
+         "height": 0.04,
+         "sweep": 0.02,
+         "thickness": 0.003,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         }
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-30",
+       "name": "Aft body",
+       "length": 0.2,
+       "outerRadius": 0.02,
+       "thickness": 0.001,
+       "children": [
+        {
+         "type": "podset",
+         "id": "pod-29",
+         "name": "Pod",
+         "instanceCount": 1,
+         "radiusOffset": 0,
+         "radiusMethod": "coaxial",
+         "angleOffset": 0,
+         "position": {
+          "method": "top",
+          "offset": 0
+         },
+         "children": [
+          {
+           "type": "bodytube",
+           "id": "tube-28",
+           "name": "Pod body",
+           "length": 0.1,
+           "outerRadius": 0.008,
+           "thickness": 0.001,
+           "children": []
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ]
+ ]
+}

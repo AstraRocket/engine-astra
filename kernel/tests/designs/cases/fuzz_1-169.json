@@ -1,0 +1,271 @@
+{
+ "id": "fuzz/1-169",
+ "source": "drawCase(1, 169)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-8",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "haack",
+       "length": 0.1680390926179981,
+       "aftRadius": 0.037316375656053426,
+       "thickness": 0.0011835122226038948,
+       "shapeParameter": 0.0024704440115019682,
+       "shoulderLength": 0.02454501230595503,
+       "shoulderRadius": 0.035048462461378035,
+       "shoulderThickness": 0.001134200401022099
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-2",
+       "name": "Body tube",
+       "length": 0.5441946941150976,
+       "outerRadius": 0.037316375656053426,
+       "thickness": 0.0012423069205367938,
+       "motorMount": true,
+       "children": [
+        {
+         "type": "freeformfinset",
+         "id": "fins-3",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": -0.0471769346465985
+         },
+         "finCount": 5,
+         "thickness": 0.002486969005782157,
+         "crossSection": "airfoil",
+         "points": [
+          [
+           0,
+           0
+          ],
+          [
+           0.03652607513434234,
+           0.03839830484442956
+          ],
+          [
+           0.13366487647325415,
+           0
+          ]
+         ],
+         "rotation": 0.09853401461616158,
+         "filletRadius": 0.004860931817442179,
+         "filletDensity": 680,
+         "materialName": "Balsa",
+         "density": 170,
+         "finish": "polished"
+        },
+        {
+         "type": "trapezoidfinset",
+         "id": "fins-4",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": 0.10102842807699923
+         },
+         "finCount": 4,
+         "thickness": 0.001431117800762877,
+         "crossSection": "airfoil",
+         "rootChord": 0.09789407802766943,
+         "tipChord": 0.09228883145260842,
+         "sweep": -0.026866316981409843,
+         "height": 0.053728823063227724,
+         "rotation": 5.243746298411861,
+         "filletRadius": 0.007376559905009345,
+         "filletDensity": 680,
+         "materialName": "Balsa",
+         "density": 170,
+         "finish": "normal"
+        },
+        {
+         "type": "parachute",
+         "id": "chute-5",
+         "name": "Parachute",
+         "diameter": 0.355478527280502,
+         "cd": 1.4376537748612463,
+         "lineCount": 9,
+         "lineLength": 0.27968621458858256,
+         "length": 0.15529684372926308,
+         "radiusAuto": true,
+         "position": {
+          "method": "absolute",
+          "offset": 0
+         },
+         "deployEvent": "ejection",
+         "overrideCGX": 0.22375928505789489
+        },
+        {
+         "type": "tubecoupler",
+         "id": "tubecoupler-6",
+         "name": "tubecoupler",
+         "position": {
+          "method": "top",
+          "offset": -0.06457172775184887
+         },
+         "length": 0.10481009517804198,
+         "thickness": 0.001426661781501025,
+         "materialName": "Balsa",
+         "density": 170,
+         "finish": "normal"
+        },
+        {
+         "type": "tubecoupler",
+         "id": "tubecoupler-7",
+         "name": "tubecoupler",
+         "position": {
+          "method": "top",
+          "offset": 0
+         },
+         "length": 0.06600396614855415,
+         "outerRadius": 0.029992539195082348,
+         "thickness": 0.0009208914112532511
+        }
+       ],
+       "materialName": "Plywood (birch)",
+       "density": 630,
+       "finish": "rough",
+       "overrideCGX": 0.03861124960239976,
+       "overrideSubcomponentsCD": true
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setStubbyNoseFloor",
+   true
+  ],
+  [
+   "setMotorById",
+   "tube-2",
+   {
+    "designation": "A6",
+    "manufacturer": "Klima",
+    "diameter": 0.018,
+    "length": 0.07,
+    "times": [
+     0,
+     0.088,
+     0.186,
+     0.232,
+     0.314,
+     0.418,
+     0.467,
+     0.501,
+     0.71
+    ],
+    "thrusts": [
+     0,
+     0.502,
+     4.601,
+     7.089,
+     10.477,
+     6.713,
+     3.011,
+     0.418,
+     0
+    ],
+    "masses": [
+     0.0145,
+     0.014469018592130897,
+     0.014118293850486295,
+     0.013741167305132885,
+     0.012730980967040877,
+     0.011477193350867611,
+     0.011143032329139988,
+     0.011061268511278992,
+     0.011000000000000001
+    ],
+    "cgX": 0.035,
+    "ejectionDelay": 4
+   }
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.4887532252422534,
+  "machMax": 2.379088221427519,
+  "machStep": 0.2,
+  "rollRate": 10.889095833990723
+ },
+ "flights": [
+  {
+   "launchRodLength": 2.8541770986048505,
+   "launchRodAngle": 0.004314608522690833,
+   "windAverage": 0,
+   "windStdDeviation": 0.10934181651100516,
+   "randomSeed": 812,
+   "timeStep": 0.1,
+   "launchRodDirection": 5.256734797125683,
+   "stepper": "rk6",
+   "relativeHumidity": 0.049219898879528046,
+   "maxTime": 216.3443350000307,
+   "recoverySpeedWarn": 15.21219664835371,
+   "series": "summary",
+   "expressions": [
+    {
+     "name": "X0a",
+     "symbol": "X0a",
+     "unit": "",
+     "expression": "(min(Az[t-1:t])+-expm1(sin(Abz)))"
+    }
+   ]
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 2.8541770986048505,
+   "launchRodAngle": 0.004314608522690833,
+   "windAverage": 0,
+   "windStdDeviation": 0.10934181651100516,
+   "randomSeed": 812,
+   "timeStep": 0.1,
+   "launchRodDirection": 5.256734797125683,
+   "stepper": "rk6",
+   "relativeHumidity": 0.049219898879528046,
+   "maxTime": 216.3443350000307,
+   "recoverySpeedWarn": 15.21219664835371
+  },
+  "samples": [
+   {},
+   {
+    "windAverage": 6.482069982215762
+   }
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "maxAcceleration",
+   "maxMachNumber",
+   "timeToApogee",
+   "groundHitVelocity",
+   "launchRodVelocity",
+   "deploymentVelocity",
+   "optimumDelay"
+  ],
+  "expressions": [
+   {
+    "name": "X0a",
+    "symbol": "X0a",
+    "unit": "",
+    "expression": "(min(Az[t-1:t])+-expm1(sin(Abz)))",
+    "reduction": "min"
+   }
+  ]
+ }
+}

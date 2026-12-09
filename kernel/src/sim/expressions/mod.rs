@@ -19,7 +19,7 @@
 //! A range over the whole flight is folded as it grows rather than sampled again in full each step, to the same bits
 //! (`fold`).
 //!
-//! The front end (engine-astra/ts/expressions/) parses each formula as exp4j does and writes its postfix order as ops
+//! The front end (front/expressions/) parses each formula as exp4j does and writes its postfix order as ops
 //! (layout `ExpressionOp`); a formula that does not compute with every variable unknown is never flown, so a program
 //! here never runs out of operands. Every function goes through `libm`, never the host's math.
 mod builtins;

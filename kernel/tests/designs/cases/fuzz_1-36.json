@@ -1,0 +1,298 @@
+{
+ "id": "fuzz/1-36",
+ "source": "drawCase(1, 36)",
+ "input": {
+  "tree": {
+   "name": "Fuzzed",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-8",
+     "name": "Stage 1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "name": "Nose",
+       "shape": "haack",
+       "length": 0.1976802771825061,
+       "aftRadius": 0.03112019152403809,
+       "thickness": 0.00397080956096761,
+       "shapeParameter": 0.13193659586948342,
+       "filled": true,
+       "shoulderLength": 0.05086408842291173,
+       "shoulderRadius": 0.026659751134504712,
+       "shoulderThickness": 0.00136531500518322,
+       "shoulderCapped": true,
+       "materialName": "Balsa",
+       "density": 170
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-2",
+       "name": "Body tube",
+       "length": 0.3980784645008844,
+       "outerRadius": 0.03112019152403809,
+       "thickness": 0.0007137356047751382,
+       "motorMount": true,
+       "motorOverhang": 0.0009039184730499986,
+       "children": [
+        {
+         "type": "ellipticalfinset",
+         "id": "fins-3",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": 0.023723392776333466
+         },
+         "finCount": 4,
+         "thickness": 0.005819173918804154,
+         "crossSection": "rounded",
+         "rootChord": 0.18662496579019772,
+         "height": 0.07742193823026704,
+         "materialName": "Plywood (birch)",
+         "density": 630
+        },
+        {
+         "type": "ellipticalfinset",
+         "id": "fins-4",
+         "name": "Fins",
+         "position": {
+          "method": "bottom",
+          "offset": 0.2347378763999208
+         },
+         "finCount": 2,
+         "thickness": 0.001613611415028572,
+         "crossSection": "rounded",
+         "rootChord": 0.12621942539579054,
+         "height": 0.026226271095319463,
+         "rotation": 1.755885273097083,
+         "finish": "rough"
+        },
+        {
+         "type": "streamer",
+         "id": "streamer-5",
+         "name": "Streamer",
+         "stripLength": 1.9898498908383773,
+         "stripWidth": 0.022367774043232203,
+         "cd": 0.38707512088585644,
+         "length": 0.13794542303614107,
+         "radius": 0.01990450281036127,
+         "position": {
+          "method": "after",
+          "offset": 0
+         },
+         "deployEvent": "apogee"
+        },
+        {
+         "type": "shockcord",
+         "id": "cord-6",
+         "name": "Shock cord",
+         "length": 0.02363201999987773,
+         "cordLength": 0.32265898932237175,
+         "lineDensity": 0.002051071412395686,
+         "position": {
+          "method": "top",
+          "offset": -0.059755188308008945
+         }
+        },
+        {
+         "type": "bulkhead",
+         "id": "bulkhead-7",
+         "name": "bulkhead",
+         "position": {
+          "method": "after",
+          "offset": 0
+         },
+         "length": 0.005134679295122624,
+         "outerRadius": 0.028190980278578276,
+         "materialName": "Aluminum",
+         "density": 2700
+        }
+       ]
+      }
+     ],
+     "overrideSubcomponentsMass": true
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "tube-2",
+   {
+    "designation": "F63",
+    "manufacturer": "AeroTech",
+    "diameter": 0.024,
+    "length": 0.095,
+    "times": [
+     0,
+     0.002,
+     0.018,
+     0.035,
+     0.063,
+     0.1,
+     0.2,
+     0.3,
+     0.35,
+     0.4,
+     0.5,
+     0.6,
+     0.65,
+     0.665,
+     0.685,
+     0.7,
+     0.8
+    ],
+    "thrusts": [
+     0,
+     52.189,
+     59.103,
+     63.341,
+     66.686,
+     68.916,
+     72.485,
+     72.931,
+     71.816,
+     70.478,
+     67.578,
+     63.118,
+     60.664,
+     58.657,
+     53.081,
+     48.175,
+     0
+    ],
+    "masses": [
+     0.081,
+     0.08097092522876113,
+     0.0804749142776847,
+     0.07989509351159682,
+     0.07888095118431969,
+     0.07748337608427261,
+     0.07354461338720326,
+     0.06949401179063017,
+     0.06747802857936329,
+     0.06549620985383524,
+     0.061650623026962705,
+     0.05801005096979074,
+     0.056286060601375254,
+     0.055787502843180105,
+     0.05516500446446265,
+     0.0547419275177072,
+     0.0534
+    ],
+    "cgX": 0.0475,
+    "ejectionDelay": 5
+   }
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.48394412429537625,
+  "machMax": 3.0234199336823075,
+  "machStep": 0.05
+ },
+ "flights": [
+  {
+   "launchRodLength": 2.6842976775951684,
+   "launchRodAngle": 0.18021013599354774,
+   "windAverage": 0,
+   "windStdDeviation": 0.6586173051036894,
+   "randomSeed": 351,
+   "timeStep": 0.05,
+   "temperature": 275.6370283756405,
+   "launchLongitude": 81.73082755878568,
+   "maxTime": 5.000312334857881,
+   "series": "full",
+   "expressions": [
+    {
+     "name": "X0a",
+     "symbol": "X0a",
+     "unit": "",
+     "expression": "stdev(Vt[0:t])"
+    },
+    {
+     "name": "X1a",
+     "symbol": "X1a",
+     "unit": "",
+     "expression": "Cd"
+    },
+    {
+     "name": "X2b",
+     "symbol": "X2b",
+     "unit": "",
+     "expression": "sqrt(exp(sin(cbrt(Cn))))"
+    },
+    {
+     "name": "X3b",
+     "symbol": "X3b",
+     "unit": "",
+     "expression": "(abs(atan(Ax))-(max(Vz[1:])%X0a))"
+    }
+   ]
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 2.6842976775951684,
+   "launchRodAngle": 0.18021013599354774,
+   "windAverage": 0,
+   "windStdDeviation": 0.6586173051036894,
+   "randomSeed": 351,
+   "timeStep": 0.05,
+   "temperature": 275.6370283756405,
+   "launchLongitude": 81.73082755878568,
+   "maxTime": 5.000312334857881
+  },
+  "samples": [
+   {}
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "maxMachNumber",
+   "timeToApogee",
+   "flightTime",
+   "groundHitVelocity",
+   "launchRodVelocity",
+   "deploymentVelocity",
+   "optimumDelay"
+  ],
+  "expressions": [
+   {
+    "name": "X0a",
+    "symbol": "X0a",
+    "unit": "",
+    "expression": "stdev(Vt[0:t])",
+    "reduction": "final"
+   },
+   {
+    "name": "X1a",
+    "symbol": "X1a",
+    "unit": "",
+    "expression": "Cd",
+    "reduction": "final"
+   },
+   {
+    "name": "X2b",
+    "symbol": "X2b",
+    "unit": "",
+    "expression": "sqrt(exp(sin(cbrt(Cn))))",
+    "reduction": "min"
+   },
+   {
+    "name": "X3b",
+    "symbol": "X3b",
+    "unit": "",
+    "expression": "(abs(atan(Ax))-(max(Vz[1:])%X0a))",
+    "reduction": "final"
+   }
+  ]
+ }
+}

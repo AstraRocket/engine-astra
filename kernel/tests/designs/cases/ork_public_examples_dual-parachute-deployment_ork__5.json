@@ -1,0 +1,623 @@
+{
+ "id": "ork/public_examples_dual-parachute-deployment_ork__5",
+ "source": "public/examples/dual-parachute-deployment.ork [e4cf5b98-e53c-40da-8fa6-3a9354ad28d1]",
+ "input": {
+  "tree": {
+   "name": "Dual parachute deployment",
+   "components": [
+    {
+     "type": "stage",
+     "id": "00000000-0000-4000-8000-000000000007",
+     "name": "Sustainer",
+     "overrideMass": 1.3607771088,
+     "overrideSubcomponentsMass": true,
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "00000000-0000-4000-8000-000000000008",
+       "name": "Nose cone",
+       "comment": "MadCow 5:1 ogive nose cone",
+       "density": 1850,
+       "materialName": "Fiberglass",
+       "materialGroup": "Composites",
+       "shearModulus": 4140000000,
+       "length": 0.28321,
+       "aftRadiusAuto": true,
+       "aftRadius": 0.028321,
+       "thickness": 0.0009906,
+       "shape": "ogive",
+       "shapeParameter": 1,
+       "children": [
+        {
+         "type": "tubecoupler",
+         "id": "00000000-0000-4000-8000-000000000009",
+         "name": "Tube coupler",
+         "density": 1850,
+         "materialName": "Fiberglass",
+         "materialGroup": "Composites",
+         "shearModulus": 4140000000,
+         "position": {
+          "method": "bottom",
+          "offset": 0.0508
+         },
+         "length": 0.07619999999999999,
+         "thickness": 0.0019050000000000004,
+         "outerRadius": 0.027305,
+         "children": [
+          {
+           "type": "bulkhead",
+           "id": "00000000-0000-4000-8000-000000000010",
+           "name": "Bulkhead",
+           "density": 1850,
+           "materialName": "Fiberglass",
+           "materialGroup": "Composites",
+           "shearModulus": 4140000000,
+           "position": {
+            "method": "bottom",
+            "offset": 0
+           },
+           "length": 0.002,
+           "outerRadiusAuto": true,
+           "instanceSeparation": 0,
+           "outerRadius": 0.0254
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000011",
+       "name": "Body tube",
+       "density": 1850,
+       "materialName": "Fiberglass",
+       "materialGroup": "Composites",
+       "shearModulus": 4140000000,
+       "length": 0.4064,
+       "outerRadiusAuto": true,
+       "outerRadius": 0.028321,
+       "thickness": 0.0009905999999999977,
+       "children": [
+        {
+         "type": "parachute",
+         "id": "00000000-0000-4000-8000-000000000012",
+         "name": "Elliptical 12-Gore 42\" Parachute",
+         "overrideMass": 0.07512623621499999,
+         "position": {
+          "method": "top",
+          "offset": 0.07619999999999999
+         },
+         "length": 0.08709673571783902,
+         "radiusAuto": true,
+         "radius": 0.0273304,
+         "diameter": 1.0668,
+         "cd": 1.5,
+         "lineCount": 12,
+         "lineLength": 1.6001999999999998,
+         "surfaceDensity": 0.035653924,
+         "surfaceMaterialName": "Ripstop nylon, lightweight, 3 mil",
+         "lineDensity": 0.000656168,
+         "lineMaterialName": "Spectra #200 [Round 1.5 mm, 1/16 in]",
+         "deployEvent": "altitude",
+         "deployAltitude": 152.4,
+         "deployDelay": 0
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000013",
+       "name": "Body tube",
+       "density": 680,
+       "materialName": "Cardboard",
+       "materialGroup": "PaperProducts",
+       "shearModulus": 400000000,
+       "length": 0.0254,
+       "outerRadiusAuto": true,
+       "outerRadius": 0.028321,
+       "thickness": 0.0009905999999999977,
+       "children": [
+        {
+         "type": "tubecoupler",
+         "id": "00000000-0000-4000-8000-000000000014",
+         "name": "Tube coupler",
+         "density": 1850,
+         "materialName": "Fiberglass",
+         "materialGroup": "Composites",
+         "shearModulus": 4140000000,
+         "position": {
+          "method": "middle",
+          "offset": {
+           "$num": "-0"
+          }
+         },
+         "length": 0.127,
+         "thickness": 0.0019304000000000023,
+         "outerRadiusAuto": true,
+         "outerRadius": 0.0273304
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000015",
+       "name": "Body tube",
+       "density": 1850,
+       "materialName": "Fiberglass",
+       "materialGroup": "Composites",
+       "shearModulus": 4140000000,
+       "length": 0.30479999999999996,
+       "outerRadius": 0.028321,
+       "thickness": 0.0009905999999999977,
+       "children": [
+        {
+         "type": "parachute",
+         "id": "00000000-0000-4000-8000-000000000016",
+         "name": "Apex 12\" Drouge Parachute",
+         "overrideMass": 0.034019427719999995,
+         "position": {
+          "method": "middle",
+          "offset": {
+           "$num": "-0"
+          }
+         },
+         "length": 0.048868261218059435,
+         "radiusAuto": true,
+         "radius": 0.0273304,
+         "diameter": 0.30479999999999996,
+         "cd": 0.61,
+         "lineCount": 4,
+         "lineLength": 0.30479999999999996,
+         "surfaceDensity": 0.058906483,
+         "surfaceMaterialName": "Ripstop Nylon, 1.9 oz 5 mil",
+         "lineDensity": 0.004090114,
+         "lineMaterialName": "0555 Nylon webbing #440 [flat 1/2 x 3/64 in (12.7 x 1 mm)]",
+         "drogue": true,
+         "deployEvent": "apogee",
+         "deployAltitude": 200,
+         "deployDelay": 0
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000017",
+       "name": "Body tube",
+       "density": 1850,
+       "materialName": "Fiberglass",
+       "materialGroup": "Composites",
+       "shearModulus": 4140000000,
+       "length": 0.4572,
+       "outerRadiusAuto": true,
+       "outerRadius": 0.028321,
+       "thickness": 0.0009905999999999977,
+       "children": [
+        {
+         "type": "innertube",
+         "id": "00000000-0000-4000-8000-000000000018",
+         "name": "Inner Tube",
+         "density": 1850,
+         "materialName": "Fiberglass",
+         "materialGroup": "Composites",
+         "shearModulus": 4140000000,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "length": 0.4064,
+         "outerRadius": 0.02032,
+         "thickness": 0.001016000000000003,
+         "motorMount": true,
+         "motorOverhang": 0.0127
+        },
+        {
+         "type": "trapezoidfinset",
+         "id": "00000000-0000-4000-8000-000000000019",
+         "name": "Trapezoidal fin set",
+         "comment": "PML FIN-C-05 modified by cutting down the height",
+         "density": 1850,
+         "materialName": "Fiberglass",
+         "materialGroup": "Composites",
+         "shearModulus": 4140000000,
+         "position": {
+          "method": "bottom",
+          "offset": -0.0020066
+         },
+         "finCount": 3,
+         "rootChord": 0.15239999999999998,
+         "tipChord": 0.08889999999999999,
+         "sweep": 0.04399409051224947,
+         "height": 0.07619999999999999,
+         "thickness": 0.0023622,
+         "filletDensity": 680,
+         "filletMaterialGroup": "PaperProducts",
+         "filletMaterialName": "Cardboard",
+         "filletShearModulus": 400000000,
+         "tabHeight": 0.008000999999999998,
+         "tabLength": 0.15239999999999998,
+         "tabOffsetMethod": "middle",
+         "tabOffset": 0
+        },
+        {
+         "type": "tubecoupler",
+         "id": "00000000-0000-4000-8000-000000000020",
+         "name": "Tube coupler",
+         "density": 1850,
+         "materialName": "Fiberglass",
+         "materialGroup": "Composites",
+         "shearModulus": 4140000000,
+         "position": {
+          "method": "top",
+          "offset": -0.0508
+         },
+         "length": 0.1016,
+         "thickness": 0.0019304000000000023,
+         "outerRadiusAuto": true,
+         "children": [
+          {
+           "type": "bulkhead",
+           "id": "00000000-0000-4000-8000-000000000021",
+           "name": "Bulkhead",
+           "density": 1850,
+           "materialName": "Fiberglass",
+           "materialGroup": "Composites",
+           "shearModulus": 4140000000,
+           "position": {
+            "method": "top",
+            "offset": 0
+           },
+           "length": 0.002,
+           "outerRadiusAuto": true,
+           "instanceSeparation": 0,
+           "outerRadius": 0.0254
+          }
+         ],
+         "outerRadius": 0.0273304
+        },
+        {
+         "type": "railbutton",
+         "id": "00000000-0000-4000-8000-000000000022",
+         "name": "Rail Button",
+         "density": 1420,
+         "materialName": "Delrin",
+         "materialGroup": "Plastics",
+         "shearModulus": 946000000,
+         "position": {
+          "method": "top",
+          "offset": 0.0635
+         },
+         "outerDiameter": 0.0097,
+         "angleOffset": 3.141592653589793,
+         "instanceCount": 2,
+         "instanceSeparation": 0.381
+        },
+        {
+         "type": "centeringring",
+         "id": "00000000-0000-4000-8000-000000000023",
+         "name": "Centering Ring",
+         "density": 1850,
+         "materialName": "Fiberglass",
+         "materialGroup": "Composites",
+         "shearModulus": 4140000000,
+         "position": {
+          "method": "top",
+          "offset": 0.06984999999999997
+         },
+         "length": 0.002,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "instanceSeparation": 0,
+         "outerRadius": 0.0273304,
+         "innerRadius": 0.02032
+        },
+        {
+         "type": "centeringring",
+         "id": "00000000-0000-4000-8000-000000000024",
+         "name": "Centering Ring",
+         "density": 40.827859344,
+         "materialName": "Fiberglass",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "position": {
+          "method": "bottom",
+          "offset": -0.15440659999999998
+         },
+         "length": 0.002,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "instanceSeparation": 0,
+         "outerRadius": 0.0273304,
+         "innerRadius": 0.02032
+        },
+        {
+         "type": "centeringring",
+         "id": "00000000-0000-4000-8000-000000000025",
+         "name": "Centering Ring",
+         "density": 40.827859344,
+         "materialName": "Fiberglass",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "length": 0.002,
+         "outerRadiusAuto": true,
+         "innerRadiusAuto": true,
+         "instanceSeparation": 0,
+         "outerRadius": 0.0273304,
+         "innerRadius": 0.02032
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "designer": "Joe Pfeiffer (an adaptation of Hichory Dichory Mach)",
+   "comment": "A standard fiberglass zipperless dual deploy rocket. \n\nWhile it is overstable, it's fast enough off the rail on anything bigger than the G motor that weathercocking isn't a problem.",
+   "designType": "original",
+   "docExtra": [
+    "<docprefs>\n    \n  </docprefs>"
+   ],
+   "documentMaterials": [
+    {
+     "name": "0555 Nylon webbing #440 [flat 1/2 x 3/64 in (12.7 x 1 mm)]",
+     "type": "line",
+     "density": 0.004090114,
+     "group": "Custom"
+    },
+    {
+     "name": "Cardboard",
+     "type": "bulk",
+     "density": 680,
+     "group": "Custom"
+    },
+    {
+     "name": "Delrin",
+     "type": "bulk",
+     "density": 1420,
+     "group": "Custom"
+    },
+    {
+     "name": "Fiberglass",
+     "type": "bulk",
+     "density": 40.827859344,
+     "group": "Custom"
+    },
+    {
+     "name": "Fiberglass",
+     "type": "bulk",
+     "density": 1850,
+     "group": "Custom"
+    },
+    {
+     "name": "Ripstop Nylon, 1.9 oz 5 mil",
+     "type": "surface",
+     "density": 0.058906483,
+     "group": "Custom"
+    },
+    {
+     "name": "Ripstop nylon, lightweight, 3 mil",
+     "type": "surface",
+     "density": 0.035653924,
+     "group": "Custom"
+    },
+    {
+     "name": "Spectra #200 [Round 1.5 mm, 1/16 in]",
+     "type": "line",
+     "density": 0.000656168,
+     "group": "Custom"
+    }
+   ],
+   "photoStudio": {}
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "00000000-0000-4000-8000-000000000018",
+   {
+    "designation": "G64",
+    "manufacturer": "AeroTech",
+    "diameter": 0.029,
+    "length": 0.124,
+    "times": [
+     0,
+     0.01,
+     0.02,
+     0.03,
+     0.04,
+     0.05,
+     0.06,
+     0.07,
+     0.08,
+     0.09,
+     0.1,
+     0.15,
+     0.25,
+     0.35,
+     0.45,
+     0.55,
+     0.65,
+     0.75,
+     0.95,
+     1.15,
+     1.35,
+     1.55,
+     1.75,
+     1.95,
+     2.15,
+     2.35,
+     2.44
+    ],
+    "thrusts": [
+     0,
+     9.564,
+     60.051,
+     77.488,
+     90.321,
+     98.806,
+     102.999,
+     105.979,
+     108.114,
+     108.07,
+     106.424,
+     104.077,
+     103.322,
+     100.405,
+     95.44,
+     90.496,
+     85.052,
+     79.264,
+     67.659,
+     53.084,
+     38.154,
+     23.72,
+     11.464,
+     4.63,
+     1.452,
+     0.11,
+     0
+    ],
+    "masses": [
+     0.1512,
+     0.1511746763454783,
+     0.150990349054645,
+     0.15062617191963215,
+     0.15018184557692665,
+     0.1496810732213506,
+     0.14914673193101646,
+     0.14859339789979104,
+     0.14802652032058583,
+     0.1474541061707402,
+     0.14688616681973832,
+     0.14409933359071458,
+     0.13860780219783478,
+     0.13321349838693297,
+     0.12802789495760813,
+     0.12310466301788567,
+     0.11845648557750621,
+     0.11410571015258883,
+     0.10632522647777769,
+     0.09993113610154168,
+     0.09509951838666778,
+     0.09182290650904981,
+     0.08995969559166753,
+     0.08910741851957937,
+     0.08878533891522741,
+     0.08870262133186704,
+     0.0887
+    ],
+    "cgX": 0.062,
+    "ejectionDelay": 1000000000,
+    "curveSrc": "User · RASP",
+    "type": "reload",
+    "code": "G64W",
+    "publishedNozzleExit": 0.00795
+   }
+  ],
+  [
+   "setMotorIgnitionById",
+   "00000000-0000-4000-8000-000000000018",
+   "automatic",
+   0
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.1,
+  "machMax": 2,
+  "machStep": 0.1
+ },
+ "flights": [
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "stepper": "rk6"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "windLevels": [
+    {
+     "altitude": 0,
+     "speed": 3,
+     "direction": 1,
+     "stddev": 0.5
+    },
+    {
+     "altitude": 500,
+     "speed": 8,
+     "direction": 1.4,
+     "stddev": 1
+    }
+   ],
+   "geodetic": "wgs84",
+   "gravityModel": "wgs"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0.08,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "guideAwareRodClearance": true,
+   "railExitMinSpeed": 15
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full"
+  },
+  "samples": [
+   {
+    "windAverage": 0
+   },
+   {
+    "windAverage": 4
+   },
+   {
+    "windAverage": 8,
+    "launchRodAngle": 0.05
+   }
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "timeToApogee",
+   "flightTime",
+   "groundHitVelocity"
+  ]
+ }
+}

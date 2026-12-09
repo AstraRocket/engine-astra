@@ -1,0 +1,785 @@
+{
+ "id": "ork/public_examples_pods-airframes-and-winglets_ork__4",
+ "source": "public/examples/pods-airframes-and-winglets.ork [cb521292-0567-4736-8291-ab66f750931f]",
+ "input": {
+  "tree": {
+   "name": "Pods--airframes and winglets",
+   "components": [
+    {
+     "type": "stage",
+     "id": "00000000-0000-4000-8000-000000000006",
+     "name": "Sustainer",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "00000000-0000-4000-8000-000000000007",
+       "name": "Nose Cone",
+       "density": 1050,
+       "materialName": "Polystyrene, cast, bulk",
+       "materialGroup": "Custom",
+       "shearModulus": 0,
+       "appearance": {
+        "paint": "#bbbbbb",
+        "alpha": 255,
+        "shine": 0.3
+       },
+       "length": 0.136525,
+       "aftRadius": 0.0168275,
+       "thickness": 0.00093218,
+       "shape": "ogive",
+       "shapeParameter": 1,
+       "shoulderRadius": 0.0162941,
+       "shoulderLength": 0.009524999999999999,
+       "shoulderThickness": 0.0162941,
+       "children": [
+        {
+         "type": "masscomponent",
+         "id": "00000000-0000-4000-8000-000000000008",
+         "name": "Mass Component",
+         "position": {
+          "method": "top",
+          "offset": 0.0254
+         },
+         "mass": 0.009922333084999999,
+         "length": 0.025,
+         "radius": 0.004762499999999999
+        },
+        {
+         "type": "freeformfinset",
+         "id": "00000000-0000-4000-8000-000000000009",
+         "name": "Cockpit",
+         "density": 170,
+         "materialName": "Balsa",
+         "materialGroup": "Woods",
+         "shearModulus": 230000000,
+         "appearance": {
+          "paint": "#666666",
+          "alpha": 255,
+          "shine": 0.3
+         },
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 1,
+         "thickness": 0.006985,
+         "filletDensity": 680,
+         "filletMaterialGroup": "PaperProducts",
+         "filletMaterialName": "Cardboard",
+         "filletShearModulus": 400000000,
+         "points": [
+          [
+           0,
+           0
+          ],
+          [
+           0.009347826086956524,
+           0.006956521739130436
+          ],
+          [
+           0.05,
+           0.0022276567072510058
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "00000000-0000-4000-8000-000000000010",
+       "name": "Airframe",
+       "density": 894.4,
+       "materialName": "Paper, spiral kraft glassine, Estes avg, bulk",
+       "materialGroup": "Custom",
+       "shearModulus": 0,
+       "appearance": {
+        "paint": "#bbbbbb",
+        "alpha": 255,
+        "shine": 0.3
+       },
+       "length": 0.30479999999999996,
+       "outerRadius": 0.0168275,
+       "thickness": 0.0005333999999999998,
+       "children": [
+        {
+         "type": "parachute",
+         "id": "00000000-0000-4000-8000-000000000011",
+         "name": "Parachute kit, plastic, 12 in., PN 2263",
+         "position": {
+          "method": "top",
+          "offset": 0.0254
+         },
+         "length": 0.10789826317078398,
+         "radius": 0.0127,
+         "diameter": 0.30479999999999996,
+         "cdAuto": true,
+         "lineCount": 6,
+         "lineLength": 0.30479999999999996,
+         "surfaceDensity": 0.0235,
+         "surfaceMaterialName": "Polyethylene film, HDPE, 1.0 mil, bare",
+         "lineDensity": 0.00033,
+         "lineMaterialName": "Carpet Thread",
+         "deployEvent": "ejection",
+         "deployAltitude": 200,
+         "deployDelay": 0
+        },
+        {
+         "type": "shockcord",
+         "id": "00000000-0000-4000-8000-000000000012",
+         "name": "Shock Cord",
+         "position": {
+          "method": "top",
+          "offset": 0.12699999999999997
+         },
+         "length": 0.0508,
+         "cordLength": 1.2191999999999998,
+         "lineDensity": 0.00106,
+         "lineMaterialName": "Elastic braided cord (flat 3.2 mm, 1/8 in)"
+        },
+        {
+         "type": "launchlug",
+         "id": "00000000-0000-4000-8000-000000000013",
+         "name": "Launch Lug",
+         "density": 894.4,
+         "materialName": "Paper, spiral kraft glassine, Estes avg, bulk",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "position": {
+          "method": "bottom",
+          "offset": -0.004762499999999999
+         },
+         "length": 0.0523875,
+         "outerRadius": 0.0021970999999999996,
+         "thickness": 0.00021589999999999977,
+         "angleOffset": 3.141592653589793,
+         "instanceSeparation": 0
+        },
+        {
+         "type": "freeformfinset",
+         "id": "00000000-0000-4000-8000-000000000014",
+         "name": "Wings",
+         "density": 170,
+         "materialName": "Balsa",
+         "materialGroup": "Woods",
+         "shearModulus": 230000000,
+         "appearance": {
+          "paint": "#bbbbbb",
+          "alpha": 255,
+          "shine": 0.3
+         },
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 2,
+         "thickness": 0.0023622,
+         "crossSection": "rounded",
+         "filletDensity": 680,
+         "filletMaterialGroup": "PaperProducts",
+         "filletMaterialName": "Cardboard",
+         "filletShearModulus": 400000000,
+         "rotation": 1.5707963267948966,
+         "points": [
+          [
+           0,
+           0
+          ],
+          [
+           0.08889999999999999,
+           0.008193543962583035
+          ],
+          [
+           0.12065,
+           0.050799972568014815
+          ],
+          [
+           0.15239999999999998,
+           0.050799972568014815
+          ],
+          [
+           0.15895475287411087,
+           0.0082042
+          ],
+          [
+           0.17779999999999999,
+           0
+          ]
+         ]
+        },
+        {
+         "type": "podset",
+         "id": "00000000-0000-4000-8000-000000000015",
+         "name": "Wing pods",
+         "position": {
+          "method": "bottom",
+          "offset": -0.012699999999999989
+         },
+         "instanceCount": 2,
+         "radiusOffset": 0.0508,
+         "radiusMethod": "relative",
+         "angleOffset": 1.5707963267948966,
+         "children": [
+          {
+           "type": "nosecone",
+           "id": "00000000-0000-4000-8000-000000000016",
+           "name": "Pod nose",
+           "density": 1050,
+           "materialName": "Polystyrene, cast, bulk",
+           "materialGroup": "Custom",
+           "shearModulus": 0,
+           "appearance": {
+            "paint": "#cc0000",
+            "alpha": 255,
+            "shine": 0.3
+           },
+           "length": 0.0254,
+           "aftRadius": 0.0068707,
+           "thickness": 0.0019812,
+           "shape": "ogive",
+           "shapeParameter": 1,
+           "shoulderRadius": 0.0065405,
+           "shoulderLength": 0.00635,
+           "shoulderThickness": 0.0065405
+          },
+          {
+           "type": "bodytube",
+           "id": "00000000-0000-4000-8000-000000000017",
+           "name": "Pod body",
+           "density": 894.4,
+           "materialName": "Paper, spiral kraft glassine, Estes avg, bulk",
+           "materialGroup": "Custom",
+           "shearModulus": 0,
+           "appearance": {
+            "paint": "#cc0000",
+            "alpha": 255,
+            "shine": 0.3
+           },
+           "length": 0.038099999999999995,
+           "outerRadius": 0.0068707,
+           "thickness": 0.0003556000000000002
+          },
+          {
+           "type": "nosecone",
+           "id": "00000000-0000-4000-8000-000000000018",
+           "name": "Pod tail",
+           "density": 112,
+           "materialName": "Balsa, bulk, 7lb/ft3",
+           "materialGroup": "Custom",
+           "shearModulus": 0,
+           "appearance": {
+            "paint": "#cc0000",
+            "alpha": 255,
+            "shine": 0.3
+           },
+           "length": 0.0127,
+           "aftRadiusAuto": true,
+           "aftRadius": 0.0068707,
+           "filled": true,
+           "shape": "ellipsoid",
+           "shapeParameter": 0,
+           "shoulderRadius": 0.0065405,
+           "shoulderLength": 0.010414,
+           "shoulderThickness": 0.0065405,
+           "flipped": true
+          }
+         ]
+        },
+        {
+         "type": "trapezoidfinset",
+         "id": "00000000-0000-4000-8000-000000000019",
+         "name": "Vertical stabilizer",
+         "density": 170,
+         "materialName": "Balsa",
+         "materialGroup": "Woods",
+         "shearModulus": 230000000,
+         "appearance": {
+          "paint": "#bbbbbb",
+          "alpha": 255,
+          "shine": 0.3
+         },
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 1,
+         "rootChord": 0.0508,
+         "tipChord": 0.0254,
+         "sweep": 0.025,
+         "height": 0.03175,
+         "thickness": 0.0023622,
+         "filletDensity": 680,
+         "filletMaterialGroup": "PaperProducts",
+         "filletMaterialName": "Cardboard",
+         "filletShearModulus": 400000000
+        },
+        {
+         "type": "podset",
+         "id": "00000000-0000-4000-8000-000000000020",
+         "name": "Horizontal stab pod",
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "instanceCount": 1,
+         "radiusOffset": 0.03175,
+         "radiusMethod": "relative",
+         "angleOffset": 0,
+         "children": [
+          {
+           "type": "bodytube",
+           "id": "00000000-0000-4000-8000-000000000021",
+           "name": "(phantom body)",
+           "density": 680,
+           "materialName": "Cardboard",
+           "materialGroup": "PaperProducts",
+           "shearModulus": 400000000,
+           "length": 0,
+           "outerRadius": 0,
+           "thickness": 0,
+           "children": [
+            {
+             "type": "trapezoidfinset",
+             "id": "00000000-0000-4000-8000-000000000022",
+             "name": "Horizontal stabilizer",
+             "density": 170,
+             "materialName": "Balsa",
+             "materialGroup": "Woods",
+             "shearModulus": 230000000,
+             "appearance": {
+              "paint": "#cc0000",
+              "alpha": 255,
+              "shine": 0.3
+             },
+             "position": {
+              "method": "bottom",
+              "offset": 0
+             },
+             "finCount": 2,
+             "rootChord": 0.02794,
+             "tipChord": 0.0127,
+             "sweep": 0.0127,
+             "height": 0.019049999999999997,
+             "thickness": 0.0023622,
+             "filletDensity": 680,
+             "filletMaterialGroup": "PaperProducts",
+             "filletMaterialName": "Cardboard",
+             "filletShearModulus": 400000000,
+             "rotation": 1.5707963267948966
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "trapezoidfinset",
+         "id": "00000000-0000-4000-8000-000000000023",
+         "name": "Left ventral fin",
+         "density": 170,
+         "materialName": "Balsa",
+         "materialGroup": "Woods",
+         "shearModulus": 230000000,
+         "appearance": {
+          "paint": "#bbbbbb",
+          "alpha": 255,
+          "shine": 0.3
+         },
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 1,
+         "rootChord": 0.07619999999999999,
+         "tipChord": 0.038099999999999995,
+         "sweep": 0.03175,
+         "height": 0.015875,
+         "thickness": 0.0023622,
+         "filletDensity": 680,
+         "filletMaterialGroup": "PaperProducts",
+         "filletMaterialName": "Cardboard",
+         "filletShearModulus": 400000000,
+         "rotation": -2.617993877991494
+        },
+        {
+         "type": "trapezoidfinset",
+         "id": "00000000-0000-4000-8000-000000000024",
+         "name": "Right ventral fin",
+         "density": 170,
+         "materialName": "Balsa",
+         "materialGroup": "Woods",
+         "shearModulus": 230000000,
+         "appearance": {
+          "paint": "#bbbbbb",
+          "alpha": 255,
+          "shine": 0.3
+         },
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "finCount": 1,
+         "rootChord": 0.07619999999999999,
+         "tipChord": 0.038099999999999995,
+         "sweep": 0.03175,
+         "height": 0.015875,
+         "thickness": 0.0023622,
+         "filletDensity": 680,
+         "filletMaterialGroup": "PaperProducts",
+         "filletMaterialName": "Cardboard",
+         "filletShearModulus": 400000000,
+         "rotation": 2.617993877991495
+        },
+        {
+         "type": "innertube",
+         "id": "00000000-0000-4000-8000-000000000025",
+         "name": "18mm Motor mount",
+         "density": 894.4,
+         "materialName": "Paper, spiral kraft glassine, Estes avg, bulk",
+         "materialGroup": "Custom",
+         "shearModulus": 0,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "length": 0.06985,
+         "outerRadius": 0.0093472,
+         "thickness": 0.000330200000000001,
+         "motorMount": true,
+         "motorOverhang": 0.00635,
+         "children": [
+          {
+           "type": "centeringring",
+           "id": "00000000-0000-4000-8000-000000000026",
+           "name": "Forward centering ring",
+           "density": 657,
+           "materialName": "Fiber, bulk",
+           "materialGroup": "Custom",
+           "shearModulus": 0,
+           "position": {
+            "method": "top",
+            "offset": 0.003175
+           },
+           "length": 0.00127,
+           "innerRadius": 0.0093726,
+           "outerRadius": 0.016268699999999997,
+           "instanceSeparation": 0
+          },
+          {
+           "type": "centeringring",
+           "id": "00000000-0000-4000-8000-000000000027",
+           "name": "Aft centering ring",
+           "density": 657,
+           "materialName": "Fiber, bulk",
+           "materialGroup": "Custom",
+           "shearModulus": 0,
+           "appearance": {
+            "paint": "#cc0000",
+            "alpha": 255,
+            "shine": 0.3
+           },
+           "position": {
+            "method": "bottom",
+            "offset": -0.0015875
+           },
+           "length": 0.00127,
+           "innerRadius": 0.0093726,
+           "outerRadius": 0.016268699999999997,
+           "instanceSeparation": 0
+          },
+          {
+           "type": "engineblock",
+           "id": "00000000-0000-4000-8000-000000000028",
+           "name": "Engine Block",
+           "density": 657,
+           "materialName": "Fiber, bulk",
+           "materialGroup": "Custom",
+           "shearModulus": 0,
+           "position": {
+            "method": "top",
+            "offset": 0
+           },
+           "length": 0.00635,
+           "thickness": 0.0009397999999999993,
+           "outerRadius": 0.0091948
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "designer": "Neil Weinstock",
+   "comment": "This design demonstrates two uses of pods, both for the traditional \"wing pods\", and also using a phantom body tube to implement \"fins on fins\" for the horizontal stabilizer.\n\nPods can also have motor mounts, but that is not shown here.",
+   "designType": "original",
+   "docExtra": [
+    "<docprefs>\n    \n  </docprefs>"
+   ],
+   "documentMaterials": [
+    {
+     "name": "Balsa",
+     "type": "bulk",
+     "density": 170,
+     "group": "Custom"
+    },
+    {
+     "name": "Balsa, bulk, 7lb/ft3",
+     "type": "bulk",
+     "density": 112,
+     "group": "Custom"
+    },
+    {
+     "name": "Cardboard",
+     "type": "bulk",
+     "density": 680,
+     "group": "Custom"
+    },
+    {
+     "name": "Carpet Thread",
+     "type": "line",
+     "density": 0.00033,
+     "group": "Custom"
+    },
+    {
+     "name": "Elastic braided cord (flat 3.2 mm, 1/8 in)",
+     "type": "line",
+     "density": 0.00106,
+     "group": "Custom"
+    },
+    {
+     "name": "Fiber, bulk",
+     "type": "bulk",
+     "density": 657,
+     "group": "Custom"
+    },
+    {
+     "name": "Paper, spiral kraft glassine, Estes avg, bulk",
+     "type": "bulk",
+     "density": 894.4,
+     "group": "Custom"
+    },
+    {
+     "name": "Polyethylene film, HDPE, 1.0 mil, bare",
+     "type": "surface",
+     "density": 0.0235,
+     "group": "Custom"
+    },
+    {
+     "name": "Polystyrene, cast, bulk",
+     "type": "bulk",
+     "density": 1050,
+     "group": "Custom"
+    }
+   ],
+   "photoStudio": {}
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ],
+  [
+   "setMotorById",
+   "00000000-0000-4000-8000-000000000025",
+   {
+    "designation": "D16",
+    "manufacturer": "Quest",
+    "diameter": 0.018,
+    "length": 0.07970000000000001,
+    "times": [
+     0,
+     0.007,
+     0.021,
+     0.028,
+     0.031,
+     0.04,
+     0.051,
+     0.079,
+     0.167,
+     0.203,
+     0.221,
+     0.271,
+     0.284,
+     0.296,
+     0.334,
+     0.397,
+     0.501,
+     0.618,
+     0.636,
+     0.656,
+     0.673,
+     0.689,
+     0.707,
+     0.724,
+     0.742,
+     0.77,
+     0.803,
+     0.838
+    ],
+    "thrusts": [
+     0,
+     0.411,
+     1.745,
+     8.828,
+     11.497,
+     12.113,
+     13.755,
+     13.037,
+     14.782,
+     16.116,
+     16.014,
+     17.553,
+     18.169,
+     17.553,
+     18.477,
+     19.504,
+     20.736,
+     22.275,
+     22.07,
+     20.941,
+     17.759,
+     13.345,
+     9.033,
+     6.159,
+     3.798,
+     1.95,
+     0.821,
+     0
+    ],
+    "masses": [
+     0.0257,
+     0.02569856379798068,
+     0.025683495907208632,
+     0.025646549522901376,
+     0.02561611072619366,
+     0.02551003545087718,
+     0.025367988731310354,
+     0.024993499928374605,
+     0.023771419306253223,
+     0.023216143769323332,
+     0.022927435713760554,
+     0.022089601282364167,
+     0.021857779206957702,
+     0.021643789598890194,
+     0.020960313188485895,
+     0.019765822920693975,
+     0.017676685623934284,
+     0.015164561622821024,
+     0.014766094186657582,
+     0.014336671280484374,
+     0.014008246772833596,
+     0.01375981227796277,
+     0.013558732014427637,
+     0.013429806300726587,
+     0.013340336456056853,
+     0.013259993008786223,
+     0.01321434454814918,
+     0.0132
+    ],
+    "cgX": 0.0393,
+    "ejectionDelay": 6,
+    "curveSrc": "Certified · RASP",
+    "type": "SU"
+   }
+  ],
+  [
+   "setMotorIgnitionById",
+   "00000000-0000-4000-8000-000000000025",
+   "automatic",
+   0
+  ]
+ ],
+ "sweep": {
+  "machMin": 0.1,
+  "machMax": 2,
+  "machStep": 0.1
+ },
+ "flights": [
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "stepper": "rk6"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "windLevels": [
+    {
+     "altitude": 0,
+     "speed": 3,
+     "direction": 1,
+     "stddev": 0.5
+    },
+    {
+     "altitude": 500,
+     "speed": 8,
+     "direction": 1.4,
+     "stddev": 1
+    }
+   ],
+   "geodetic": "wgs84",
+   "gravityModel": "wgs"
+  },
+  {
+   "launchRodLength": 1,
+   "launchRodAngle": 0.08,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full",
+   "guideAwareRodClearance": true,
+   "railExitMinSpeed": 15
+  }
+ ],
+ "batch": {
+  "base": {
+   "launchRodLength": 1,
+   "launchRodAngle": 0,
+   "windAverage": 2,
+   "windStdDeviation": 0,
+   "randomSeed": 42,
+   "timeStep": 0.05,
+   "series": "full"
+  },
+  "samples": [
+   {
+    "windAverage": 0
+   },
+   {
+    "windAverage": 4
+   },
+   {
+    "windAverage": 8,
+    "launchRodAngle": 0.05
+   }
+  ],
+  "metrics": [
+   "maxAltitude",
+   "maxVelocity",
+   "timeToApogee",
+   "flightTime",
+   "groundHitVelocity"
+  ]
+ }
+}

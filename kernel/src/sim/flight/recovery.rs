@@ -4,8 +4,9 @@ use super::record::{Failed, summarize};
 use super::{Flight, Stepper, UNDER_THRUST_CONDITION};
 use crate::layout::{
     ABORT_DEPLOY_UNDER_THRUST, DEPLOY_ALTITUDE, DEPLOY_APOGEE, DEPLOY_EJECTION, DEPLOY_LAUNCH,
-    DEPLOY_LOWER_STAGE_SEPARATION, FAIL_NAN_RESULT, NO_PART, RecoveryEntry, WARN_MAIN_HIGH_SPEED,
-    WARN_MAIN_LOW_SPEED, WARN_RECOVERY_HIGH_SPEED, WARN_RECOVERY_LAUNCH_ROD,
+    DEPLOY_LOWER_STAGE_SEPARATION, FAIL_COAST, FAIL_NAN_RESULT, FAIL_VALUES_TOO_LARGE, NO_PART,
+    RecoveryEntry, WARN_MAIN_HIGH_SPEED, WARN_MAIN_LOW_SPEED, WARN_RECOVERY_HIGH_SPEED,
+    WARN_RECOVERY_LAUNCH_ROD,
 };
 use crate::sim::events::{Event, Kind};
 
@@ -153,7 +154,12 @@ impl<'a> Flight<'a> {
             self.probe_result = coast.probe_result;
             self.probe_written = true;
         }
-        flown?;
+        // computeCoastTime rethrows a SimulationException; anything else it logs and answers null for, which the
+        // deployment then dereferences.
+        flown.map_err(|f| match f.code {
+            FAIL_NAN_RESULT | FAIL_VALUES_TOO_LARGE => f,
+            _ => Failed::at(FAIL_COAST),
+        })?;
         let t = coast.coast_time();
         if t.is_none() || coast.inexact {
             self.inexact = true;
