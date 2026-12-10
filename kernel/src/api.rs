@@ -21,7 +21,7 @@ use crate::front::design::{
 };
 use crate::front::expressions::check::{ExpressionSpec, check_expressions};
 use crate::front::sim::motor_curve::{motor_similarity, motor_statistics};
-use crate::front::sim::result::is_named_series;
+use crate::front::sim::result::ShapedFlight;
 use crate::layout::{
     EXPRESSION_TYPES, FlightRow, MotorEvalResult, MotorEvalRow, PlacementEvalRow, ReplayPoint,
     TableRow,
@@ -67,6 +67,16 @@ impl Answer {
             out.extend_from_slice(&v.to_le_bytes());
         }
         out
+    }
+}
+
+/// A flight's answer: its series already the columns its JSON names.
+impl From<ShapedFlight> for Answer {
+    fn from(f: ShapedFlight) -> Answer {
+        Answer {
+            json: f.json,
+            floats: f.columns,
+        }
     }
 }
 
@@ -345,40 +355,6 @@ fn motor_state_json(s: &MotorState) -> Value {
     })
 }
 
-/// A flight's answer with each series moved into the columns: the named channels read a missing value as NaN, the
-/// rest as null, as the app's backends hand them on.
-fn flight_answer(mut flight: Value) -> Answer {
-    let mut floats = Vec::new();
-    let mut columns = |series: &mut Value| {
-        let Some(series) = series.as_object_mut() else {
-            return;
-        };
-        for (key, column) in series.iter_mut() {
-            let Some(values) = column.as_array() else {
-                continue;
-            };
-            let start = floats.len();
-            floats.extend(values.iter().map(|v| v.as_f64().unwrap_or(f64::NAN)));
-            let missing = u32::from(is_named_series(key));
-            *column = json!({ "$f64": [start, values.len(), missing] });
-        }
-    };
-    if let Some(branches) = flight.get_mut("branches").and_then(Value::as_array_mut) {
-        for b in branches {
-            if let Some(s) = b.get_mut("series") {
-                columns(s);
-            }
-        }
-    }
-    if let Some(s) = flight.get_mut("series") {
-        columns(s);
-    }
-    Answer {
-        json: flight,
-        floats,
-    }
-}
-
 /// A byte buffer the app passes as an array of numbers.
 fn bytes_arg(args: &[Value], i: usize) -> Result<Vec<u8>, String> {
     arg(args, i)
@@ -532,7 +508,7 @@ fn call_on(slot: &mut Slot, method: &str, args: &[Value]) -> Result<Answer, Stri
         "setSupersonicAero" => d.set_supersonic_aero(bool_arg(args, 0, "enabled")?),
         "setStubbyNoseFloor" => d.set_stubby_nose_floor(bool_arg(args, 0, "enabled")?),
         "setLengthUnit" => d.set_length_unit(str_arg(args, 0, "symbol")?),
-        "flight" => return Ok(flight_answer(d.flight(&decode(arg(args, 0)))?)),
+        "flight" => return d.flight(&decode(arg(args, 0))).map(Answer::from),
         _ => return read(slot, method, args).map(Answer::ok),
     }
     Ok(Answer::ok(Value::Null))
@@ -833,6 +809,197 @@ mod tests {
                 None => assert!(get(&row).is_nan(), "{symbol}"),
             }
         }
+    }
+
+    /// One phase's milliseconds: the median over runs.
+    fn median_ms(mut xs: Vec<f64>) -> f64 {
+        xs.sort_by(f64::total_cmp);
+        xs[xs.len() / 2]
+    }
+
+    /// Where a flight's time goes inside the kernel, from the request's bytes to the answer's: each phase timed apart,
+    /// natively, on the same design and request the web bench sent.
+    fn flight_phases(handle: u32, request_bytes: &[u8], runs: usize) -> Value {
+        use std::time::Instant;
+        let ms = |t: Instant| t.elapsed().as_secs_f64() * 1000.0;
+        let mut phases: [Vec<f64>; 6] = Default::default();
+        let mut answer_bytes = 0;
+        for run in 0..runs + 3 {
+            let t = Instant::now();
+            let (_, args) = request(request_bytes).expect("a flight request");
+            let options = decode(arg(&args, 0));
+            let parse = ms(t);
+            let (compile, hot, whole, value) = DESIGNS.with_borrow_mut(|designs| {
+                let d = &mut designs[handle as usize].as_mut().expect("a design").design;
+                // The flight's own prefix (aero settings, options, the flight model), then its flights alone.
+                let t = Instant::now();
+                let b = d.flight_buffers(&options).expect("the flight's buffers");
+                let compile = ms(t);
+                let t = Instant::now();
+                std::hint::black_box(crate::flight(&b.model, &b.options));
+                if let Some(probe) = &b.probe {
+                    std::hint::black_box(crate::flight(&b.model, probe));
+                }
+                let hot = ms(t);
+                let t = Instant::now();
+                let value = d.flight(&options).expect("a flight");
+                (compile, hot, ms(t), value)
+            });
+            let t = Instant::now();
+            let bytes = envelope(Ok(Answer::from(value))).to_bytes();
+            let encode = ms(t);
+            answer_bytes = bytes.len();
+            if run >= 3 {
+                // The whole read, less what its prefix and its flights take: the result shaped as the app's values.
+                let shape = (whole - compile - hot).max(0.0);
+                for (p, v) in phases.iter_mut().zip([
+                    parse,
+                    compile,
+                    hot,
+                    shape,
+                    encode,
+                    parse + whole + encode,
+                ]) {
+                    p.push(v);
+                }
+            }
+        }
+        let [parse, compile, hot, shape, encode, total] = phases.map(median_ms);
+        json!({
+            "total": total, "parse": parse, "compile": compile, "hot": hot, "shape": shape, "encode": encode,
+            "answerBytes": answer_bytes,
+        })
+    }
+
+    /// The kernel's side of web's `npm run bench:astra`: the requests it captured (ASTRA_BOUNDARY_REQUESTS) replayed
+    /// natively, each flight split into its phases, written to ASTRA_BOUNDARY_OUT. Native timings are not the WASM
+    /// build's, but the phases' shares are what this reads. Ignored: a timing, run only by the bench.
+    #[test]
+    #[ignore = "a timing: web's npm run bench:astra runs it"]
+    fn boundary_cost() {
+        let (Ok(input), Ok(output)) = (
+            std::env::var("ASTRA_BOUNDARY_REQUESTS"),
+            std::env::var("ASTRA_BOUNDARY_OUT"),
+        ) else {
+            return;
+        };
+        let designs: Value =
+            serde_json::from_slice(&std::fs::read(input).expect("the requests")).expect("JSON");
+        let mut rows = Vec::new();
+        for d in designs.as_array().expect("a list of designs") {
+            let mut handle = None;
+            for r in d["requests"].as_array().expect("requests") {
+                let text = r["text"].as_str().expect("a request").as_bytes();
+                if r["kind"] == "new" {
+                    let a = design_new_bytes(text);
+                    handle = Some(a.json["ok"].as_u64().expect("a handle") as u32);
+                    continue;
+                }
+                let h = handle.expect("a design before its calls");
+                let (method, args) = request(text).expect("a request");
+                if method == "flight" {
+                    let series = decode(arg(&args, 0))["series"]
+                        .as_str()
+                        .unwrap_or("full")
+                        .to_string();
+                    rows.push(json!({
+                        "id": d["id"], "series": series, "phases": flight_phases(h, text, 20),
+                    }));
+                } else {
+                    design_call(h, &method, &args).expect("a setter");
+                }
+            }
+            if let Some(h) = handle {
+                design_free(h);
+            }
+        }
+        std::fs::write(output, serde_json::to_vec(&rows).expect("JSON")).expect("the timings");
+    }
+
+    /// A recorded case's design, built and set up as engine-java's goldens record it: its handle.
+    fn recorded(name: &str) -> (Value, u32) {
+        let path = format!(
+            "{}/tests/java/cases/{name}.json",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let c: Value = serde_json::from_slice(&std::fs::read(path).expect("a case")).expect("JSON");
+        let h = design_new(&c["input"]["tree"], "cm").expect("a design");
+        for call in c["calls"].as_array().into_iter().flatten() {
+            let call = call["call"].as_array().expect("a call");
+            let method = call[0].as_str().expect("a method");
+            design_call(h, method, &call[1..]).expect("a setup call");
+        }
+        (c, h)
+    }
+
+    /// A flight's answer, every column written out.
+    fn flown(h: u32, options: &Value) -> Value {
+        DESIGNS.with_borrow_mut(|designs| {
+            let d = &mut designs[h as usize].as_mut().expect("a design").design;
+            d.flight(options).expect("a flight").expanded()
+        })
+    }
+
+    /// A flight on the model compiled for the one before answers as a design compiling it afresh, and a change to the
+    /// design between two flights (a stage grounded, the length unit) compiles it again.
+    #[test]
+    fn a_flight_model_is_reused_only_while_nothing_it_comes_from_changed() {
+        let name = "ork_public_examples_two-stage-high-power-rocket_ork__0";
+        let (c, h) = recorded(name);
+        let options = &c["input"]["flights"][0];
+        let booster = c["input"]["tree"]["components"][1]["id"].clone();
+        let fresh = |calls: &[(&str, Vec<Value>)]| {
+            let (_, f) = recorded(name);
+            for (method, args) in calls {
+                design_call(f, method, args).expect("a setter");
+            }
+            let answer = flown(f, options);
+            design_free(f);
+            answer
+        };
+        let hits = || {
+            DESIGNS.with_borrow(|designs| {
+                designs[h as usize]
+                    .as_ref()
+                    .expect("a design")
+                    .design
+                    .flight_model_hits()
+            })
+        };
+
+        let first = flown(h, options);
+        assert_eq!(hits(), Some(0), "the model is kept");
+        assert_eq!(flown(h, options), first);
+        assert_eq!(hits(), Some(1), "a second flight reuses it");
+        // staticInfo fills a part's cached location: the next flight compiles from the tree as it is now.
+        design_call(h, "staticInfo", &[]).expect("a read");
+        assert_eq!(flown(h, options), first);
+        assert_eq!(hits(), Some(0), "state a read filled compiles once more");
+        design_call(h, "staticInfo", &[]).expect("a read");
+        assert_eq!(flown(h, options), first);
+        assert_eq!(flown(h, options), first);
+        assert_eq!(
+            hits(),
+            Some(2),
+            "once filled, a read between flights changes nothing"
+        );
+        assert_eq!(first, fresh(&[]));
+
+        let ground = ("setStageActiveById", vec![booster.clone(), json!(false)]);
+        design_call(h, ground.0, &ground.1).expect("a stage");
+        let grounded = flown(h, options);
+        assert_eq!(
+            hits(),
+            Some(0),
+            "a grounded booster compiles the model again"
+        );
+        assert_ne!(grounded, first, "a grounded booster flies another rocket");
+        assert_eq!(grounded, fresh(std::slice::from_ref(&ground)));
+
+        let unit = ("setLengthUnit", vec![json!("in")]);
+        design_call(h, unit.0, &unit.1).expect("a unit");
+        assert_eq!(flown(h, options), fresh(&[ground, unit]));
+        design_free(h);
     }
 
     #[test]

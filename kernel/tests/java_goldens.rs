@@ -613,7 +613,7 @@ fn replay(c: &Value, tally: &mut Tally) -> Vec<String> {
         let what = format!("flight[{i}]");
         let got = d
             .flight(&options)
-            .map(|g| without_astra_only(&mut d, &options, g));
+            .map(|g| without_astra_only(&mut d, &options, g.expanded()));
         k.answer(&what, got, want, |k, g, w| k.flight(&what, &g, w));
     }
 
@@ -661,7 +661,7 @@ fn batch_against_flights(d: &mut Design, request: &Value, got: &[Value]) -> Vec<
             Some(l) if !l.is_empty() => o.insert("expressions".into(), Value::Array(l.clone())),
             _ => o.remove("expressions"),
         };
-        let flown = d.flight(&Value::Object(o));
+        let flown = d.flight(&Value::Object(o)).map(|f| f.json);
         let Some(figures) = g["figures"].as_object() else {
             if let Ok(f) = flown {
                 errs.push(format!(

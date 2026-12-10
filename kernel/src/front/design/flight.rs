@@ -6,8 +6,8 @@ use crate::front::aero::compile::{FlightModelSetup, compile_aero_with};
 use crate::front::aero::warnings::FlightWarningList;
 use crate::front::sim::motors::CompiledMotors;
 use crate::front::sim::result::{
-    EventSource, FlightSources, FlightStopped, ListedWarning, failure_message, read_flight,
-    shape_flight,
+    EventSource, FlightSources, FlightStopped, ListedWarning, ShapedFlight, failure_message,
+    read_flight, shape_flight,
 };
 use crate::front::sim::rules::RuleTargets;
 use crate::front::sim::setup::{FlightSetup, flight_setup, opt};
@@ -60,6 +60,7 @@ pub struct FlightBuffers {
 }
 
 /// The flight's model buffer over the stage sets, and who its rows name.
+#[derive(Clone)]
 pub(super) struct FlightModel {
     pub(super) model: Vec<u8>,
     motors: CompiledMotors,
@@ -67,6 +68,31 @@ pub(super) struct FlightModel {
     listed: FlightWarningList,
     /// Each set's structure, which a failed structure check prints.
     pub(super) structures: Vec<Option<MassBody>>,
+}
+
+/// Everything a flight model is compiled from: the design as it stands (its tree whole, the state reads have computed
+/// in it included, its term replacements, its nozzle setting and the length unit its warnings print in) and what the
+/// flight's options hand the compile step. Any difference compiles the model again.
+#[derive(PartialEq)]
+struct FlightModelKey {
+    /// The tree as `{:?}` writes it: every number exactly (the shortest text that reads back to the same bits, -0
+    /// included) and NaN equal to NaN, where comparing the parts would find a NaN field unequal to itself.
+    tree: String,
+    models: Vec<&'static str>,
+    aero_model: String,
+    length_unit: String,
+    drag_table: bool,
+    stability_table: bool,
+    control_fin: Option<String>,
+}
+
+/// The last flight model compiled: what it was compiled from, the tree as compiling it left it, the model, and how many
+/// flights have reused it.
+pub(super) struct CachedFlightModel {
+    key: FlightModelKey,
+    after: Tree,
+    model: FlightModel,
+    hits: u32,
 }
 
 fn source(t: &Tree, c: Id) -> EventSource {
@@ -201,13 +227,56 @@ impl Design {
         })
     }
 
+    /// The flight model for these options, compiled once per design: the one compiled last when nothing it was
+    /// compiled from has changed since, else compiled again. A model reused leaves the tree as compiling it would, so
+    /// a read after it answers as it would after a compile. A read between two flights that fills state the tree
+    /// computes on demand (a part's cached location, which staticInfo fills) makes the next flight compile once more;
+    /// once that state is filled, flights reuse the model until the design or the options the compile reads change.
+    fn flight_model(
+        &mut self,
+        setup: &FlightSetup,
+        control_fin_name: Option<&str>,
+    ) -> Result<FlightModel, String> {
+        let key = FlightModelKey {
+            tree: format!("{:?}", self.tree),
+            models: self.models.clone(),
+            aero_model: self.aero_model.clone(),
+            length_unit: self.length_unit.clone(),
+            drag_table: setup.drag_table,
+            stability_table: setup.stability_table,
+            control_fin: control_fin_name.map(str::to_string),
+        };
+        if let Some(cached) = &mut self.flight_model
+            && cached.key == key
+        {
+            cached.hits += 1;
+            self.tree = cached.after.clone();
+            return Ok(cached.model.clone());
+        }
+        self.flight_model = None;
+        let model = self.compile_flight_model(setup, control_fin_name)?;
+        self.flight_model = Some(CachedFlightModel {
+            key,
+            after: self.tree.clone(),
+            model: model.clone(),
+            hits: 0,
+        });
+        Ok(model)
+    }
+
+    /// How many flights reused the flight model kept now, None when none is kept: a test's check on the cache.
+    #[cfg(test)]
+    pub fn flight_model_hits(&self) -> Option<u32> {
+        self.flight_model.as_ref().map(|c| c.hits)
+    }
+
     /// The flight's buffers: the model, the options and the rail exit probe's options when asked for.
     pub fn flight_buffers(&mut self, options: &Value) -> Result<FlightBuffers, String> {
         self.apply_aero(options)?;
         let targets = self.rule_targets();
         let setup = flight_setup(options, &targets)?;
         let control = control_fin_name(options);
-        let m = self.compile_flight_model(&setup, control.as_deref())?;
+        let m = self.flight_model(&setup, control.as_deref())?;
         Ok(FlightBuffers {
             model: m.model,
             options: setup.options,
@@ -218,12 +287,12 @@ impl Design {
     /// OpenRocketEngine.simulateJson's FlightResult, with where and why each branch stopped: the flight to the ground,
     /// every separated stage flown as a branch of its own, recovery, tumbling and warnings included, and the rail exit
     /// probe's rod length when asked for. Err is the message the facade's error envelope carries.
-    pub fn flight(&mut self, options: &Value) -> Result<Value, String> {
+    pub fn flight(&mut self, options: &Value) -> Result<ShapedFlight, String> {
         self.apply_aero(options)?;
         let targets = self.rule_targets();
         let setup = flight_setup(options, &targets)?;
         let control = control_fin_name(options);
-        let m = self.compile_flight_model(&setup, control.as_deref())?;
+        let m = self.flight_model(&setup, control.as_deref())?;
         // simulateJson: the flight, then the rail exit probe's flight under the same conditions; either one failing
         // fails the whole read, with the message OpenRocket's exception carries.
         let fly = |options: &[u8]| {

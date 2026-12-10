@@ -142,6 +142,8 @@ pub struct Design {
     aero_model: String,
     /// The length unit the geometry check compares text in (OpenRocketEngine.setLengthUnit).
     length_unit: String,
+    /// The last flight model compiled, kept while nothing it was compiled from changes.
+    flight_model: Option<flight::CachedFlightModel>,
 }
 
 /// buildAstraDesign: mmrocket-sim's fairings and drag bumps are built as the carriers mmrocket-sim flies.
@@ -157,6 +159,7 @@ pub fn build_design(tree: &Value) -> Result<Design, String> {
         models: Vec::new(),
         aero_model: "openrocket".into(),
         length_unit: "cm".into(),
+        flight_model: None,
     })
 }
 
