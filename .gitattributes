@@ -1,0 +1,7 @@
+# One line ending everywhere: LF, as in simulator. A Windows checkout with core.autocrlf=true otherwise gets CRLF,
+# and build-kernel.mjs --loader-check, run on Windows in the simulator's CI, then finds ts/ differs from web's LF copy.
+* text=auto eol=lf
+
+# Binaries: never touched.
+*.bin binary
+*.wasm binary
