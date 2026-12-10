@@ -321,7 +321,7 @@ impl ExtentX {
 }
 
 /// The rocket and every part built for it.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Tree {
     pub nodes: Vec<Node>,
     pub rocket: Id,

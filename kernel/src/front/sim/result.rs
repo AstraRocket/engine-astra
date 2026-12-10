@@ -395,6 +395,55 @@ pub struct FlightSources<'a> {
     pub listed: &'a dyn Fn(u32) -> Result<ListedWarning, String>,
 }
 
+/// A flight shaped for the app: the answer's JSON, each of its series a column of `columns` that the JSON names by
+/// `{"$f64": [start, length, missing]}`, as the loader reads it (kernel/src/api.rs). No point of a series is ever a JSON
+/// value: a full flight holds tens of thousands of them.
+#[derive(Debug)]
+pub struct ShapedFlight {
+    pub json: Value,
+    pub columns: Vec<f64>,
+}
+
+impl ShapedFlight {
+    /// The facade's FlightResult as one JSON value, each column written out with NaN and infinity as null: what the
+    /// native tests hold to engine-java's answer.
+    pub fn expanded(&self) -> Value {
+        fn expand(v: &Value, columns: &[f64]) -> Value {
+            match v {
+                Value::Array(a) => Value::Array(a.iter().map(|x| expand(x, columns)).collect()),
+                Value::Object(o) => match o.get("$f64").and_then(Value::as_array) {
+                    Some(at) if o.len() == 1 => {
+                        let n = |i: usize| at.get(i).and_then(Value::as_u64).unwrap_or(0) as usize;
+                        let (start, length) = (n(0), n(1));
+                        Value::Array(
+                            columns[start..start + length]
+                                .iter()
+                                .map(|&x| number(x))
+                                .collect(),
+                        )
+                    }
+                    _ => Value::Object(
+                        o.iter()
+                            .map(|(k, x)| (k.clone(), expand(x, columns)))
+                            .collect(),
+                    ),
+                },
+                other => other.clone(),
+            }
+        }
+        expand(&self.json, &self.columns)
+    }
+}
+
+/// One series written into the flight's columns, each finite value as it is and NaN for the rest, and the reference
+/// the JSON holds in its place: the loader hands a named channel's NaN on as NaN and any other series' as null, as the
+/// app's backends do.
+fn column(columns: &mut Vec<f64>, key: &str, values: impl Iterator<Item = f64>) -> Value {
+    let start = columns.len();
+    columns.extend(values.map(|v| if v.is_finite() { v } else { f64::NAN }));
+    json!({ "$f64": [start, columns.len() - start, u32::from(is_named_series(key))] })
+}
+
 /// The facade writes NaN and infinity as JSON null.
 fn number(v: f64) -> Value {
     if v.is_finite() { json!(v) } else { Value::Null }
@@ -547,33 +596,36 @@ fn warning(w: &FlightWarningRow, who: &FlightSources) -> Result<ListedWarning, S
     })
 }
 
-/// A column as a series: each finite value as it is, null for the rest.
-fn shaped(values: impl Iterator<Item = f64>) -> Value {
-    Value::Array(values.map(number).collect())
-}
-
-/// One branch's series as flightDataToJson writes them; the custom expressions' last, keyed `$` and the symbol.
-fn series_of(b: &BranchOutput, mode: SeriesMode, symbols: &[String]) -> Value {
+/// One branch's series as flightDataToJson writes them, each a column of `columns`; the custom expressions' last, keyed
+/// `$` and the symbol.
+fn series_of(
+    b: &BranchOutput,
+    mode: SeriesMode,
+    symbols: &[String],
+    columns: &mut Vec<f64>,
+) -> Value {
     let mut series = Map::new();
     // Past the guide the CP is always stored, a number even for a fresh AerodynamicForces.
     let past_guide = b.rows.iter().any(|r| !r.cp_location.is_nan());
-    for (i, (key, column)) in SERIES_KEYS.iter().enumerate() {
+    for (i, (key, read)) in SERIES_KEYS.iter().enumerate() {
         if i >= NAMED && mode == SeriesMode::Summary && !SUMMARY_SYMBOLS.contains(key) {
             continue;
         }
         if !past_guide && PAST_GUIDE.contains(key) {
             if i < NAMED {
-                series.insert((*key).into(), Value::Array(Vec::new()));
+                series.insert((*key).into(), column(columns, key, core::iter::empty()));
             }
             continue;
         }
-        series.insert((*key).into(), shaped(b.rows.iter().map(column)));
+        series.insert((*key).into(), column(columns, key, b.rows.iter().map(read)));
     }
     // Each expression calculated, in list order: no series in a branch the listener never ran in.
     if b.branch.expressions == 1 {
         for (k, symbol) in symbols.iter().enumerate() {
-            let column = b.expressions.get(k).map_or(&[][..], |c| &c[..]);
-            series.insert(format!("${symbol}"), shaped(column.iter().copied()));
+            let values = b.expressions.get(k).map_or(&[][..], |c| &c[..]);
+            let key = format!("${symbol}");
+            let at = column(columns, &key, values.iter().copied());
+            series.insert(key, at);
         }
     }
     Value::Object(series)
@@ -619,20 +671,21 @@ fn stop_value(end: u32, time: f64, abort_cause: u32) -> Value {
 }
 
 /// The kernel's answer as the facade's FlightResult (flightDataToJson), with the rail exit probe's rod length (NaN for
-/// none) when one was asked for; then the app's `expressions` list and astra's own `end` and `branchEnds`.
+/// none) when one was asked for; then the app's `expressions` list and astra's own `end` and `branchEnds`. The first
+/// branch's series are written once: the flight's own `series` and its first branch's name the same columns.
 pub fn shape_flight(
     out: &FlightOutput,
     who: &FlightSources,
     mode: SeriesMode,
     rail_length: Option<f64>,
     expressions: Option<&FlightExpressions>,
-) -> Result<Value, String> {
+) -> Result<ShapedFlight, String> {
     let symbols: &[String] = expressions.map_or(&[], |e| &e.symbols);
     let h = &out.header;
-    let first = out
-        .branches
-        .first()
-        .ok_or("astra kernel answered a flight with no branch")?;
+    if out.branches.is_empty() {
+        return Err("astra kernel answered a flight with no branch".into());
+    }
+    let mut columns = Vec::new();
     let mut shaped_branches = Vec::new();
     for b in &out.branches {
         let mut m = Map::new();
@@ -642,7 +695,7 @@ pub fn shape_flight(
             "events".into(),
             Value::Array(b.events.iter().map(|e| event(e, who)).collect()),
         );
-        m.insert("series".into(), series_of(b, mode, symbols));
+        m.insert("series".into(), series_of(b, mode, symbols, &mut columns));
         shaped_branches.push(Value::Object(m));
     }
     // The WarningSet holds an EMPTY_BRANCH once per text.
@@ -667,7 +720,7 @@ pub fn shape_flight(
         messages.push(json!(s.text));
         warnings.push(Value::Object(entry));
     }
-    let series = series_of(first, mode, symbols);
+    let series = shaped_branches[0]["series"].clone();
     let mut summary = Map::new();
     summary.insert("maxAltitude".into(), number(h.max_altitude));
     summary.insert("maxVelocity".into(), number(h.max_velocity));
@@ -726,7 +779,10 @@ pub fn shape_flight(
                 .collect(),
         ),
     );
-    Ok(Value::Object(result))
+    Ok(ShapedFlight {
+        json: Value::Object(result),
+        columns,
+    })
 }
 
 #[cfg(test)]
