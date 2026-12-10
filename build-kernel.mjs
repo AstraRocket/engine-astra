@@ -5,8 +5,11 @@
 //   node build-kernel.mjs --check         the whole kernel check, CI's included: rustfmt, clippy with warnings as
 //                                         errors, then the native tests
 //   node build-kernel.mjs --loader-check  fails when web's vendored loader is not the copy of ts/ a build writes
+//   node build-kernel.mjs --wasm          only the release .wasm, built as `npm run build` builds it, copied nowhere
+//                                         (CI's astra-wasm job compares it with web's)
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import process from 'node:process';
@@ -58,7 +61,28 @@ if (process.argv.includes('--loader-check')) {
   process.exit(0);
 }
 
-const cargo = (args) => execFileSync('cargo', args, { cwd: kernelDir, stdio: 'inherit' });
+const cargo = (args, env) =>
+  execFileSync('cargo', args, { cwd: kernelDir, stdio: 'inherit', env: { ...process.env, ...env } });
+
+// The release .wasm. A dependency's panic locations carry its absolute source path under the Cargo home
+// (C:\Users\<name>\.cargo\registry\src\...), which differs per machine and would name the builder's account in the
+// shipped file, so the Cargo home is remapped to a fixed prefix. The kernel's own paths are already relative.
+// CARGO_ENCODED_RUSTFLAGS (0x1f between flags) keeps a Cargo home with spaces in it one flag.
+const buildWasm = () => {
+  const cargoHome = process.env.CARGO_HOME || join(homedir(), '.cargo');
+  cargo(['build', '--release', '--locked', '--target', target], {
+    CARGO_ENCODED_RUSTFLAGS: `--remap-path-prefix=${cargoHome}=/cargo`,
+  });
+  if (!existsSync(built)) {
+    console.error(`build-kernel: expected output not found: ${built}`);
+    process.exit(1);
+  }
+};
+
+if (process.argv.includes('--wasm')) {
+  buildWasm();
+  process.exit(0);
+}
 
 const checkOnly = process.argv.includes('--check');
 
@@ -69,11 +93,7 @@ if (checkOnly) {
 cargo(['test', '--quiet']);
 if (checkOnly) process.exit(0);
 
-cargo(['build', '--release', '--target', target]);
-if (!existsSync(built)) {
-  console.error(`build-kernel: expected output not found: ${built}`);
-  process.exit(1);
-}
+buildWasm();
 // In public/, beside the TeaVM modules: Vite serves it verbatim and the loader fetches it.
 const dest = join(webRoot(), 'public', 'engine', 'astra-kernel.wasm');
 mkdirSync(dirname(dest), { recursive: true });
