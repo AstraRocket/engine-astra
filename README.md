@@ -69,7 +69,7 @@ flowchart TD
   loader --> ad
   ad --> eng
 
-  pool["Worker pool, at most 4: one kernel and one compiled model per worker"] -.->|"splits a batch"| batch
+  pool["Worker pool, at most 4: one kernel per worker"] -.->|"one flight or point per request"| flight
   clock["Host clock: performance.now"] -.->|"tc only"| flight
 ```
 
@@ -89,7 +89,7 @@ astra is much faster than the OpenRocket engine on the same work, with the same 
 | dual-parachute-deployment   | 2.9 ms / 89 ms | 0.18 s / 10.8 s  | 1.7 s / 109 s     |
 | two-stage-high-power-rocket | 4.5 ms / 87 ms | 0.26 s / 11.0 s  | 2.6 s / 109 s     |
 
-That is 19 to 33 times faster for a flight and 42 to 75 times for a batch. A batch gains the most because the kernel compiles each design once, flies every sample in one call and records no series, only the summary figures asked for. Optimization and sweeps run through that batch path, so they get the full speedup. On top of that, the sim worker pool splits a batch across up to four workers.
+That is 19 to 33 times faster for a flight and 42 to 75 times for a batch. A batch gains the most because the kernel compiles each design once, flies every sample in one call and records no series, only the summary figures asked for. The app does not use the batch path yet: the optimizer, the motor guide and the drift sweep each send one flight or point per request to the sim worker pool (up to four workers at once), so they get the single-flight speedup, spread across the pool. The batch figures are what they would gain by moving onto it.
 
 From `web/`:
 
