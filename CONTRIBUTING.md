@@ -1,43 +1,13 @@
-# Contributing to AstraRocket
+# Contributing to engine-astra
 
-Code, bug reports, feature ideas, translations and docs are all welcome.
+engine-astra is astra, AstraRocket's own flight engine: a Rust kernel built to `astra-kernel.wasm` and published in a GitHub release. Code, bug reports and measurements are welcome.
 
-- **Report a bug or request a feature** - open a [GitHub issue](https://github.com/AstraRocket/engine-astra/issues/new/choose); the templates will guide you.
-- **Build and run the project** - [Developer Guide](docs/DEVELOPER.md).
-- **How it all fits together** - [Architecture & internals](docs/ARCHITECTURE.md).
+By participating you agree to our **[Code of Conduct](CODE_OF_CONDUCT.md)**. Contributions are licensed under the repo's [LICENSE](LICENSE) (GPL-3.0).
 
-AstraRocket is a **lightweight web UI over the real OpenRocket engine** - the physics is OpenRocket's, compiled to WebAssembly + JavaScript; the app around it is ours. Most contributions live in the web app.
-
-By participating you agree to our **[Code of Conduct](CODE_OF_CONDUCT.md)** - be kind and constructive.
-
-If you'd like to take an issue, **comment on it first** ("I'd like to work on this") so two people don't duplicate effort.
-
-Building and running the project - project layout, install, the engine, the catalog tools, pull requests and tests - is the **[Developer Guide](https://github.com/AstraRocket/docs/DEVELOPER.md)**.
-
-## Testing
-
-### Reporting bugs
-
-Open a GitHub issue with a short, specific title (prefix it with **[Bug]**). Please include:
-
-- What you **expected** to happen, and what happened **instead**.
-- The **steps** to reproduce it.
-- Your **browser + OS** (e.g. "Chrome 120 on Windows 11") and the **AstraRocket version** (next to the title in the header, or under **Menu → About**).
-- If it's tied to a specific design, attach the **`.ork` file** - usually the fastest path to a fix.
-
-A screenshot or screen recording helps a lot.
-
-### Suggesting new features
-
-Open an issue prefixed with **[Feature Request]**. Explain the behavior you'd like and why it matters. 
-
-```bash
-cd website
-npm install
-npm start      # build both languages and serve them - the language toggle works
-npm run dev    # English only, with hot reload (Docusaurus serves one locale at a time)
-```
-
-If your change affects behavior, or the architecture, that contributors or users should know about, update the relevant page in the same PR (or note it so a maintainer can). The build fails on a broken internal link. A broken anchor only prints a warning, so check the build output for one.
-
-> When you translate a heading, pin it to the English anchor - `## Vuelo (tras una simulación) {#flight-after-a-simulation}`. Otherwise links from pages that are still English break.
+- **Report a bug or request a feature**: open a [GitHub issue](https://github.com/AstraRocket/engine-astra/issues/new/choose). For a wrong result, include the design (a `.ork` file or the design JSON), the flight options and what OpenRocket gives for the same flight.
+- **Take an issue**: comment on it first so two people don't duplicate effort.
+- **Build, test and release**: [README.md](README.md#build), with the tests and goldens under [Tests and saved answers](README.md#tests-and-saved-answers).
+- **Before a change counts as done**: [README.md](README.md#before-a-change-counts-as-done). `npm run check` must pass, and the goldens stay byte-identical unless the change is a documented result change.
+- **Policies**: [README.md](README.md#policies). Follow the Java, operation order included; keep the math deterministic; never panic on input; record every measured difference.
+- **Differences from OpenRocket**: each one goes in [DIVERGENCE.md](DIVERGENCE.md), with what it is, why, what it affects and its measured bound.
+- **History of the front end's port to Rust**: [PORT.md](PORT.md).

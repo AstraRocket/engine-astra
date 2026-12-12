@@ -1,5 +1,5 @@
 //! The lines the kernel's buffer goldens hold (tests/flights/golden.txt, tests/batches/golden.txt): how each recorded
-//! flight or batch came out, and a hash of its whole answer. The native tests print them, and the app's tests have the
+//! flight or batch came out, and a hash of its whole answer. The native tests print them, and the host's tests have the
 //! `.wasm` print them for the same buffers (api.rs, `flightGoldenLine` and `batchGoldenLine`): the kernel's math is
 //! deterministic, so the two builds agree to the bit.
 use crate::bytes::read_at;

@@ -1,6 +1,6 @@
 //! The buffers the front end (kernel/src/front/) hands the kernel's hot path, and its answers. These `#[repr(C)]`
 //! structs ARE the layout; the test at the bottom of this file checks that each is listed whole, with no padding. They
-//! stay inside the kernel: the app crosses into it as JSON (api.rs).
+//! stay inside the kernel: the host crosses into it as JSON (api.rs).
 //!
 //! Changing a struct: bump `LAYOUT_VERSION`, which the kernel's goldens' stored buffers are checked against.
 //!

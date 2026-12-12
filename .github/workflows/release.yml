@@ -1,0 +1,77 @@
+name: Release
+
+# A push to master releases kernel/Cargo.toml's [package] version when no release v<version> exists yet: bumping
+# the version is the release. The release creates the tag. Run it by hand to retry one that failed.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build and publish astra-kernel.wasm
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The tag is v followed by the [package] version in kernel/Cargo.toml.
+      - name: Is this version released?
+        id: version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(sed -n '/^\[package\]/,/^\[/{s/^version *= *"\(.*\)"/\1/p}' kernel/Cargo.toml | head -n 1)
+          if [ -z "$version" ]; then
+            echo "::error::No [package] version in kernel/Cargo.toml"
+            exit 1
+          fi
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "v$version is already released; nothing to do."
+            echo "released=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "released=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.version.outputs.released == 'false'
+        with:
+          node-version: 24
+
+      # rust-toolchain.toml pins the toolchain, its components and the WASM target.
+      - name: Install the pinned Rust toolchain
+        if: steps.version.outputs.released == 'false'
+        run: rustup toolchain install --no-self-update
+
+      # cargo test, then the release build into dist/astra-kernel.wasm.
+      - name: Build
+        if: steps.version.outputs.released == 'false'
+        run: npm run build
+
+      - name: Write SHA256SUMS
+        if: steps.version.outputs.released == 'false'
+        working-directory: dist
+        run: |
+          sha256sum astra-kernel.wasm > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Create the release and its tag
+        if: steps.version.outputs.released == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: >-
+          gh release create "$TAG" dist/astra-kernel.wasm dist/SHA256SUMS
+          --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
+          --title "$TAG"
+          --notes "astra kernel $TAG, built from ${GITHUB_SHA}. Verify with: sha256sum -c SHA256SUMS"

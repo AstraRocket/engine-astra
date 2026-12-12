@@ -1,4 +1,4 @@
-//! Aero tables (docs/ENGINE.md, "Inside astra"): a design's CP, CNa, CN and drag tabulated once over a
+//! Aero tables: a design's CP, CNa, CN and drag tabulated once over a
 //! Mach by angle-of-attack grid and interpolated bilinearly, with direct evaluation (`direct`) kept beside them. Every
 //! node is a direct evaluation at the fresh FlightConditions defaults (standard 20 °C sea-level air, zero roll angle
 //! and roll rate), so a table is exact at its nodes.
@@ -8,7 +8,7 @@
 //! supersonic branches meet at Mach 0.5, 0.9, 1.0, 1.5 and 2) and in angle (10 and 17.5 to 20 degrees), and across a
 //! kink the error grows to a quarter of the cell width times the jump in slope. `grid` therefore puts a node on every
 //! branch point, so no cell straddles one, and the bound is stated for that grid, as measured against `direct` (the
-//! kernel tests and web/tests/engine/astraTable.kernel.test.ts check it): with Mach nodes 0.01 apart and angle nodes
+//! kernel tests check it): with Mach nodes 0.01 apart and angle nodes
 //! a quarter degree apart (four times finer in Mach below `LOW_MACH`), CP, CNa and CN stay within `FORCE_BOUND` of
 //! direct evaluation and the drag coefficients within `DRAG_BOUND`, each relative to the coefficient's largest
 //! magnitude in the table.

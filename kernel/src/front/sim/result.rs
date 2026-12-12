@@ -345,7 +345,7 @@ const SERIES_KEYS: [(&str, Column); 70] = [
 /// The named channels.
 const NAMED: usize = 12;
 
-/// A named channel's series key (time, altitude, and the rest): one the app's backends hand on with NaN for a missing
+/// A named channel's series key (time, altitude, and the rest): one the host's backends hand on with NaN for a missing
 /// value, where every other series has null.
 pub fn is_named_series(key: &str) -> bool {
     SERIES_KEYS[..NAMED].iter().any(|(k, _)| *k == key)
@@ -369,7 +369,7 @@ const PAST_GUIDE: [&str; 11] = [
     "CτΨ",
 ];
 
-/// A part an event or warning names: its name and, for a part from the app's tree, its id.
+/// A part an event or warning names: its name and, for a part from the host's tree, its id.
 #[derive(Clone, Debug)]
 pub struct EventSource {
     pub name: String,
@@ -395,7 +395,7 @@ pub struct FlightSources<'a> {
     pub listed: &'a dyn Fn(u32) -> Result<ListedWarning, String>,
 }
 
-/// A flight shaped for the app: the answer's JSON, each of its series a column of `columns` that the JSON names by
+/// A flight shaped for the host: the answer's JSON, each of its series a column of `columns` that the JSON names by
 /// `{"$f64": [start, length, missing]}`, as the loader reads it (kernel/src/api.rs). No point of a series is ever a JSON
 /// value: a full flight holds tens of thousands of them.
 #[derive(Debug)]
@@ -437,7 +437,7 @@ impl ShapedFlight {
 
 /// One series written into the flight's columns, each finite value as it is and NaN for the rest, and the reference
 /// the JSON holds in its place: the loader hands a named channel's NaN on as NaN and any other series' as null, as the
-/// app's backends do.
+/// host's backends do.
 fn column(columns: &mut Vec<f64>, key: &str, values: impl Iterator<Item = f64>) -> Value {
     let start = columns.len();
     columns.extend(values.map(|v| if v.is_finite() { v } else { f64::NAN }));
@@ -508,7 +508,7 @@ fn speed_warning(key: &str, w: &FlightWarningRow, who: &FlightSources) -> (Strin
 }
 
 /// One warning of the flight's WarningSet as OpenRocketEngine.appendWarnings writes it: its key (warningKey), its
-/// toString, its priority and its sources' app ids.
+/// toString, its priority and its sources' node ids.
 fn warning(w: &FlightWarningRow, who: &FlightSources) -> Result<ListedWarning, String> {
     let fixed = |key: &str, priority: &'static str| ListedWarning {
         key: key.to_string(),
@@ -671,7 +671,7 @@ fn stop_value(end: u32, time: f64, abort_cause: u32) -> Value {
 }
 
 /// The kernel's answer as the facade's FlightResult (flightDataToJson), with the rail exit probe's rod length (NaN for
-/// none) when one was asked for; then the app's `expressions` list and astra's own `end` and `branchEnds`. The first
+/// none) when one was asked for; then the host's `expressions` list and astra's own `end` and `branchEnds`. The first
 /// branch's series are written once: the flight's own `series` and its first branch's name the same columns.
 pub fn shape_flight(
     out: &FlightOutput,
@@ -745,7 +745,7 @@ pub fn shape_flight(
     if shaped_branches.len() > 1 {
         result.insert("branches".into(), Value::Array(shaped_branches));
     }
-    // The app's OpenRocket backend: the expressions the first branch recorded, each symbol once.
+    // The host's OpenRocket backend: the expressions the first branch recorded, each symbol once.
     if let Some(e) = expressions {
         let mut listed: Vec<Value> = Vec::new();
         let mut seen: Vec<&str> = Vec::new();

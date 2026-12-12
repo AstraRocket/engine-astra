@@ -5,7 +5,7 @@ use super::formula::{Token, build_formula, computes, is_letter, java_trim};
 use crate::front::math::java_string_hash;
 use crate::layout::EXPRESSION_SYMBOLS;
 
-/// What the app sends of each expression.
+/// What the host sends of each expression.
 #[derive(Clone, Debug, Default)]
 pub struct ExpressionSpec {
     pub symbol: String,

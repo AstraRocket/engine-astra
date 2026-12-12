@@ -1,13 +1,13 @@
 //! The kernel's API (PORT.md, "The kernel's API"): a design is a handle, as in the Java engine's
-//! facade, and every read, setter and helper takes JSON and answers JSON, so the loader in `ts/` only moves text and
-//! arrays across.
+//! facade, and every read, setter and helper takes JSON and answers JSON, so a host only moves text
+//! and arrays across.
 //!
-//! An answer is `{"ok": value}` or `{"error": message}`. JSON has no NaN or infinity: a figure the app receives as
+//! An answer is `{"ok": value}` or `{"error": message}`. JSON has no NaN or infinity: a figure the host receives as
 //! a number of any kind (a motor timeline's infinite ejection, a table row) is written `{"$num": "NaN" | "Infinity" |
 //! "-Infinity" | "-0"}`, as the goldens' capture writes it, and a flight's series, the largest data, are raw `f64`
 //! columns after the JSON, each written `{"$f64": [start, length, missing]}`: `missing` 1 reads a non-finite value
-//! as NaN (the named channels, as the app's backends sanitize them), 0 as null. Arguments come the same way: a number
-//! the app passes as NaN or infinity arrives as `$num`.
+//! as NaN (the named channels, as the host's backends sanitize them), 0 as null. Arguments come the same way: a number
+//! the host passes as NaN or infinity arrives as `$num`.
 use crate::bytes::{read_at, write_at};
 use crate::front::aero::sweep::AeroSweep;
 use crate::front::aero::table::AeroTable;
@@ -91,7 +91,7 @@ pub fn envelope(result: Result<Answer, String>) -> Answer {
     }
 }
 
-/// A figure the app receives as a number of any kind: a JSON number, or the `$num` form.
+/// A figure the host receives as a number of any kind: a JSON number, or the `$num` form.
 pub fn raw(v: f64) -> Value {
     let special = if v.is_nan() {
         "NaN"
@@ -107,7 +107,7 @@ pub fn raw(v: f64) -> Value {
     json!({ "$num": special })
 }
 
-/// A number from the app: a JSON number or the `$num` form; None for anything else.
+/// A number from the host: a JSON number or the `$num` form; None for anything else.
 pub fn number(v: &Value) -> Option<f64> {
     match v {
         Value::Number(n) => n.as_f64(),
@@ -355,7 +355,7 @@ fn motor_state_json(s: &MotorState) -> Value {
     })
 }
 
-/// A byte buffer the app passes as an array of numbers.
+/// A byte buffer the host passes as an array of numbers.
 fn bytes_arg(args: &[Value], i: usize) -> Result<Vec<u8>, String> {
     arg(args, i)
         .as_array()
@@ -442,7 +442,7 @@ fn replay_expressions(d: &mut Design, options: &Value, points: &Value) -> Result
     Ok(json!({ "ran": ran, "expressions": expressions }))
 }
 
-/// Builds a design from the app's tree, in a length unit: its handle.
+/// Builds a design from the host's tree, in a length unit: its handle.
 pub fn design_new(tree: &Value, length_unit: &str) -> Result<u32, String> {
     let mut design = build_design(tree)?;
     design.set_length_unit(length_unit);
@@ -604,7 +604,7 @@ fn read(slot: &mut Slot, method: &str, args: &[Value]) -> Result<Value, String> 
     })
 }
 
-/// One helper the app calls without a design.
+/// One helper the host calls without a design.
 pub fn helper(method: &str, args: &[Value]) -> Result<Answer, String> {
     let curve = |v: &Value| -> (Vec<f64>, Vec<f64>) {
         let points = v.as_array().map_or(&[][..], Vec::as_slice);
@@ -827,7 +827,7 @@ mod tests {
     }
 
     /// Where a flight's time goes inside the kernel, from the request's bytes to the answer's: each phase timed apart,
-    /// natively, on the same design and request the web bench sent.
+    /// natively, on the same design and request the host's bench sent.
     fn flight_phases(handle: u32, request_bytes: &[u8], runs: usize) -> Value {
         use std::time::Instant;
         let ms = |t: Instant| t.elapsed().as_secs_f64() * 1000.0;
@@ -859,7 +859,7 @@ mod tests {
             let encode = ms(t);
             answer_bytes = bytes.len();
             if run >= 3 {
-                // The whole read, less what its prefix and its flights take: the result shaped as the app's values.
+                // The whole read, less what its prefix and its flights take: the result shaped as the host's values.
                 let shape = (whole - compile - hot).max(0.0);
                 for (p, v) in phases.iter_mut().zip([
                     parse,
@@ -880,11 +880,11 @@ mod tests {
         })
     }
 
-    /// The kernel's side of web's `npm run bench:astra`: the requests it captured (ASTRA_BOUNDARY_REQUESTS) replayed
+    /// A host's captured boundary requests (ASTRA_BOUNDARY_REQUESTS) replayed
     /// natively, each flight split into its phases, written to ASTRA_BOUNDARY_OUT. Native timings are not the WASM
-    /// build's, but the phases' shares are what this reads. Ignored: a timing, run only by the bench.
+    /// build's, but the phases' shares are what this reads. Ignored: a timing, run on purpose with --ignored.
     #[test]
-    #[ignore = "a timing: web's npm run bench:astra runs it"]
+    #[ignore = "a timing, run on purpose with --ignored"]
     fn boundary_cost() {
         let (Ok(input), Ok(output)) = (
             std::env::var("ASTRA_BOUNDARY_REQUESTS"),

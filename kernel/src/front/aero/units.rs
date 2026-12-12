@@ -1,7 +1,7 @@
 //! OpenRocket's units as its texts print them (unit/Unit, GeneralUnit, InchUnit, DegreeUnit): lengths as the geometry
 //! check compares them, in the unit the user chose, where two lengths are "the same" when their texts are, so the unit
 //! decides which steps and gaps are reported; and the speeds and angles a flight's warnings print, in the default
-//! units, which reach the app as OpenRocket writes them.
+//! units, which reach the host as OpenRocket writes them.
 use crate::front::math::rint;
 
 /// UnitGroup.UNITS_LENGTH: the symbols setLengthUnit accepts, each with its multiplier and whether it is InchUnit.

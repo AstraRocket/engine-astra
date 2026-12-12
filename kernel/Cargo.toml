@@ -3,11 +3,11 @@ name = "astra-kernel"
 version = "0.2.0"
 edition = "2024"
 license = "GPL-3.0-only"
-description = "The astra engine's hot path: aero terms, integrator, events, batch runner (docs/ENGINE.md)."
+description = "The astra engine's hot path: aero terms, integrator, events, batch runner."
 publish = false
 
 [lib]
-# cdylib is the .wasm the app loads; rlib lets `cargo test` run natively.
+# cdylib is the .wasm the host loads; rlib lets `cargo test` run natively.
 crate-type = ["cdylib", "rlib"]
 
 [profile.release]
@@ -22,5 +22,5 @@ panic = "abort"
 [dependencies]
 libm = "0.2"
 # The front end reads the design tree as JSON; its numbers must parse to their exact bits. Its answers keep their
-# keys in the order they are written (preserve_order), the order the app reads them in, as the goldens hold them.
+# keys in the order they are written (preserve_order), the order the host reads them in, as the goldens hold them.
 serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }

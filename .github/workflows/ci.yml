@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [dev, master]
+
+permissions:
+  contents: read
+
+jobs:
+  kernel:
+    name: Kernel check and WASM build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      # rust-toolchain.toml pins the toolchain, its components and the WASM target.
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install --no-self-update
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            kernel/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'kernel/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
+
+      # rustfmt, clippy with warnings as errors, then cargo test.
+      - name: Check
+        run: npm run check
+
+      # The release build a tag publishes, so a broken WASM build fails here.
+      - name: Build the release .wasm
+        run: node build-kernel.mjs --wasm

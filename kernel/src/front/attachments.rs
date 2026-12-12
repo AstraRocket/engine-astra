@@ -95,7 +95,7 @@ fn truthy(v: Option<&Value>) -> bool {
     }
 }
 
-/// mmrocket-sim's position for its parts: middle of the parent when none is stated; a stated one as the app reads it.
+/// mmrocket-sim's position for its parts: middle of the parent when none is stated; a stated one as the host reads it.
 fn part_position(n: &Map<String, Value>) -> (String, f64, Option<Value>) {
     let raw = n.get("position");
     if !truthy(raw) {

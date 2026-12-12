@@ -3,10 +3,10 @@
 //! Every recorded flight in tests/flights flown as a one-sample batch gives its single flight's summary to the bit,
 //! with no sample flown again in full: the streamed summary is the recorded one.
 //!
-//! Each recorded batch in tests/batches (a models buffer and a samples buffer the front end compiled, written by
-//! web/tests/engine/astraBatch.kernel.test.ts) flown natively, its whole answer hashed and held to the line in
-//! tests/batches/golden.txt (`astra_kernel::golden`'s lines). The web test flies the same buffers on the WASM build and
-//! must print the same lines.
+//! Each recorded batch in tests/batches (a models buffer and a samples buffer the front end compiled, read out
+//! through a design's `batchBuffers` read) flown natively, its whole answer hashed and held to the line in
+//! tests/batches/golden.txt (`astra_kernel::golden`'s lines). The WASM build flying the same buffers must print the
+//! same lines.
 //!
 //! `ASTRA_WRITE_GOLDEN=1 cargo test --test batch_golden` rewrites golden.txt after a deliberate change.
 use astra_kernel::golden;
