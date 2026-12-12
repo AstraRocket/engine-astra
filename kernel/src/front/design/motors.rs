@@ -10,7 +10,7 @@ use crate::layout::{MotorEvalResult, MotorEvalRow, MotorTimelineRow, PlacementEv
 /// AtmosphericConditions.STANDARD_PRESSURE (Pa): the pressure thrust curves are measured at.
 pub const STANDARD_PRESSURE: f64 = 101_325.0;
 
-/// Who a motor is: its mount's app id ('' for none) and its designation.
+/// Who a motor is: its mount's node id ('' for none) and its designation.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MotorIdentity {
     pub mount_id: String,

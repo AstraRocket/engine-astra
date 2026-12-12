@@ -145,7 +145,7 @@ pub struct CdBody {
     pub reference_radius: f64,
 }
 
-/// ExternalComponent.Finish roughness sizes, m, by the app's finish names.
+/// ExternalComponent.Finish roughness sizes, m, by the host's finish names.
 pub fn finish_roughness(key: &str) -> Option<f64> {
     Some(match key {
         "rough" => 500.0e-6,
@@ -228,7 +228,7 @@ pub struct Node {
     pub children: Vec<Id>,
     pub b: Base,
     pub k: Kind,
-    /// The app's node id, when the tree gave one.
+    /// The host's node id, when the tree gave one.
     pub app_id: Option<String>,
 }
 

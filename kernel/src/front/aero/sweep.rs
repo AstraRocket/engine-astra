@@ -54,7 +54,7 @@ pub struct DragSeries {
     pub base: Vec<Option<f64>>,
 }
 
-/// One part's series, keyed by the app's node id.
+/// One part's series, keyed by the host's node id.
 #[derive(Clone, Debug, Default)]
 pub struct SweepComponent {
     pub key: String,
@@ -216,7 +216,7 @@ pub fn finite_arg(what: &str, v: f64) -> Result<f64, String> {
     Ok(v)
 }
 
-/// OpenRocketEngine.getAeroSweep. Parts are keyed by the app's node ids, as componentMasses keys them.
+/// OpenRocketEngine.getAeroSweep. Parts are keyed by the host's node ids, as componentMasses keys them.
 pub fn aero_sweep(
     t: &mut Tree,
     ref_length: f64,

@@ -1,7 +1,7 @@
-//! A batch's answer: the kernel's rows (sim::batch) shaped as the contract's BatchSummary, as batchBySimulating shapes
-//! a summary flight's (web/src/engine/batch.ts): a figure the flight did not reach is null, and a sample that failed
+//! A batch's answer: the kernel's rows (sim::batch) shaped as the contract's BatchSummary, as a host's batch shapes
+//! a summary flight's: a figure the flight did not reach is null, and a sample that failed
 //! reports the message its single flight gives. The batch's expressions fly in every sample's options, each reduced by
-//! the kernel (REDUCE_*) as reduceExpressions reduces a flight's series.
+//! the kernel (REDUCE_*) as a host's batch reduces a flight's series.
 use crate::front::expressions::formula::java_trim;
 use crate::front::sim::result::failure_message;
 use crate::layout::{
@@ -84,7 +84,7 @@ fn finite(v: f64) -> Value {
     }
 }
 
-/// One sample's answer as batchBySimulating gives it: the asked figures (null where not finite), or the error, and
+/// One sample's answer as a host's batch gives it: the asked figures (null where not finite), or the error, and
 /// when the batch has expressions, each requested one's figure from `figures` (the kernel's, in the program's order)
 /// by its place among them. `structures` is the sample's model's stage set structures, for the error.
 pub fn batch_summary(

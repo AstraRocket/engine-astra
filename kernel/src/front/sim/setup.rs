@@ -1,4 +1,4 @@
-//! The front of a flight: SimulationOptions read as OpenRocketEngine.buildConditions reads the JSON the app's
+//! The front of a flight: SimulationOptions read as OpenRocketEngine.buildConditions reads the JSON the host's
 //! OpenRocket backend sends it (the same defaults, checks and messages, the lookup tables parsed as lookupOf parses
 //! them) and written into the kernel's FlightOptions buffer, with a second buffer for the rail exit probe's flight
 //! (railLengthNeeded's conditions) when one is asked for. Custom expressions are compiled into the options and
@@ -36,7 +36,7 @@ pub fn opt<'a>(o: &'a Value, key: &str) -> Option<&'a Value> {
     o.get(key).filter(|v| !v.is_null())
 }
 
-/// JsonLite.dbl: a JSON number, or the fallback for one the app's JSON writes as null (NaN, infinity) or leaves out.
+/// JsonLite.dbl: a JSON number, or the fallback for one the host's JSON writes as null (NaN, infinity) or leaves out.
 pub fn dbl(v: Option<&Value>, fallback: f64) -> f64 {
     match v.and_then(Value::as_f64) {
         // JSON writes -0 as 0.
@@ -257,7 +257,7 @@ fn strings(v: Option<&Value>) -> Option<Vec<String>> {
     })
 }
 
-/// The options as the app's OpenRocket backend and OpenRocketEngine.simulateJson read them, written for the kernel.
+/// The options as the host's OpenRocket backend and OpenRocketEngine.simulateJson read them, written for the kernel.
 /// The backend's own defaults (a 1 m rod, no wind, a 0.05 s step, launch at sea level) are the facade's too. Custom
 /// expressions are read once every option buildConditions reads has been checked, as simulateJson reads them after
 /// it; astra's own options (rules.rs) come after them. The rail exit probe's flight calculates none. `targets` resolves the stages and recovery devices the event rules
@@ -476,7 +476,7 @@ pub fn flight_setup(o: &Value, targets: &RuleTargets) -> Result<FlightSetup, Str
         probe,
         drag_table: drag.is_some(),
         stability_table: stability.is_some(),
-        // As OpenRocketEngine.railLauncher: "rail", else a rod, the app's default when unset.
+        // As OpenRocketEngine.railLauncher: "rail", else a rod, the host's default when unset.
         rail_launcher: opt(o, "launcher").and_then(Value::as_str) == Some("rail"),
         expressions,
     })

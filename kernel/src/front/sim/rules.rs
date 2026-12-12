@@ -8,8 +8,8 @@ use crate::layout::{
 };
 use serde_json::Value;
 
-/// The kernel's numbers for what a rule names: a stage by its app id (its place among the rocket's stages), a recovery
-/// device by its app id (its place among the launch configuration's active devices), and the launch stage's id.
+/// The kernel's numbers for what a rule names: a stage by its node id (its place among the rocket's stages), a recovery
+/// device by its node id (its place among the launch configuration's active devices), and the launch stage's id.
 #[derive(Clone, Debug, Default)]
 pub struct RuleTargets {
     pub stages: Vec<Option<String>>,

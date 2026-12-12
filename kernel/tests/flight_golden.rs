@@ -1,7 +1,7 @@
 //! The integrator's own golden: each recorded flight in tests/flights (a model buffer and an options buffer the front
-//! end compiled, written by web/tests/engine/astraFlight.kernel.test.ts) flown natively, its whole answer hashed and
-//! held to the line in tests/flights/golden.txt. The web test flies the same buffers on the WASM build and must print
-//! the same lines: the kernel's math is deterministic, so the two builds agree to the bit.
+//! end compiled, read out through a design's `flightBuffers` read) flown natively, its whole answer hashed and held to
+//! the line in tests/flights/golden.txt. The WASM build flying the same buffers must print the same lines: the
+//! kernel's math is deterministic, so the two builds agree to the bit.
 //!
 //! The lines are `astra_kernel::golden`'s: the hash leaves out each point's computation time, a wall-clock reading.
 //!

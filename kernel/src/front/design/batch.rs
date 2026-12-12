@@ -1,4 +1,4 @@
-//! The design's batch: each sample set up as batchBySimulating sets it up for flight, over the base options in summary
+//! The design's batch: each sample set up as a host's batch sets it up for flight, over the base options in summary
 //! mode with the batch's expressions, each distinct flight model compiled once, every sample flown by the kernel's
 //! batch runner (sim::batch) and its row shaped as the contract's BatchSummary (front::sim::batch). The same plan laid
 //! out as the runner's models and samples buffers is what the batch goldens record (tests/batches).
@@ -88,7 +88,7 @@ impl Design {
             );
             symbols.push(e["symbol"].as_str().unwrap_or_default());
         }
-        // The batch's expressions fly in every sample, and no others (batchSampleOptions in web/src/engine/batch.ts).
+        // The batch's expressions fly in every sample, and no others, as a host's batch flies them.
         let flown_list = (!list.is_empty()).then(|| {
             Value::Array(
                 list.iter()

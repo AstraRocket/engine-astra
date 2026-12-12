@@ -1,5 +1,5 @@
 //! engine-java's goldens: tests/java, written by `npm run goldens` (goldens/src/astra/GoldenMain.java), each design
-//! replayed through engine-java's facade on the JVM as the app drives it. engine-java is the reference: the front end
+//! replayed through engine-java's facade on the JVM as the host drives it. engine-java is the reference: the front end
 //! is held to its answers, its refusals word for word and its figures to 1e-12 relative, the bar astra meets against
 //! OpenRocket everywhere else. Exact matches are counted and reported too.
 use astra_kernel::front::aero::sweep::AeroSweep;
@@ -75,7 +75,7 @@ struct Tally {
 
 /// A flight's integrated figures: astra's kernel is not OpenRocket's integrator, and differs from it in the last bits,
 /// which a flight carries on and a chaotic one (tumbling, gusts, an event landing a step away) spreads far
-/// (docs/ENGINE.md, DIVERGENCE.md). They are counted, not held to the bar; what the front end compiles is: the launch
+/// (DIVERGENCE.md). They are counted, not held to the bar; what the front end compiles is: the launch
 /// state (every series' first row), and the flight's structure. A batch sample's figures are its flight's summary and
 /// expression reductions, counted alike.
 #[derive(Default)]
@@ -195,7 +195,7 @@ impl Check<'_> {
         }
     }
 
-    /// engine-java keys the sweep's parts by OpenRocket's UUIDs, astra by the app's ids: they pair by order, name and
+    /// engine-java keys the sweep's parts by OpenRocket's UUIDs, astra by the host's ids: they pair by order, name and
     /// type.
     fn sweep(&mut self, g: AeroSweep, w: &Value) {
         self.series("aeroSweep.machs", &g.machs, &w["machs"]);
@@ -388,7 +388,7 @@ fn replay(c: &Value, tally: &mut Tally) -> Vec<String> {
                     want.len()
                 ));
             }
-            // engine-java keys rows by OpenRocket's UUIDs, astra by the app's ids: rows pair by order and name.
+            // engine-java keys rows by OpenRocket's UUIDs, astra by the host's ids: rows pair by order and name.
             for (i, (g, w)) in masses.iter().zip(want).enumerate() {
                 let what = format!("componentMasses[{i}] {}", w["name"]);
                 if w["name"].as_str() != Some(g.name.as_str()) {
@@ -721,7 +721,7 @@ fn a_batch_sample_flies_its_own_aero_model() {
     assert_ne!(got[0], got[1], "the two models fly alike");
 }
 
-/// Each mount's stage in the app's tree: its nearest stage or parallel stage, by app id.
+/// Each mount's stage in the host's tree: its nearest stage or parallel stage, by node id.
 fn stages_of(n: &Value, stage: Option<&str>, out: &mut Vec<(String, String)>) {
     let here = match n["type"].as_str() {
         Some("stage" | "parallelstage") => n["id"].as_str(),

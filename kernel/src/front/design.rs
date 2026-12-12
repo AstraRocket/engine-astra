@@ -1,4 +1,4 @@
-//! astra's design: the app's tree built the way the facade builds it, set up through the same setters, and read through
+//! astra's design: the host's tree built the way the facade builds it, set up through the same setters, and read through
 //! the facade's static reads (OpenRocketEngine.getComponentMasses, getComponentInfo and getStaticInfo), and its
 //! aerodynamic reads (getAeroSweep, getWorstThetaDeg, the aero table and forces). The design keeps its state between
 //! reads, as OpenRocket's does: a read can settle an automatic radius that the next read sees.
@@ -25,7 +25,7 @@ pub use motors::{
     MotorIdentity, MotorState, MotorStateRow, MotorTiming, PlacementState, STANDARD_PRESSURE,
 };
 
-/// The contract's PLUGGED_DELAY (contract/types.ts): an ejection delay at or above it means a plugged motor.
+/// PLUGGED_DELAY: an ejection delay at or above it means a plugged motor.
 const PLUGGED_DELAY: f64 = 1e9;
 
 /// Rocket.DEFAULT_REFERENCE_LENGTH: the reference diameter of a rocket with no body to measure.
@@ -40,7 +40,7 @@ const STAGE_FIGURES_LIMIT: usize = 3;
 /// The term replacements by name, in the kernel registry's order.
 pub const AERO_MODEL_NAMES: [&str; 3] = ["rogersKbf", "supersonicAero", "stubbyNoseFloor"];
 
-/// Each app model's term replacements.
+/// Each aero model's term replacements.
 fn aero_model_terms(model: &str) -> Option<&'static [&'static str]> {
     match model {
         "openrocket" => Some(&[]),
@@ -49,7 +49,7 @@ fn aero_model_terms(model: &str) -> Option<&'static [&'static str]> {
     }
 }
 
-/// The facade writes NaN and infinity as JSON null, which is what the app receives.
+/// The facade writes NaN and infinity as JSON null, which is what the host receives.
 pub fn json_number(v: f64) -> Option<f64> {
     v.is_finite().then_some(v)
 }
@@ -68,7 +68,7 @@ pub struct MotorInput {
     pub published_nozzle_exit: Option<f64>,
 }
 
-/// ComponentMass: keyed by the app's node id; the rocket and motor rows, which have none, get ''.
+/// ComponentMass: keyed by the host's node id; the rocket and motor rows, which have none, get ''.
 #[derive(Clone, Debug)]
 pub struct ComponentMass {
     pub key: String,
@@ -329,7 +329,7 @@ impl Design {
         }
     }
 
-    /// The app's aerodynamic model: exactly its term replacements (`aero_model_terms`), every other one off.
+    /// The host's aerodynamic model: exactly its term replacements (`aero_model_terms`), every other one off.
     pub fn set_aero_model(&mut self, model: &str) -> Result<(), String> {
         let terms = aero_model_terms(model)
             .ok_or_else(|| format!("Unknown aerodynamic model '{model}'"))?;
@@ -505,7 +505,7 @@ impl Design {
         })
     }
 
-    /// OpenRocketEngine.getAeroSweep. Parts are keyed by the app's node ids, as componentMasses keys them.
+    /// OpenRocketEngine.getAeroSweep. Parts are keyed by the host's node ids, as componentMasses keys them.
     pub fn aero_sweep(&mut self, options: &Value) -> Result<AeroSweep, String> {
         let ref_length = reference_length(&mut self.tree, SELECTED);
         let models = self.aero_models();

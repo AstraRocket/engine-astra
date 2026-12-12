@@ -1,4 +1,4 @@
-//! A flight's drag and stability lookup tables: read as OpenRocketEngine.lookupOf reads the app's rows, the separator
+//! A flight's drag and stability lookup tables: read as OpenRocketEngine.lookupOf reads the host's rows, the separator
 //! detected from the first row (lookupSeparator), then CsvMachAoALookup.parse with its checks and messages, each
 //! prefixed with the option's name. The kernel builds and interpolates the table (crate::aero::lookup); this side only
 //! parses it, with java.lang's trim, lower-casing and Double.parseDouble.

@@ -27,9 +27,8 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 /**
- * engine-astra's goldens: each design replayed through the facade on the JVM, as the app drives it
- * (web/src/engine/backends/openrocket/openRocketEngine.ts), and the facade's answers written down for the astra
- * kernel to be held to (engine-astra/PORT.md).
+ * engine-astra's goldens: each design replayed through the facade on the JVM, as a host's OpenRocket backend drives
+ * it, and the facade's answers written down for the astra kernel to be held to (engine-astra/PORT.md).
  *
  * <p>Arguments: the directory of design inputs (engine-astra/kernel/tests/designs/cases: each a JSON file with
  * `id`, `input.tree`, `input.lengthUnit` and `calls`, each call `[name, ...arguments]`), and the directory to write to. Numbers JSON cannot hold arrive and leave as {"$num": "-0" | "NaN" |
@@ -39,7 +38,7 @@ public final class GoldenMain {
     /** The contract's PLUGGED_DELAY: an ejection delay at or above it is a plugged motor, Motor.PLUGGED_DELAY. */
     private static final double PLUGGED_DELAY = 1e9;
 
-    /** worstThetaDeg's points: the app's default (Mach 0.3, 0 degrees) and one supersonic at an angle. */
+    /** worstThetaDeg's points: the host's default (Mach 0.3, 0 degrees) and one supersonic at an angle. */
     private static final double[][] WORST_THETA_AT = { { 0.3, 0 }, { 1.2, 5 } };
 
     /** aeroForces' points: Mach, angle of attack and roll angle (rad). */
@@ -166,7 +165,7 @@ public final class GoldenMain {
     @SuppressWarnings("unchecked")
     private static Map<String, Object> capture(Map<String, Object> c) {
         Map<String, Object> input = (Map<String, Object>) c.get("input");
-        // JSON.stringify's view of the tree, which is what the app hands buildRocket: -0 is 0, NaN and infinity null.
+        // JSON.stringify's view of the tree, which is what the host hands buildRocket: -0 is 0, NaN and infinity null.
         Object tree = asStringified(decode(input.get("tree")));
         String unit = input.get("lengthUnit") instanceof String ? (String) input.get("lengthUnit") : "cm";
         List<Object> calls = c.get("calls") instanceof List ? (List<Object>) c.get("calls") : List.of();
@@ -219,7 +218,7 @@ public final class GoldenMain {
             reads.put("componentInfo", infos);
             reads.put("staticInfo", envelope(OpenRocketEngine.getStaticInfo(handle)));
             Object stages = envelope(OpenRocketEngine.getRockSimStageFigures(handle));
-            // The envelope carries its stages under a key; the app reads only them.
+            // The envelope carries its stages under a key; the host reads only them.
             if (stages instanceof Map && ((Map<String, Object>) stages).containsKey("ok")) {
                 Object v = ((Map<String, Object>) stages).get("ok");
                 Map<String, Object> wrapped = new LinkedHashMap<>();
@@ -305,7 +304,7 @@ public final class GoldenMain {
     }
 
     /**
-     * A batch as the app's OpenRocket backend runs it (batchBySimulating, web/src/engine/batch.ts): each sample flown
+     * A batch as a host's OpenRocket backend runs it: each sample flown
      * over the base in summary mode with the batch's expressions and no others, answering the asked figures (null
      * where not finite) and each expression's reduction, or the flight's error.
      */
@@ -372,7 +371,7 @@ public final class GoldenMain {
     }
 
     /**
-     * The batch's expression figures from a flight (reduceExpressions in web/src/engine/batch.ts): each requested
+     * The batch's expression figures from a flight, as a host's batch reduces them: each requested
      * expression's series in the first branch reduced, null for one that did not fly (a fault, or a repeated symbol,
      * which only its first use can have) or has no finite value. The apogee is the first point whose altitude equals
      * the highest within MathUtil.EPSILON, as FlightData.calculateInterestingValues finds it.
@@ -484,7 +483,7 @@ public final class GoldenMain {
         return out;
     }
 
-    /** The contract's SimulationOptions as the app's OpenRocket backend hands them to simulateJson, defaults included. */
+    /** The contract's SimulationOptions as the host's OpenRocket backend hands them to simulateJson, defaults included. */
     @SuppressWarnings("unchecked")
     private static Map<String, Object> simulateOptions(Map<String, Object> o) {
         Map<String, Object> m = new LinkedHashMap<>();
@@ -522,7 +521,7 @@ public final class GoldenMain {
         return m;
     }
 
-    /** One contract setter, as the app's OpenRocket backend calls the facade for it. */
+    /** One contract setter, as the host's OpenRocket backend calls the facade for it. */
     @SuppressWarnings("unchecked")
     private static void apply(int h, List<Object> call) {
         String name = (String) call.get(0);

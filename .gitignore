@@ -1,5 +1,8 @@
-# Cargo; the release .wasm is vendored into web/public/engine/
+# Cargo
 kernel/target/
+
+# The release .wasm build-kernel.mjs writes, and the SHA256SUMS the release workflow writes beside it
+dist/
 
 node_modules/
 .DS_Store

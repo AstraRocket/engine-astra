@@ -1,6 +1,6 @@
 //! The host's monotonic clock, which only the computation time reads (SimulationStatus.storeData's
-//! `System.nanoTime() - simulationStartWallTime`). In WASM the host supplies it (`performance.now()`, engine-astra/ts/
-//! kernel.ts); a native build reads `std::time::Instant`. No figure of the flight depends on it.
+//! `System.nanoTime() - simulationStartWallTime`). In WASM the host supplies it (the import `astra_now_ms`); a
+//! native build reads `std::time::Instant`. No figure of the flight depends on it.
 
 #[cfg(target_arch = "wasm32")]
 #[link(wasm_import_module = "astra")]
