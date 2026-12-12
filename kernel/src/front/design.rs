@@ -560,6 +560,30 @@ impl Design {
         })
     }
 
+    /// OpenRocketEngine.getDryMass: the structure weighed with every stage on but the grounded ones, each with its
+    /// sub-stages as setStageActiveById turns them off, in a configuration of its own so the selected one is left as it
+    /// is. What a build of the configuration that grounds them reads as massEmpty.
+    pub fn dry_mass(&mut self, grounded: &[&str]) -> Result<f64, String> {
+        let mut numbers = Vec::with_capacity(grounded.len());
+        for &id in grounded {
+            match self.ids.get(id) {
+                Some(stage) if self.tree.is_stage(stage) => {
+                    numbers.push(self.tree.stage_number(stage))
+                }
+                _ => return Err(format!("Component id '{id}' is not a stage")),
+            }
+        }
+        let t = &mut self.tree;
+        let keep = t.configs.len();
+        let cfg = t.new_config();
+        for n in numbers {
+            t.set_stage_active(cfg, n, false);
+        }
+        let mass = calculate_structure(t, cfg).cm.w;
+        t.drop_configs(keep);
+        Ok(mass)
+    }
+
     /// The first three stages under the rocket, in order: each one's structure weighed alone, and the structure CG of
     /// the stack from the sustainer through it. Each is weighed in a configuration of its own, so the selected
     /// configuration, whose length an automatic shock cord reads, is left as it is.

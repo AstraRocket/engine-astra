@@ -563,6 +563,15 @@ fn read(slot: &mut Slot, method: &str, args: &[Value]) -> Result<Value, String> 
             let aoa = num_arg(args, 1, "aoaDeg", Some(0.0))?;
             raw(d.worst_theta_deg(mach, aoa)?)
         }
+        "dryMass" => {
+            let grounded = arg(args, 0)
+                .as_array()
+                .ok_or("groundedStageIds must be an array")?
+                .iter()
+                .map(|v| v.as_str().ok_or("groundedStageIds must hold strings"))
+                .collect::<Result<Vec<_>, _>>()?;
+            figure(d.dry_mass(&grounded)?)
+        }
         "stageFigures" => d
             .stage_figures()
             .iter()

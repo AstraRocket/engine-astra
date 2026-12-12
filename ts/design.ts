@@ -170,6 +170,8 @@ export interface AstraDesign {
   worstThetaDeg(mach?: number, aoaDeg?: number): number;
   /** The first three stages: each one's structure mass alone, and the structure CG of the stack through it. */
   stageFigures(): { mass: number; stackCg: number }[];
+  /** kg: the structure with every stage on but these, as a build of the configuration that grounds them weighs it. */
+  dryMass(groundedStageIds: readonly string[]): number;
   /**
    * The whole rocket's CP (m), CNa and CN at a Mach number, angle of attack and roll angle (rad): what
    * BarrowmanStabilityCalculator.calculateNonAxialForces gives a fresh FlightConditions moved to them.
@@ -345,6 +347,10 @@ class KernelDesign implements AstraDesign {
   }
   stageFigures(): { mass: number; stackCg: number }[] {
     return this.read('stageFigures');
+  }
+
+  dryMass(groundedStageIds: readonly string[]): number {
+    return this.read('dryMass', [...groundedStageIds]);
   }
   aeroForces(mach: number, aoaRad: number, thetaRad: number): { cp: number; cna: number; cn: number } {
     return this.read('aeroForces', mach, aoaRad, thetaRad);

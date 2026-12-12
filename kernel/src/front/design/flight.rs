@@ -83,6 +83,7 @@ struct FlightModelKey {
     length_unit: String,
     drag_table: bool,
     stability_table: bool,
+    rail_launcher: bool,
     control_fin: Option<String>,
 }
 
@@ -198,6 +199,7 @@ impl Design {
                 stage_set_count: if i == 0 { (sets.len() - 1) as u32 } else { 0 },
                 drag_table: setup.drag_table,
                 stability_table: setup.stability_table,
+                rail_launcher: setup.rail_launcher,
                 control_fin,
             };
             compiled.push(compile_aero_with(
@@ -244,6 +246,7 @@ impl Design {
             length_unit: self.length_unit.clone(),
             drag_table: setup.drag_table,
             stability_table: setup.stability_table,
+            rail_launcher: setup.rail_launcher,
             control_fin: control_fin_name.map(str::to_string),
         };
         if let Some(cached) = &mut self.flight_model

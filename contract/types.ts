@@ -121,6 +121,11 @@ export interface SimulationOptions {
   mainLowSpeedWarn?: number;
   /** Off keeps the flight bit-identical to upstream (`api/GuideClearanceListener.java`). */
   guideAwareRodClearance?: boolean;
+  /**
+   * What the rocket leaves from, for `guideAwareRodClearance`: a rail follows the rail buttons, a rod the launch lugs,
+   * each falling back to the other kind when the design has none of its own. Absent means a rod.
+   */
+  launcher?: 'rail' | 'rod';
   /** m/s. */
   railExitMinSpeed?: number;
   /**
