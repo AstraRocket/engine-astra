@@ -225,6 +225,8 @@ pub struct FlightSetup {
     /// Which lookup tables replace the calculated aerodynamics, which drops the calculators' warnings.
     pub drag_table: bool,
     pub stability_table: bool,
+    /// The simulation's launcher is a rail, not a rod: guide-aware clearance then follows its buttons, a rod its lugs.
+    pub rail_launcher: bool,
     /// The custom expressions the flight was given, when it is given any.
     pub expressions: Option<FlightExpressions>,
 }
@@ -474,6 +476,8 @@ pub fn flight_setup(o: &Value, targets: &RuleTargets) -> Result<FlightSetup, Str
         probe,
         drag_table: drag.is_some(),
         stability_table: stability.is_some(),
+        // As OpenRocketEngine.railLauncher: "rail", else a rod, the app's default when unset.
+        rail_launcher: opt(o, "launcher").and_then(Value::as_str) == Some("rail"),
         expressions,
     })
 }

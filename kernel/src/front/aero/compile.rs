@@ -208,6 +208,8 @@ pub struct FlightModelSetup<'a> {
     /// which its pressure drag raises for each part whose drag is not overridden).
     pub drag_table: bool,
     pub stability_table: bool,
+    /// The launcher is a rail: the guide geometry follows its buttons, a rod's its lugs (guide_geometry).
+    pub rail_launcher: bool,
     /// The fin set desktop's RollControl extension turns, if the flight runs it: its fin row goes in the header.
     pub control_fin: Option<Id>,
 }
@@ -610,8 +612,8 @@ pub fn compile_aero_with(
     let (drogue, main) = deploying_devices(t, &active);
     let active_stages = t.get_active_stages(cfg);
     let has_recovery = active_stages.iter().any(|&s| has_recovery_device(t, s));
-    let (guide_flags, guide_overhang) = if flight.is_some() {
-        guide_geometry(t, cfg)
+    let (guide_flags, guide_overhang) = if let Some(f) = flight.as_ref() {
+        guide_geometry(t, cfg, f.rail_launcher)
     } else {
         (0, 0.0)
     };

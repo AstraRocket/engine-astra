@@ -96,7 +96,9 @@ pub fn component_locations_x(t: &mut Tree, c: Id) -> Vec<f64> {
 }
 
 /// A configuration's guides: MODEL_GUIDED with the overhang behind its last guide, MODEL_UNGUIDED_BUTTONS, or none.
-pub fn guide_geometry(t: &mut Tree, cfg: Cfg) -> (u32, f64) {
+/// The launcher's own guide when the design has one (buttons on a rail, lugs on a rod), else whichever it has, as
+/// GuideClearanceListener.guideOffset.
+pub fn guide_geometry(t: &mut Tree, cfg: Cfg, rail: bool) -> (u32, f64) {
     let mut lug_x = f64::NAN;
     let mut angles = Vec::new();
     let mut centers = Vec::new();
@@ -133,6 +135,16 @@ pub fn guide_geometry(t: &mut Tree, cfg: Cfg) -> (u32, f64) {
     } else {
         overhang(max_x, button_x)
     };
+    if rail && !angles.is_empty() {
+        return if button.is_nan() {
+            (MODEL_UNGUIDED_BUTTONS, 0.0)
+        } else {
+            (MODEL_GUIDED, button)
+        };
+    }
+    if !rail && !lug.is_nan() {
+        return (MODEL_GUIDED, lug);
+    }
     // guideOffset: the farther overhang of the two.
     match (lug.is_nan(), button.is_nan()) {
         (false, false) => (MODEL_GUIDED, jmax(lug, button)),
