@@ -564,7 +564,11 @@ pub fn rocket_drag_into(
 
     // calculatePressureCD
     let stagnation = drag::stagnation_cd(mach);
-    let base = drag::effective_base_cd(mach, m.replaces(Term::BaseDragCap));
+    let base = drag::effective_base_cd(
+        mach,
+        m.replaces(Term::BaseDragCap),
+        m.replaces(Term::BaseDragFloor),
+    );
     let mut pressure = 0.0;
     let mut body_pressure = 0.0;
     for (n, p) in model.parts.iter().enumerate() {

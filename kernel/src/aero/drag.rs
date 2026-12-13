@@ -1,7 +1,7 @@
 //! BarrowmanDragCalculator's Mach and Reynolds terms, with RASAeroDragCalculator's replacements behind the
 //! supersonic flag: skin friction, roughness, stagnation and base pressure, and the axial share of the drag.
 use super::interp::{Poly, eval};
-use super::math::{clamp, jmin, pow2, safe_sqrt};
+use super::math::{clamp, jmax, jmin, pow2, safe_sqrt};
 use core::f64::consts::PI;
 
 /// calculateFrictionCoefficient: the skin-friction coefficient at a Reynolds number, smooth or rough finish.
@@ -106,11 +106,31 @@ pub fn base_cd(m: f64) -> f64 {
     0.25 / m
 }
 
-/// effectiveBaseCD; replaced (Term::BaseDragCap), it is capped at 1.2/M² above Mach 1.
-pub fn effective_base_cd(mach: f64, capped: bool) -> f64 {
+/// NASA TR R-100 Fig. 3: the 3-D base-pressure magnitude with turbulent flow ahead of the base, by Mach.
+const R100_MACH: [f64; 12] = [
+    1.30, 1.50, 1.70, 1.95, 2.00, 2.30, 2.36, 2.55, 3.00, 3.50, 3.90, 4.00,
+];
+const R100_BASE_CD: [f64; 12] = [
+    0.189, 0.178, 0.165, 0.1514, 0.1475, 0.1287, 0.1255, 0.1153, 0.0953, 0.0779, 0.0662, 0.0638,
+];
+
+/// effectiveBaseCD; replaced (Term::BaseDragCap), it is capped at 1.2/M² above Mach 1; replaced
+/// (Term::BaseDragFloor), from Mach 1.3 to 4.0 inclusive it is at least R-100's value, linearly interpolated. The
+/// table ends at Mach 4.00 above the 0.25/M branch there, so the coefficient steps down 2 % just above it.
+pub fn effective_base_cd(mach: f64, capped: bool, floored: bool) -> f64 {
     let mut cd = base_cd(mach);
     if capped && mach > 1.0 {
         cd = jmin(cd, 1.2 / (mach * mach));
+    }
+    if floored && (1.3..=4.0).contains(&mach) {
+        let mut upper = 1;
+        while upper < R100_MACH.len() - 1 && mach > R100_MACH[upper] {
+            upper += 1;
+        }
+        let lower = upper - 1;
+        let fraction = (mach - R100_MACH[lower]) / (R100_MACH[upper] - R100_MACH[lower]);
+        let r100 = R100_BASE_CD[lower] + fraction * (R100_BASE_CD[upper] - R100_BASE_CD[lower]);
+        cd = jmax(cd, r100);
     }
     cd
 }
@@ -206,8 +226,25 @@ mod tests {
             turbulent_compressibility(3.0, false)
         );
         assert!(turbulent_compressibility(5.0, true) != turbulent_compressibility(5.0, false));
-        assert_eq!(effective_base_cd(0.5, true), base_cd(0.5));
-        assert_eq!(effective_base_cd(3.0, true), (0.25f64 / 3.0).min(1.2 / 9.0));
+        assert_eq!(effective_base_cd(0.5, true, true), base_cd(0.5));
+        assert_eq!(
+            effective_base_cd(3.0, true, false),
+            (0.25f64 / 3.0).min(1.2 / 9.0)
+        );
+        // The R-100 floor: its table points, interpolated between them, and the original law outside Mach 1.3-4.0.
+        let near = |a: f64, b: f64| (a - b).abs() < 1e-15;
+        assert!(near(effective_base_cd(3.0, true, true), 0.0953));
+        assert_eq!(effective_base_cd(1.3, false, true), 0.25 / 1.3);
+        assert!(near(effective_base_cd(1.4, false, true), 0.1835));
+        assert!(near(effective_base_cd(4.0, true, true), 0.0638));
+        assert_eq!(
+            effective_base_cd(4.0 + 1e-9, true, true),
+            effective_base_cd(4.0 + 1e-9, true, false)
+        );
+        assert_eq!(
+            effective_base_cd(1.2, true, true),
+            effective_base_cd(1.2, true, false)
+        );
     }
 
     #[test]

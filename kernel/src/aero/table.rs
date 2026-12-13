@@ -9,7 +9,7 @@
 //! kink the error grows to a quarter of the cell width times the jump in slope. `grid` therefore puts a node on every
 //! branch point, so no cell straddles one, and the bound is stated for that grid, as measured against `direct` (the
 //! kernel tests check it): with Mach nodes 0.01 apart and angle nodes
-//! a quarter degree apart (four times finer in Mach below `LOW_MACH`), CP, CNa and CN stay within `FORCE_BOUND` of
+//! a quarter degree apart (four times finer in Mach below `LOW_MACH`, twice as fine across `BRIDGE_BAND`), CP, CNa and CN stay within `FORCE_BOUND` of
 //! direct evaluation and the drag coefficients within `DRAG_BOUND`, each relative to the coefficient's largest
 //! magnitude in the table.
 use super::body_drag::NoseTable;
@@ -37,12 +37,25 @@ pub const AOA_BREAKS_DEG: [f64; 4] = [10.0, 17.5, 20.0, 45.0];
 #[cfg(test)]
 pub const LOW_MACH: f64 = 0.1;
 
+/// The supersonic model's fin CNa bridge runs from Mach 0.9 to its top, as low as 1.2, and bends hardest there, so
+/// the Mach grid is finer by this factor across the band.
+#[cfg(test)]
+pub const BRIDGE_BAND: (f64, f64) = (0.9, 1.5);
+#[cfg(test)]
+pub const BRIDGE_REFINE: f64 = 2.0;
+
 /// A Mach grid: `grid` with the low-Mach band refined.
 #[cfg(test)]
 pub fn mach_grid(max: f64, step: f64) -> Vec<f64> {
     let fine = step / 4.0;
     let n = libm::floor(LOW_MACH.min(max) / fine) as usize;
     let mut breaks: Vec<f64> = (1..=n).map(|i| i as f64 * fine).collect();
+    let band = step / BRIDGE_REFINE;
+    let mut k = libm::ceil(BRIDGE_BAND.0 / band);
+    while k * band < BRIDGE_BAND.1 && k * band < max {
+        breaks.push(k * band);
+        k += 1.0;
+    }
     breaks.extend(MACH_BREAKS);
     grid(max, step, &breaks)
 }

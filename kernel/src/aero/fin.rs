@@ -108,9 +108,9 @@ pub fn fin_cna1(f: &FinAero, c: &Conditions, m: &ModelSet) -> f64 {
                 ))
             / reference;
     }
-    let t = tables();
-    if mach >= CNA_SUPERSONIC {
-        if supersonic {
+    if supersonic {
+        let m_top = ss_bridge_top_mach(f.aspect_ratio);
+        if mach >= m_top {
             return f.fin_area
                 * ssaero_scale(mach, f.aspect_ratio)
                 * (k1_analytic(mach)
@@ -118,6 +118,22 @@ pub fn fin_cna1(f: &FinAero, c: &Conditions, m: &ModelSet) -> f64 {
                     + k3_analytic(mach) * pow2(alpha))
                 / reference;
         }
+        let sq = safe_sqrt(
+            1.0 + (1.0 - pow2(CNA_SUBSONIC)) * pow2(f.span * f.span / (f.fin_area * f.cos_gamma)),
+        );
+        let sub_v = 2.0 * PI * pow2(f.span) / reference / (1.0 + sq);
+        let sub_d = 2.0 * CNA_SUBSONIC * PI * libm::pow(f.span, 6.0)
+            / (pow2(f.fin_area * f.cos_gamma) * reference * sq * pow2(1.0 + sq));
+        let super_v = f.fin_area
+            * ssaero_scale(m_top, f.aspect_ratio)
+            * (k1_analytic(m_top) + k2_analytic(m_top) * alpha + k3_analytic(m_top) * pow2(alpha))
+            / reference;
+        let super_d =
+            f.fin_area * ss_supersonic_cna_slope(m_top, alpha, f.aspect_ratio) / reference;
+        return ss_bridge_interpolate(m_top, mach, &[sub_v, super_v, sub_d, super_d, 0.0]);
+    }
+    let t = tables();
+    if mach >= CNA_SUPERSONIC {
         return f.fin_area
             * (t.k1.value(mach) + t.k2.value(mach) * alpha + t.k3.value(mach) * pow2(alpha))
             / reference;
@@ -128,20 +144,80 @@ pub fn fin_cna1(f: &FinAero, c: &Conditions, m: &ModelSet) -> f64 {
     let sub_v = 2.0 * PI * pow2(f.span) / reference / (1.0 + sq);
     let sub_d = 2.0 * CNA_SUBSONIC * PI * libm::pow(f.span, 6.0)
         / (pow2(f.fin_area * f.cos_gamma) * reference * sq * pow2(1.0 + sq));
-    let sscale = if supersonic {
-        ssaero_scale(CNA_SUPERSONIC, f.aspect_ratio)
-    } else {
-        1.0
-    };
-    let super_v = sscale
-        * f.fin_area
+    let super_v = f.fin_area
         * (t.k1.value(CNA_SUPERSONIC)
             + t.k2.value(CNA_SUPERSONIC) * alpha
             + t.k3.value(CNA_SUPERSONIC) * pow2(alpha))
         / reference;
-    let super_d = sscale * (-f.fin_area / reference * 2.0 * CNA_SUPERSONIC / cna_supersonic_b());
+    let super_d = -f.fin_area / reference * 2.0 * CNA_SUPERSONIC / cna_supersonic_b();
     t.cna
         .interpolate(mach, &[sub_v, super_v, sub_d, super_d, 0.0])
+}
+
+/// ssBridgeTopMach: where the analytic supersonic fin branch is trusted, so the top of the quartic bridge from
+/// M0.9. The tip-corrected linear result is exact for a rectangular wing once A*beta >= 1, from M = sqrt(1 + 1/A^2);
+/// floored at M1.2, where the Busemann alpha terms stay bounded, and capped at M1.5.
+fn ss_bridge_top_mach(aspect_ratio: f64) -> f64 {
+    if !(aspect_ratio > 0.0) {
+        return CNA_SUPERSONIC;
+    }
+    clamp(
+        libm::sqrt(1.0 + 1.0 / pow2(aspect_ratio)),
+        SS_BRIDGE_MIN_MACH,
+        CNA_SUPERSONIC,
+    )
+}
+
+const SS_BRIDGE_MIN_MACH: f64 = 1.2;
+
+/// ssBridge: the quartic on [0.9, m_top] (value and slope at both ends, zero curvature at 0.9), evaluated at mach.
+/// The inverted system depends only on m_top, so the last one is kept.
+fn ss_bridge_interpolate(m_top: f64, mach: f64, values: &[f64]) -> f64 {
+    thread_local! {
+        static BRIDGE: core::cell::RefCell<Option<(u64, Poly)>> = const { core::cell::RefCell::new(None) };
+    }
+    BRIDGE.with(|cell| {
+        let mut slot = cell.borrow_mut();
+        let key = m_top.to_bits();
+        if !matches!(slot.as_ref(), Some((k, _)) if *k == key) {
+            *slot = Some((
+                key,
+                Poly::new(&[
+                    &[CNA_SUBSONIC, m_top],
+                    &[CNA_SUBSONIC, m_top],
+                    &[CNA_SUBSONIC],
+                ]),
+            ));
+        }
+        slot.as_ref()
+            .map_or(0.0, |(_, p)| p.interpolate(mach, values))
+    })
+}
+
+/// ssSupersonicCNaSlope: d/dM of ssaero_scale * (K1 + K2 a + K3 a^2) per unit fin area, analytic.
+fn ss_supersonic_cna_slope(mach: f64, alpha: f64, aspect_ratio: f64) -> f64 {
+    let b2 = mach * mach - 1.0;
+    let beta = safe_sqrt(b2);
+    let corr = 1.0 - 1.0 / (2.0 * aspect_ratio * beta);
+    let scale = 2.0 * jmax(corr, 0.25);
+    let d_scale = if corr > 0.25 {
+        mach / (aspect_ratio * beta * b2)
+    } else {
+        0.0
+    };
+    let k = k1_analytic(mach) + k2_analytic(mach) * alpha + k3_analytic(mach) * pow2(alpha);
+    let dk1 = -2.0 * mach / (beta * b2);
+    let dk2 = -(GAMMA + 1.0) * libm::pow(mach, 3.0) / (b2 * b2 * b2) + 2.0 * mach / (b2 * b2);
+    let p = (GAMMA + 1.0) * libm::pow(mach, 8.0)
+        + (2.0 * pow2(GAMMA) - 7.0 * GAMMA - 5.0) * libm::pow(mach, 6.0)
+        + 10.0 * (GAMMA + 1.0) * libm::pow(mach, 4.0)
+        + 8.0;
+    let dp = 8.0 * (GAMMA + 1.0) * libm::pow(mach, 7.0)
+        + 6.0 * (2.0 * pow2(GAMMA) - 7.0 * GAMMA - 5.0) * libm::pow(mach, 5.0)
+        + 40.0 * (GAMMA + 1.0) * libm::pow(mach, 3.0);
+    let beta7 = libm::pow(beta, 7.0);
+    let dk3 = dp / (6.0 * beta7) - 7.0 * mach * p / (6.0 * beta7 * b2);
+    d_scale * k + scale * (dk1 + dk2 * alpha + dk3 * pow2(alpha))
 }
 
 /// calculateBodyFinInterferenceFactor: (1 + tau)^2 subsonic, 1 + tau supersonic, blended between.
@@ -421,21 +497,74 @@ const WAVE_ONSET_MACH: f64 = 0.90;
 const WAVE_PEAK_MACH: f64 = 1.05;
 const SS_TRANSONIC_K: f64 = 1.0;
 
-/// sweepWaveFactor: cos² of the leading-edge sweep until the edge goes sonic, then toward the sheared-wing value.
-fn sweep_wave_factor(f: &FinAero, mach: f64) -> f64 {
-    let c2 = pow2(f.cos_gamma_lead);
-    let mn = mach * f.cos_gamma_lead;
-    if mn <= 0.9 {
-        return c2;
+/// thicknessWaveSweepFactor: the two-edge sweep relief on thickness wave drag. Under the supersonic model (`wave_shape`)
+/// or for the unnamed airfoil, beta is the thickness-corrected one at Mach 1.05 or above; a named section under Kbf
+/// alone takes the free-stream beta with Mach floored at 1.2.
+fn thickness_wave_sweep_factor(
+    f: &FinAero,
+    mach: f64,
+    tau: f64,
+    wave_shape: bool,
+    faces: (f64, f64, f64),
+) -> f64 {
+    let beta = if wave_shape {
+        beta_eff_thickness(jmax(mach, WAVE_PEAK_MACH), tau)
+    } else {
+        f64::sqrt(pow2(jmax(mach, 1.2)) - 1.0)
+    };
+    section_sweep_factor(f, beta, faces)
+}
+
+/// sectionSweepFactor: the forward and aft face families, each by its own edge's sweep, weighted by their shares.
+fn section_sweep_factor(
+    f: &FinAero,
+    beta: f64,
+    (forward_weight, forward_fraction, aft_fraction): (f64, f64, f64),
+) -> f64 {
+    if !(f.span > 0.0) || !f.span.is_finite() || !(beta > 0.0) || !beta.is_finite() {
+        return 1.0;
     }
-    if mn < 1.05 {
-        let t = (mn - 0.9) / 0.15;
-        let s = t * t * (3.0 - 2.0 * t);
-        return c2 + (1.0 - c2) * s;
+    let forward = sweep_family(f, beta, f.cos_gamma_lead, forward_fraction * f.mac_length);
+    if forward_weight == 1.0 {
+        return forward;
     }
-    let beta = safe_sqrt(mach * mach - 1.0);
-    let beta_n = safe_sqrt(mn * mn - 1.0);
-    jmin(1.0, jmax(c2, beta * f.cos_gamma_lead / beta_n))
+    let aft = sweep_family(f, beta, f.cos_gamma_trail, aft_fraction * f.mac_length);
+    if forward == 1.0 && aft == 1.0 {
+        return 1.0;
+    }
+    forward_weight * forward + (1.0 - forward_weight) * aft
+}
+
+/// sweepFamily: no relief behind a supersonic edge; behind a subsonic one, chi (p + (1-p) chi⁴), chi = beta / tan.
+fn sweep_family(f: &FinAero, beta: f64, cosine: f64, face_length: f64) -> f64 {
+    if cosine >= 1.0 {
+        return 1.0;
+    }
+    if !(cosine >= f64::MIN_POSITIVE) {
+        return 0.0; // The limit of infinite sweep at finite beta.
+    }
+    let tangent = f64::sqrt(1.0 - pow2(cosine)) / cosine;
+    if tangent <= beta {
+        return 1.0;
+    }
+    let chi = beta / tangent;
+    let p = slender_sweep_slope(face_length / f.span / tangent);
+    jmin(1.0, chi * (p + (1.0 - p) * pow2(pow2(chi))))
+}
+
+/// slenderSweepSlope: Ward's slender-body slope of a face, symmetric in lambda and 1/lambda.
+fn slender_sweep_slope(lambda: f64) -> f64 {
+    if !(lambda > 1e-9) || !lambda.is_finite() {
+        return 0.0;
+    }
+    let x = if lambda > 1.0 { 1.0 / lambda } else { lambda };
+    let delta = 1.0 - x;
+    let middle = if delta > 1e-12 {
+        pow2(delta) * libm::log1p(-x)
+    } else {
+        0.0
+    };
+    (pow2(1.0 + x) * libm::log1p(x) + middle - 2.0 * pow2(x) * libm::log(x)) / (PI * x)
 }
 
 fn beta_eff_thickness(mach: f64, tau: f64) -> f64 {
@@ -485,7 +614,8 @@ pub fn pressure_cd(f: &FinAero, c: &Conditions, stagnation: f64, base: f64, m: &
             0.0
         };
         let wave = thickness_wave(mach, 16.0 / 3.0, tc);
-        return wave * sweep_wave_factor(f, mach) * f.fin_area / c.ref_area;
+        return wave * thickness_wave_sweep_factor(f, mach, tc, true, (0.5, 0.5, 0.5)) * f.fin_area
+            / c.ref_area;
     }
     let mut cd = if f.cross_section == CROSS_AIRFOIL || f.cross_section == CROSS_ROUNDED {
         round_edge_cd(mach)
@@ -532,10 +662,13 @@ fn section_pressure_cd(f: &FinAero, c: &Conditions, base_cd: f64, wave_shape: bo
     };
     let mut base_frac = 0.0;
     let mut le_r = f.fin_le_radius;
+    // The sweep law's forward weight and the forward and aft face fractions of the chord.
+    let mut faces = (0.5, 0.5, 0.5);
     let thickness_factor = match f.airfoil {
         AIRFOIL_HEXAGONAL => {
             let f1 = if a1.is_nan() { 1.0 / 3.0 } else { a1 };
             let f2 = if a2.is_nan() { 1.0 / 3.0 } else { a2 };
+            faces = (f2 / (f1 + f2), f1, f2);
             1.0 / f1 + 1.0 / f2
         }
         AIRFOIL_NACA => {
@@ -548,16 +681,19 @@ fn section_pressure_cd(f: &FinAero, c: &Conditions, base_cd: f64, wave_shape: bo
             } else {
                 clamp(a1, 0.1, 0.9)
             };
+            faces = (1.0 - m, m, 1.0 - m);
             1.0 / (m * (1.0 - m))
         }
         AIRFOIL_BICONVEX => 16.0 / 3.0,
         AIRFOIL_HEXBLUNTBASE => {
             let f1 = if a1.is_nan() { 1.0 / 3.0 } else { a1 };
             base_frac = 1.0;
+            faces = (1.0, f1, 0.0);
             1.0 / f1
         }
         _ => {
             base_frac = 1.0;
+            faces = (1.0, 1.0, 0.0);
             1.0
         }
     };
@@ -574,11 +710,7 @@ fn section_pressure_cd(f: &FinAero, c: &Conditions, base_cd: f64, wave_shape: bo
             wave = wave12 * (mach - 0.9) / 0.3;
         }
     }
-    wave *= if wave_shape {
-        sweep_wave_factor(f, mach)
-    } else {
-        pow2(f.cos_gamma_lead)
-    };
+    wave *= thickness_wave_sweep_factor(f, mach, tau, wave_shape, faces);
     let base = base_frac * base_cd * tau;
     let mut le = 0.0;
     if le_r > 0.0 && f.mac_length > EPSILON {
