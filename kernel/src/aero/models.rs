@@ -32,7 +32,7 @@ pub enum Term {
     FinInterferenceDrag,
     /// FinSetCalc.sectionPressureCD: drag per airfoil section.
     FinSectionPressure,
-    /// FinSetCalc.thicknessWave and sweepWaveFactor: the transonic peak and the leading-edge fade.
+    /// FinSetCalc.thicknessWave and its thickness-corrected beta: the transonic peak, and the sweep law's beta.
     FinThicknessWave,
     /// SymmetricComponentCalc: Prandtl-Meyer boattail wave drag.
     BoattailWave,
@@ -42,10 +42,15 @@ pub enum Term {
     NoseWaveBeyondTable,
     /// SymmetricComponentCalc.applyStubbyNoseFloor.
     NosePressureFloor,
-    /// RASAeroDragCalculator.turbulentCompressibility: the Van Driest II fade.
+    /// RASAeroDragCalculator.turbulentCompressibility: the fade into a second engineering fit above Mach 3.5.
     FrictionCompressibility,
     /// RASAeroDragCalculator.effectiveBaseCD: the 1.2/M² cap.
     BaseDragCap,
+    /// RASAeroDragCalculator.effectiveBaseCD: the NASA TR R-100 floor, Mach 1.3 to 4.0.
+    BaseDragFloor,
+    /// SymmetricComponentCalc.waveSinphi: an ogive's wave drag from its measured joint slope, the tangent ogive's
+    /// included, in place of upstream's cone of the same length and base.
+    OgiveJointSlope,
 
     // Slots: every other calculation, at the function named.
     /// Body normal force and CP: slender-body CNa and CP for a changing radius (`body::body_cp`).
@@ -101,7 +106,7 @@ pub enum Term {
 impl Term {
     /// Every term, in declaration order.
     #[cfg(test)]
-    pub const ALL: [Term; 37] = [
+    pub const ALL: [Term; 39] = [
         Term::FinNormalForceSupersonic,
         Term::FinBodyInterference,
         Term::FinBodyCarryover,
@@ -115,6 +120,8 @@ impl Term {
         Term::NosePressureFloor,
         Term::FrictionCompressibility,
         Term::BaseDragCap,
+        Term::BaseDragFloor,
+        Term::OgiveJointSlope,
         Term::BodyNormalForce,
         Term::BodyLift,
         Term::BodyFriction,
@@ -159,6 +166,8 @@ impl Term {
                 | Term::NosePressureFloor
                 | Term::FrictionCompressibility
                 | Term::BaseDragCap
+                | Term::BaseDragFloor
+                | Term::OgiveJointSlope
         )
     }
 }
@@ -181,6 +190,8 @@ pub const REGISTRY: &[ModelDef] = &[
             Term::FinBodyCarryover,
             Term::FinInterferenceDrag,
             Term::FinSectionPressure,
+            Term::BaseDragFloor,
+            Term::OgiveJointSlope,
         ],
     },
     ModelDef {
@@ -198,6 +209,8 @@ pub const REGISTRY: &[ModelDef] = &[
             Term::NoseWaveBeyondTable,
             Term::FrictionCompressibility,
             Term::BaseDragCap,
+            Term::BaseDragFloor,
+            Term::OgiveJointSlope,
         ],
     },
     ModelDef {

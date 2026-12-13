@@ -82,7 +82,7 @@ engine-astra/
   dist/                   the built astra-kernel.wasm (not committed)
   goldens/                the writer of kernel/tests/java: engine-java's facade on the JVM (npm run goldens)
   DIVERGENCE.md           every measured difference from OpenRocket, with its bound
-  validation/             the aero scorecards (classic and supersonic)
+  validation/             the aero scorecards (classic and the MMRocket model)
   kernel/                 the Rust crate astra-kernel (cdylib for WASM, rlib for cargo test)
     src/
       lib.rs              the exported functions (astra_*), and the buffer reads behind them (flight, batch, ...)

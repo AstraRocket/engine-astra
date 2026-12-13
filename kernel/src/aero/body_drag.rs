@@ -110,6 +110,15 @@ fn tables() -> &'static Tables {
 }
 
 /// calculateOgiveNoseInterpolator: a cone of the given slope, the M1 to 1.3 bridge then the direct formula.
+/// waveSinphi: the slope the wave drag is built from, upstream's sinphi unless the joint slope replaces it.
+fn wave_sinphi(b: &BodyAero, m: &ModelSet) -> f64 {
+    if m.replaces(Term::OgiveJointSlope) {
+        b.joint_sinphi
+    } else {
+        b.sinphi
+    }
+}
+
 fn ogive_nose_interpolator(param: f64, sinphi: f64) -> Linear {
     let t = tables();
     let mut interpolator = Linear::default();
@@ -152,6 +161,7 @@ impl NoseTable {
             fleeman_n: 0.0,
         };
         let cone_slope = || 1.0 / safe_sqrt(1.0 + 4.0 * pow2(b.fineness));
+        let joint = m.replaces(Term::OgiveJointSlope);
         let mut int1: Option<Linear> = None;
         let mut int2: Option<Linear> = None;
         let mut p = 0.0;
@@ -165,7 +175,8 @@ impl NoseTable {
                 if m.replaces(Term::NoseOgiveWave) && is_nose && param >= 0.35 {
                     table.interpolator = table.fleeman_nose_interpolator(b);
                 } else {
-                    table.interpolator = ogive_nose_interpolator(param, cone_slope());
+                    let slope = if joint { b.joint_sinphi } else { cone_slope() };
+                    table.interpolator = ogive_nose_interpolator(param, slope);
                     table.analytic_nose = true;
                     table.analytic_mul = 0.72 * pow2(param - 0.5) + 0.82;
                 }
@@ -232,7 +243,7 @@ impl NoseTable {
         }
         let min = table.interpolator.x_points()[0];
         let min_value = table.interpolator.value(min);
-        let cd_mach0 = 0.8 * pow2(b.sinphi);
+        let cd_mach0 = 0.8 * pow2(wave_sinphi(b, m));
         let min_deriv = (table.interpolator.value(min + 0.01) - min_value) / 0.01;
         if min_value >= 0.001 && cd_mach0 < min_value - 0.01 && min_deriv > 0.01 {
             let bb = min * min_deriv / (min_value - cd_mach0);
@@ -245,7 +256,8 @@ impl NoseTable {
                 m += 0.05;
             }
         }
-        table.apply_stubby_nose_floor(b, m, min, table_shape);
+        let ogive_shape = b.shape == SHAPE_OGIVE && m.replaces(Term::OgiveJointSlope);
+        table.apply_stubby_nose_floor(b, m, min, table_shape, ogive_shape);
         table
     }
 
@@ -273,9 +285,20 @@ impl NoseTable {
         interp
     }
 
-    /// applyStubbyNoseFloor: a subsonic floor under a stubby table-shape nose.
-    fn apply_stubby_nose_floor(&mut self, b: &BodyAero, m: &ModelSet, min: f64, table_shape: bool) {
-        if !table_shape || b.nose_shape == NOSE_NONE || !m.replaces(Term::NosePressureFloor) {
+    /// applyStubbyNoseFloor: a subsonic floor under a stubby table-shape nose, and, where the joint slope replaces
+    /// upstream's, under a stubby ogive nose at every tabulated Mach.
+    fn apply_stubby_nose_floor(
+        &mut self,
+        b: &BodyAero,
+        m: &ModelSet,
+        min: f64,
+        table_shape: bool,
+        ogive_shape: bool,
+    ) {
+        if !(table_shape || ogive_shape)
+            || b.nose_shape == NOSE_NONE
+            || !m.replaces(Term::NosePressureFloor)
+        {
             return;
         }
         let fineness = b.fineness;
@@ -297,6 +320,14 @@ impl NoseTable {
         }
         if self.interpolator.value(min) < floor {
             self.interpolator.add_point(min, floor);
+        }
+        if ogive_shape {
+            let xs: Vec<f64> = self.interpolator.x_points().to_vec();
+            for x in xs {
+                if self.interpolator.value(x) < floor {
+                    self.interpolator.add_point(x, floor);
+                }
+            }
         }
     }
 
@@ -411,8 +442,8 @@ pub fn pressure_cd(
             if t > 0.0 {
                 coeff = 2.1 * (1.0 - t) + stagnation_cp_max(mach) * t;
             }
-            cd = table.analytic_mul
-                * (coeff * pow2(b.sinphi) + 0.5 * b.sinphi / safe_sqrt(mach * mach - 1.0));
+            let s = wave_sinphi(b, m);
+            cd = table.analytic_mul * (coeff * pow2(s) + 0.5 * s / safe_sqrt(mach * mach - 1.0));
         } else {
             cd = table.interpolator.value(m_end) * (1.59 + 1.83 / (mach * mach))
                 / (1.59 + 1.83 / (m_end * m_end));
@@ -440,6 +471,7 @@ mod tests {
             fineness,
             shape_parameter: param,
             sinphi: 1.0 / f64::sqrt(1.0 + 4.0 * pow2(fineness)),
+            joint_sinphi: 1.0 / f64::sqrt(1.0 + 4.0 * pow2(fineness)),
             frontal_area: PI * pow2(radius),
             ..BodyAero::default()
         }

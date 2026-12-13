@@ -105,15 +105,17 @@ fn body_geometry(t: &mut Tree, c: Id) -> BodyAero {
     let mut shape_parameter = 0.0;
     let mut frontal_area = 0.0;
     let mut sinphi = 0.0;
+    let mut joint_sinphi = 0.0;
     if let Some(s) = transition {
         shape = shape_kind(s);
         shape_parameter = t.tr(c).shape_parameter;
         frontal_area = (PI * (fore_radius * fore_radius - aft_radius * aft_radius)).abs();
         let r = t.get_radius_at(c, 0.99 * length);
+        joint_sinphi = (aft_radius - r) / hypot(aft_radius - r, 0.01 * length);
         sinphi = if shape == SHAPE_OGIVE && shape_parameter == 1.0 {
             0.0
         } else {
-            (aft_radius - r) / hypot(aft_radius - r, 0.01 * length)
+            joint_sinphi
         };
     }
     let mut v = BodyAero {
@@ -127,6 +129,7 @@ fn body_geometry(t: &mut Tree, c: Id) -> BodyAero {
         fineness,
         shape_parameter,
         sinphi,
+        joint_sinphi,
         frontal_area,
         wet_area,
         ..BodyAero::default()
@@ -159,6 +162,7 @@ struct Chords {
     mac_lead: f64,
     cos_gamma: f64,
     cos_gamma_lead: f64,
+    cos_gamma_trail: f64,
     roll_sum: f64,
     root_lead: f64,
     root_trail: f64,
@@ -243,6 +247,7 @@ fn fin_chords(
     let mut mac_span = 0.0;
     let mut cos_gamma = 0.0;
     let mut cos_gamma_lead = 0.0;
+    let mut cos_gamma_trail = 0.0;
     let mut roll_sum = 0.0;
     let mut area = 0.0;
     let radius = t.fin_front(fins).y;
@@ -267,6 +272,11 @@ fn fin_chords(
             if h != 0.0 {
                 cos_gamma_lead += dy / h;
             }
+            let dx = chord_trail[i] - chord_trail[i - 1];
+            let h = hypot(dx, dy);
+            if h != 0.0 {
+                cos_gamma_trail += dy / h;
+            }
         }
     }
     mac_length *= dy;
@@ -285,12 +295,14 @@ fn fin_chords(
     }
     cos_gamma /= last;
     cos_gamma_lead /= last;
+    cos_gamma_trail /= last;
     Chords {
         mac_length,
         mac_span,
         mac_lead,
         cos_gamma,
         cos_gamma_lead,
+        cos_gamma_trail,
         roll_sum,
         root_lead: chord_lead[0],
         root_trail: chord_trail[0],
@@ -330,7 +342,9 @@ fn interference_fin_count(t: &mut Tree, fins: Id) -> Result<usize, String> {
     Ok(count)
 }
 
-/// calculateAfterbodyFactor: body behind the trailing edge, in root chords, for the NACA 1307 carryover weight.
+/// calculateAfterbodyFactor: body behind the trailing edge, in root chords, for the NACA 1307 carryover weight. The
+/// parent's siblings are walked in station order from its aft end: a contiguous part adds its length, an overlapping
+/// one only its length past the body so far, one wholly inside nothing, and the first gap ends the walk.
 fn afterbody_factor(t: &mut Tree, fins: Id) -> f64 {
     let root_chord = t.get_length(fins);
     let parent = match t.parent(fins) {
@@ -338,21 +352,46 @@ fn afterbody_factor(t: &mut Tree, fins: Id) -> f64 {
         _ => return 1.0,
     };
     let fin_top_in_parent = t.get_axial_offset_as(fins, AxialMethod::Top);
-    let mut after_len = jmax(0.0, t.get_length(parent) - (fin_top_in_parent + root_chord));
+    // Signed: negative when the fin root overhangs the parent's aft end.
+    let mut after_len = t.get_length(parent) - (fin_top_in_parent + root_chord);
+    if after_len < 0.0 && after_len > -AFTERBODY_STATION_TOL {
+        after_len = 0.0;
+    }
     if let Some(grand) = t.parent(parent) {
-        let mut after = false;
+        // Stable by fore station: (fore, aft, length).
+        let mut parts: Vec<(f64, f64, f64)> = Vec::new();
         for c in t.children(grand) {
-            if c == parent {
-                after = true;
+            if c == parent || !t.is_symmetric(c) {
                 continue;
             }
-            if after && t.is_symmetric(c) {
-                after_len += t.get_length(c);
+            let f = t.get_position(c).x;
+            let l = t.get_length(c);
+            let mut j = parts.len();
+            while j > 0 && parts[j - 1].0 > f {
+                j -= 1;
+            }
+            parts.insert(j, (f, f + l, l));
+        }
+        let mut body_end = t.get_position(parent).x + t.get_length(parent);
+        for &(fore, aft, len) in &parts {
+            if fore > body_end + AFTERBODY_STATION_TOL {
+                break;
+            }
+            if fore >= body_end - AFTERBODY_STATION_TOL {
+                after_len += len;
+                body_end = jmax(body_end, aft);
+            } else if aft > body_end {
+                after_len += jmax(0.0, aft - body_end);
+                body_end = aft;
             }
         }
     }
+    after_len = jmax(0.0, after_len);
     jmin(1.0, 0.5 + after_len / root_chord)
 }
+
+/// Station tolerance (m) for "flush" and "contiguous" in the afterbody walk.
+const AFTERBODY_STATION_TOL: f64 = 1e-6;
 
 /// calculateCylindricalAfterbodyEnd: flush, equal-radius body tubes in the same assembly count as one cylinder.
 fn cylindrical_afterbody_end(t: &mut Tree, fins: Id, body_tube: Id) -> f64 {
@@ -490,6 +529,7 @@ fn fin_geometry(t: &mut Tree, fins: Id) -> Result<PartGeometry, String> {
         mac_length: chords.mac_length,
         cos_gamma: chords.cos_gamma,
         cos_gamma_lead: chords.cos_gamma_lead,
+        cos_gamma_trail: chords.cos_gamma_trail,
         aspect_ratio,
         body_radius,
         afterbody_factor: afterbody,

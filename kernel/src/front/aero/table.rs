@@ -1,5 +1,5 @@
 //! The aero table and the design's aeroTable: the grid (crate::aero::table, `mach_grid` and `grid`), uniform nodes with
-//! every branch point of the terms inserted and the Mach band below LOW_MACH four times finer, then the kernel's table
+//! every branch point of the terms inserted, the Mach band below LOW_MACH four times finer and BRIDGE_BAND twice as fine, then the kernel's table
 //! over it with direct evaluation beside it. Its interpolation bound is stated for the default steps (`FORCE_BOUND` and
 //! `DRAG_BOUND` there); a coarser grid has a larger one.
 use crate::bytes::{read_at, write_at};
@@ -10,6 +10,9 @@ use core::mem::size_of;
 const MACH_BREAKS: [f64; 7] = [0.05, 0.5, 0.9, 1.0, 1.1, 1.5, 2.0];
 const AOA_BREAKS_DEG: [f64; 4] = [10.0, 17.5, 20.0, 45.0];
 const LOW_MACH: f64 = 0.1;
+/// The supersonic model's fin CNa bridge runs from Mach 0.9 to its top, as low as 1.2, and bends hardest there.
+const BRIDGE_BAND: (f64, f64) = (0.9, 1.5);
+const BRIDGE_REFINE: f64 = 2.0;
 
 /// The steps the stated bound holds for.
 pub const TABLE_MACH_STEP: f64 = 0.01;
@@ -48,6 +51,13 @@ pub fn mach_grid(max: f64, step: f64) -> Vec<f64> {
     while i <= n {
         breaks.push(i * fine);
         i += 1.0;
+    }
+    let band = step / BRIDGE_REFINE;
+    let first = libm::ceil(BRIDGE_BAND.0 / band);
+    let mut k = first;
+    while k * band < BRIDGE_BAND.1 && k * band < max {
+        breaks.push(k * band);
+        k += 1.0;
     }
     breaks.extend_from_slice(&MACH_BREAKS);
     grid(max, step, &breaks)

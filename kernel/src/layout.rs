@@ -23,7 +23,7 @@
 //! order, then each sample's expression figures: an `f64` per expression, sample by sample.
 
 /// Bumped on any change to a struct below; the kernel refuses a buffer written for another version.
-pub const LAYOUT_VERSION: u32 = 17;
+pub const LAYOUT_VERSION: u32 = 19;
 
 /// `ASTR`, little-endian, at the front of every model buffer.
 pub const MODEL_MAGIC: u32 = u32::from_le_bytes(*b"ASTR");
@@ -229,6 +229,8 @@ pub struct BodyAero {
     pub fineness: f64,
     pub shape_parameter: f64,
     pub sinphi: f64,
+    /// The slope over the aft 1 % of the shape, measured for every shape (sinphi zeroes a tangent ogive's).
+    pub joint_sinphi: f64,
     pub frontal_area: f64,
     pub wet_area: f64,
     /// m²: the forward-facing step over the previous active body part, 0 for none.
@@ -274,6 +276,8 @@ pub struct FinAero {
     pub mac_length: f64,
     pub cos_gamma: f64,
     pub cos_gamma_lead: f64,
+    /// The trailing edge's sweep cosine, averaged over the chord stations as cos_gamma_lead is.
+    pub cos_gamma_trail: f64,
     pub aspect_ratio: f64,
     pub body_radius: f64,
     pub afterbody_factor: f64,
@@ -1637,6 +1641,7 @@ mod generate {
                 fineness: f64,
                 shape_parameter: f64,
                 sinphi: f64,
+                joint_sinphi: f64,
                 frontal_area: f64,
                 wet_area: f64,
                 disk_area: f64,
@@ -1657,6 +1662,7 @@ mod generate {
                 mac_length: f64,
                 cos_gamma: f64,
                 cos_gamma_lead: f64,
+                cos_gamma_trail: f64,
                 aspect_ratio: f64,
                 body_radius: f64,
                 afterbody_factor: f64,
