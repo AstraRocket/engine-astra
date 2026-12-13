@@ -1,9 +1,10 @@
 name: CI
 
+# Triggered by `pull_request` ONLY: opening a PR, and every push to a branch that has one open. There is
+# deliberately no `push` trigger, so a push runs CI once, never twice, and a push to a branch with no PR runs
+# nothing. A merge to master runs release.yml, not this.
 on:
   pull_request:
-  push:
-    branches: [dev, master]
 
 permissions:
   contents: read

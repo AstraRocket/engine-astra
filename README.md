@@ -267,7 +267,7 @@ $env:ASTRA_WRITE_GOLDEN = '1'; cargo test --test flight_golden --test batch_gold
 
 ## Before a change counts as done
 
-CI (`.github/workflows/ci.yml`) runs on every pull request into `dev` or `master`, on Linux: `npm run check`, which is `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, then `cargo test` (the unit tests, the goldens, engine-java's goldens and `malformed_input.rs`); then `node build-kernel.mjs --wasm`, so a broken WASM build fails it.
+CI (`.github/workflows/ci.yml`) runs on every pull request (and on every push to a branch with one open), on Linux: `npm run check`, which is `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, then `cargo test` (the unit tests, the goldens, engine-java's goldens and `malformed_input.rs`); then `node build-kernel.mjs --wasm`, so a broken WASM build fails it.
 
 1. **Kernel**: `npm run check` passes (rustfmt, clippy and the tests).
 2. **Build**: `npm run build` has written `dist/astra-kernel.wasm`.
