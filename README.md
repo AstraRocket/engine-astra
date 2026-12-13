@@ -75,7 +75,7 @@ That is 19 to 33 times faster for a flight and 42 to 75 times for a batch. A bat
 
 ```
 engine-astra/
-  package.json            no deps, nothing to install: named entry points for build-kernel.mjs
+  package.json            no deps, nothing to install: named entry points for build-kernel.mjs, and what a release packs
   build-kernel.mjs        test the kernel natively, build the release .wasm into dist/astra-kernel.wasm
   rust-toolchain.toml     the pinned Rust toolchain and WASM target
   .github/workflows/      ci.yml (the kernel check and the WASM build), release.yml (a v<version> tag's release)
@@ -206,7 +206,9 @@ It is not `LAYOUT_VERSION`. That number (below) is the buffer contract between t
 
 Bump the `[package] version` in `kernel/Cargo.toml`, run `npm run build` so `kernel/Cargo.lock` carries it, and merge the change to `master`. That is the whole release.
 
-`.github/workflows/release.yml` runs on every push to `master`. When no release `v<version>` exists for the version in `kernel/Cargo.toml` (for version `0.3.0`, `v0.3.0`), it runs `npm run build` (the tests included), writes `dist/SHA256SUMS` (`sha256sum` format, for `astra-kernel.wasm`), and creates the GitHub release and its tag on that commit, with two assets, `astra-kernel.wasm` and `SHA256SUMS`, at `https://github.com/AstraRocket/engine-astra/releases/download/v<version>/<name>`. The asset names are part of the release: do not rename them. When the release exists already, the workflow does nothing. To retry a release that failed, run the workflow from the Actions tab.
+`.github/workflows/release.yml` runs on every push to `master`. When no release `v<version>` exists for the version in `kernel/Cargo.toml` (for version `0.3.0`, `v0.3.0`), it runs `npm run build` (the tests included), packs the npm tarball, writes `dist/SHA256SUMS` (`sha256sum` format, for the `.wasm` and the tarball), and creates the GitHub release and its tag on that commit, with three assets, `astra-kernel.wasm`, `astrarocket-engine-astra-<version>.tgz` and `SHA256SUMS`, at `https://github.com/AstraRocket/engine-astra/releases/download/v<version>/<name>`. The asset names are part of the release: do not rename them. When the release exists already, the workflow does nothing. To retry a release that failed, run the workflow from the Actions tab.
+
+The tarball is how the simulator takes a release: `web/package.json` there names its URL as a dependency, so `npm ci` installs it. It is `npm pack` of this folder at the release's version (set from `kernel/Cargo.toml`, since `package.json` carries none), holding `dist/astra-kernel.wasm` (`files` in `package.json`) with `package.json`, `README.md` and `LICENSE`. `private` in `package.json` keeps it off the npm registry; it is only ever installed from the release.
 
 ### The buffer layout
 

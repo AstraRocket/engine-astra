@@ -58,11 +58,24 @@ jobs:
         if: steps.version.outputs.released == 'false'
         run: npm run build
 
+      # The npm package the simulator installs from this release's URL: package.json's `files` (the .wasm), at the
+      # Cargo.toml version, which package.json does not carry.
+      - name: Pack the npm tarball
+        if: steps.version.outputs.released == 'false'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          npm pkg set version="${TAG#v}"
+          npm pack --pack-destination dist
+          ls dist
+
       - name: Write SHA256SUMS
         if: steps.version.outputs.released == 'false'
         working-directory: dist
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          sha256sum astra-kernel.wasm > SHA256SUMS
+          sha256sum astra-kernel.wasm "astrarocket-engine-astra-${TAG#v}.tgz" > SHA256SUMS
           cat SHA256SUMS
 
       - name: Create the release and its tag
@@ -71,7 +84,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.version.outputs.tag }}
         run: >-
-          gh release create "$TAG" dist/astra-kernel.wasm dist/SHA256SUMS
+          gh release create "$TAG" dist/astra-kernel.wasm "dist/astrarocket-engine-astra-${TAG#v}.tgz" dist/SHA256SUMS
           --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
           --title "$TAG"
           --notes "astra kernel $TAG, built from ${GITHUB_SHA}. Verify with: sha256sum -c SHA256SUMS"
