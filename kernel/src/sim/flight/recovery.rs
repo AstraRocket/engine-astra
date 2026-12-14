@@ -230,7 +230,8 @@ impl<'a> Flight<'a> {
     /// over. Before the first branch's apogee, its optimum comes from a flight that never deployed.
     pub(super) fn deploy(&mut self, event: &Event, r: &RecoveryEntry) -> Result<(), Failed> {
         // The coast flight forks here, before this deployment changes anything: the flight from launch skips it.
-        let fork = self.forks_coast().then(|| self.fork());
+        // An extended flight flies none: an extension's state cannot be copied, and its optimum delay is NaN.
+        let fork = (!self.extended() && self.forks_coast()).then(|| self.fork());
         if self.stepper == Stepper::Flight && self.thrust_now() > UNDER_THRUST_CONDITION {
             self.add_abort(ABORT_DEPLOY_UNDER_THRUST);
         }
@@ -253,7 +254,10 @@ impl<'a> Flight<'a> {
         self.branch.liftoff = true;
         self.branch.deployed.push(r.id);
         // A separated stage's optimum is never read, so its coast flight is flown only for a live probe's copy.
-        if !self.branch.apogee_reached && (self.finished.is_empty() || self.probe_live()) {
+        if !self.branch.apogee_reached
+            && !self.extended()
+            && (self.finished.is_empty() || self.probe_live())
+        {
             let t = self.coast_apogee(fork)?;
             if self.finished.is_empty() {
                 self.branch.time_to_optimum = t;

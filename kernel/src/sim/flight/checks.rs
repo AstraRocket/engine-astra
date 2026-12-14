@@ -35,13 +35,15 @@ impl Flight<'_> {
             }
             return;
         }
-        self.branch.events.push(FlightEventRow {
+        let row = FlightEventRow {
             kind: Kind::SimWarn as u32,
             source: SOURCE_NONE,
             index: self.warnings.len() as u32,
             reserved: 0,
             time,
-        });
+        };
+        self.branch.events.push(row);
+        self.observe_event(&row);
         self.warnings.push(FlightWarningRow {
             kind,
             source,

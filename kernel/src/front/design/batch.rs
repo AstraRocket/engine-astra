@@ -3,12 +3,16 @@
 //! batch runner (sim::batch) and its row shaped as the contract's BatchSummary (front::sim::batch). The same plan laid
 //! out as the runner's models and samples buffers is what the batch goldens record (tests/batches).
 use super::Design;
-use super::flight::control_fin_name;
+use super::flight::{EventSources, control_fin_name};
 use crate::bytes::write_at;
 use crate::front::sim::batch::{batch_reductions, batch_summary, metric, reduction_code};
+use crate::front::sim::extend::HostExtension;
+use crate::front::sim::observe::HostObserver;
 use crate::front::sim::setup::flight_setup;
 use crate::layout::{BatchHeader, BatchModel, BatchSample, MassBody};
+use crate::sim::extension::extend;
 use crate::sim::flight::{Refused, StageSet};
+use crate::sim::observer::observe;
 use serde_json::{Map, Value};
 
 /// What decides a sample's flight model: the aero models, the aero model's name (which also decides which published
@@ -29,6 +33,8 @@ struct Model {
     bytes: Vec<u8>,
     sets: Result<Vec<StageSet>, u32>,
     structures: Vec<Option<MassBody>>,
+    /// The parts its events name: the rocket, each motor's mount, each stage, each recovery device.
+    sources: EventSources,
 }
 
 /// One sample the kernel flies.
@@ -138,10 +144,13 @@ impl Design {
                         let compiled =
                             self.compile_flight_model(&setup, control.as_deref())
                                 .map(|m| {
+                                    let stages = self.tree.get_stages();
+                                    let sources = m.sources(&self.tree, &stages);
                                     models.push(Model {
                                         sets: crate::read_stage_sets(&m.model),
                                         bytes: m.model,
                                         structures: m.structures,
+                                        sources,
                                     });
                                     models.len() - 1
                                 });
@@ -196,6 +205,19 @@ impl Design {
     /// mode, answering the figures `metrics` asks for and the batch's expressions reduced, or its own error. Err
     /// refuses the whole request: a metric or reduction the contract does not name.
     pub fn batch(&mut self, request: &Value) -> Result<Vec<Value>, String> {
+        self.batch_with(request, 0, 0)
+    }
+
+    /// `batch`, each sample's flight (not its probe's) watched by the host's observer as `observe_flags` (OBSERVE_*)
+    /// asks and extended by the host's extension at the hooks `extend_flags` (EXTEND_*) names; 0 for either does
+    /// without. Watched alone, the answer is `batch`'s to the bit. Extended, each sample that flies says
+    /// `"extended": true`, and no probe flight is flown.
+    pub fn batch_with(
+        &mut self,
+        request: &Value,
+        observe_flags: u32,
+        extend_flags: u32,
+    ) -> Result<Vec<Value>, String> {
         let Plan {
             mut out,
             flights,
@@ -210,7 +232,22 @@ impl Design {
             let m = &models[f.model];
             let (row, figures) = match &m.sets {
                 Ok(sets) => {
-                    crate::sim::batch::sample(sets, &f.options, f.probe.as_deref(), bits, &codes)
+                    let (rocket, mounts, stages, devices) = m.sources.clone();
+                    let extension = HostExtension::new(
+                        rocket.clone(),
+                        mounts.clone(),
+                        stages.clone(),
+                        devices.clone(),
+                        Some(f.sample),
+                    );
+                    let watcher =
+                        HostObserver::new(rocket, mounts, stages, devices, Some(f.sample));
+                    let probe = f.probe.as_deref().filter(|_| extend_flags == 0);
+                    extend(extend_flags, Box::new(extension), || {
+                        observe(observe_flags, Box::new(watcher), || {
+                            crate::sim::batch::sample(sets, &f.options, probe, bits, &codes)
+                        })
+                    })
                 }
                 Err(status) => (
                     crate::sim::batch::refused(&Refused::status(*status)),
@@ -224,6 +261,12 @@ impl Design {
                 places.as_deref(),
                 &m.structures,
             );
+            if extend_flags != 0
+                && m.sets.is_ok()
+                && let Value::Object(o) = &mut out[f.sample]
+            {
+                o.insert("extended".into(), Value::Bool(true));
+            }
         }
         Ok(out)
     }

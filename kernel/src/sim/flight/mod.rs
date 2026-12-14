@@ -51,6 +51,8 @@
 //! | `staging`   | SeparationEvent.isSeparationEvent and the separation that copies a branch                      |
 //! | `recovery`  | deployment's activation and case, and the coast flight for the optimum delay                   |
 //! | `listeners` | `post_step`: the custom expressions' hook, the guide clearance and the rail exit probe         |
+//! | `observe`   | the hooks a host's observer is told at (sim/observer.rs)                                       |
+//! | `extend`    | the hooks a host's extension changes the flight at (sim/extension.rs)                          |
 //! | `tumble`    | `Tumble`                                                                                       |
 //! | `dynamics`  | `Forces`, the flight conditions, forces, thrust and accelerations                              |
 //! | `stepper`   | the stepper's choice, the time step, and the RK4 and RK6 steps                                 |
@@ -61,8 +63,10 @@ mod checks;
 mod dispatch;
 mod dynamics;
 mod entry;
+mod extend;
 mod landing;
 mod listeners;
+mod observe;
 mod record;
 mod recovery;
 mod rules;

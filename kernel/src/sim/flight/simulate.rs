@@ -12,6 +12,7 @@ use crate::layout::{
 };
 use crate::sim::environment::JavaRandom;
 use crate::sim::events::{Event, Kind, Source};
+use crate::sim::extension::{EXTEND_POST_STEP, EXTEND_PRE_STEP};
 use crate::sim::vector::Vec3;
 
 impl Flight<'_> {
@@ -51,6 +52,7 @@ impl Flight<'_> {
             self.first_optimum = self.branch.time_to_optimum;
         }
         self.point_final();
+        self.observe_step();
         if self.branch.rows.is_empty() {
             self.warnings.push(FlightWarningRow {
                 kind: WARN_EMPTY_BRANCH,
@@ -106,6 +108,7 @@ impl Flight<'_> {
             origin_velocity: self.branch.velocity,
             go: true,
         };
+        self.observe_branch();
         self.check_geometry();
         self.laps(false)
     }
@@ -120,10 +123,12 @@ impl Flight<'_> {
             } else {
                 self.handle_events()?
             };
+            self.extension_check()?;
             if !go {
                 return Ok(());
             }
             let old_alt = self.branch.position.z;
+            self.extend_step(EXTEND_PRE_STEP);
             let mut max_step = f64::MAX;
             if let Some(next) = self.branch.queue.peek() {
                 max_step = mmax(next.time - self.branch.time, 0.001);
@@ -134,6 +139,8 @@ impl Flight<'_> {
                 self.step(max_step)?;
             }
             self.post_step();
+            self.extend_step(EXTEND_POST_STEP);
+            self.extension_check()?;
             if self.branch.time.is_nan()
                 || self.branch.position.is_nan()
                 || self.branch.velocity.is_nan()
