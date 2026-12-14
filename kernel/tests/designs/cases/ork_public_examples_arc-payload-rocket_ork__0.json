@@ -31,7 +31,7 @@
        "shapeParameter": 1,
        "shoulderRadius": 0.025,
        "shoulderLength": 0.02032,
-       "shoulderThickness": 0.027622499999999998
+       "shoulderThickness": 0.025
       },
       {
        "type": "bodytube",
