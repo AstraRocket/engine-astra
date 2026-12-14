@@ -202,7 +202,7 @@ The release profile (`kernel/Cargo.toml`) is `opt-level = 3`, `lto`, one codegen
 
 ### The version
 
-astra's version is the `[package] version` in `kernel/Cargo.toml`, and that is its only copy. The release tag carries it (`v<version>`). Bump it by hand when a kernel or front-end change ships that changes what astra computes or flies, then run `npm run build` so `Cargo.lock` carries it. A release is made from that version (below).
+astra's version is the `[package] version` in `kernel/Cargo.toml`, and that is its only copy. The release tag carries it (`v<version>`), and so does the `.wasm` built from it: the kernel writes it into the file as a custom section named `astra_version` (its UTF-8 text, readable without running the kernel), and the `version` call answers it. `build-kernel.mjs` reads the section back from the `.wasm` it built and fails when it does not match `kernel/Cargo.toml`, so no release can carry a `.wasm` that names another version. Bump it by hand when a kernel or front-end change ships that changes what astra computes or flies, then run `npm run build` so `Cargo.lock` carries it. A release is made from that version (below).
 
 It is not `LAYOUT_VERSION`. That number (below) is the buffer contract between the kernel's front end and its hot path, which the recorded buffers in `kernel/tests` carry, bumped on any layout change whether or not a host would see a difference.
 
@@ -233,7 +233,7 @@ The tarball is how the simulator takes a release: `web/package.json` there names
 
 - `astra_design_new(json)` builds a design from `{"tree", "lengthUnit"}` and answers its handle. `astra_design_free(handle)` frees it, and `astra_design_count()` counts the live ones.
 - `astra_design_call(handle, json)` runs one of the design's reads or setters by name, `{"method", "args"}` (`kernel/src/api.rs`).
-- `astra_call(json)` runs a helper that needs no design: `checkExpressions`, `motorStatistics`, `motorSimilarity`, `fairingEnds`, `isLengthUnit`, `attachmentCarriers`, `surfaceBumpFrontalArea`, `aeroTableGrid`, `expressionSymbols`, `storedBits`, `seriesKeys`, and `flightGoldenLine` and `batchGoldenLine` for checking a WASM build against the native goldens.
+- `astra_call(json)` runs a helper that needs no design: `version` (the kernel's version as text, such as `"0.4.1"`), `checkExpressions`, `motorStatistics`, `motorSimilarity`, `fairingEnds`, `isLengthUnit`, `attachmentCarriers`, `surfaceBumpFrontalArea`, `aeroTableGrid`, `expressionSymbols`, `storedBits`, `seriesKeys`, and `flightGoldenLine` and `batchGoldenLine` for checking a WASM build against the native goldens.
 - `astra_standard_pressure(altitude)` takes and returns a plain number.
 
 Each JSON call answers in memory the kernel allocates, with its length stored in front (`astra_answer_size`), freed by `astra_free_answer`. An answer is the JSON's length (`u64`), the JSON (`{"ok": value}` or `{"error": message}`), zeros to 8 bytes, then a flight's series as raw `f64` columns. In the JSON, `{"$num": "NaN" | "Infinity" | "-Infinity" | "-0"}` is a number JSON cannot write, and `{"$f64": [start, length, missing]}` is a column. A trap leaves that instance dead; a host must load a fresh one. Memory the kernel cannot grow to also traps.

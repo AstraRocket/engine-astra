@@ -39,9 +39,55 @@ const buildWasm = () => {
   mkdirSync(distDir, { recursive: true });
   copyFileSync(built, dest);
   const bytes = readFileSync(dest);
+  const version = cargoVersion();
+  const stated = wasmVersion(bytes);
+  if (stated !== version) {
+    console.error(`build-kernel: the .wasm says version ${stated ?? '(none)'}, kernel/Cargo.toml says ${version}`);
+    process.exit(1);
+  }
   const sha256 = createHash('sha256').update(bytes).digest('hex');
-  console.error(`build-kernel: ${bytes.length} bytes, sha256 ${sha256} -> ${dest}`);
+  console.error(`build-kernel: ${version}, ${bytes.length} bytes, sha256 ${sha256} -> ${dest}`);
 };
+
+/** kernel/Cargo.toml's [package] version, which a release is tagged with. */
+function cargoVersion() {
+  const toml = readFileSync(join(kernelDir, 'Cargo.toml'), 'utf8');
+  // The [package] table: from its header to the next table's.
+  const pkg = /^\[package\]$([\s\S]*?)(?=^\[|(?![\s\S]))/m.exec(toml)?.[1] ?? '';
+  const m = /^version\s*=\s*"([^"]+)"/m.exec(pkg);
+  if (!m) {
+    console.error('build-kernel: no [package] version in kernel/Cargo.toml');
+    process.exit(1);
+  }
+  return m[1];
+}
+
+/** The text of the .wasm's `astra_version` custom section (kernel/src/lib.rs), or null when it has none. */
+function wasmVersion(bytes) {
+  const leb = (at) => {
+    let value = 0;
+    let shift = 0;
+    for (;;) {
+      const b = bytes[at++];
+      value += (b & 0x7f) * 2 ** shift;
+      shift += 7;
+      if (b < 0x80) return [value, at];
+    }
+  };
+  let at = 8; // the magic number and the format version
+  while (at < bytes.length) {
+    const id = bytes[at];
+    const [size, start] = leb(at + 1);
+    if (id === 0) {
+      const [length, name] = leb(start);
+      if (Buffer.from(bytes.subarray(name, name + length)).toString('utf8') === 'astra_version') {
+        return Buffer.from(bytes.subarray(name + length, start + size)).toString('utf8');
+      }
+    }
+    at = start + size;
+  }
+  return null;
+}
 
 if (process.argv.includes('--wasm')) {
   buildWasm();

@@ -731,6 +731,7 @@ pub fn helper(method: &str, args: &[Value]) -> Result<Answer, String> {
             num_arg(args, 1, "width", None)?,
             num_arg(args, 2, "height", None)?,
         )),
+        "version" => json!(crate::VERSION),
         "expressionSymbols" => json!(&crate::layout::EXPRESSION_SYMBOLS[..]),
         "seriesKeys" => json!(crate::front::sim::result::series_keys().collect::<Vec<_>>()),
         "storedBits" => {
@@ -1087,6 +1088,8 @@ mod tests {
         assert_eq!(a.json, json!({"error": "Unknown component id: 'nope'"}));
         let a = helper_bytes(br#"{"method":"isLengthUnit","args":["in"]}"#);
         assert_eq!(a.json, json!({"ok": true}));
+        let a = helper_bytes(br#"{"method":"version","args":[]}"#);
+        assert_eq!(a.json, json!({"ok": env!("CARGO_PKG_VERSION")}));
         design_free(h);
     }
 }
