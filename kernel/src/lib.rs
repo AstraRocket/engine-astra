@@ -5,6 +5,26 @@
 //! full, and the batch runner, which flies many samples of one compiled design for their summary figures alone.
 
 pub(crate) mod aero;
+
+/// The kernel's version: kernel/Cargo.toml's, which a release is tagged with. The `version` call answers it.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// The version in the .wasm file itself, as a custom section named `astra_version` holding its UTF-8 text, so a
+/// host or a person can read which release a .wasm is without running it.
+#[cfg(target_arch = "wasm32")]
+#[used]
+#[unsafe(link_section = "astra_version")]
+static VERSION_SECTION: [u8; VERSION.len()] = {
+    let text = VERSION.as_bytes();
+    let mut out = [0u8; VERSION.len()];
+    let mut i = 0;
+    while i < text.len() {
+        out[i] = text[i];
+        i += 1;
+    }
+    out
+};
+
 pub mod api;
 pub(crate) mod bytes;
 pub mod front;
