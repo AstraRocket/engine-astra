@@ -26,8 +26,9 @@ impl Flight<'_> {
         c.set_pitch_rate(0.0);
         c.set_yaw_rate(0.0);
         self.check_structure()?;
-        let (rocket, motor) = self.motors.rocket_mass(self.branch.time);
+        let (mut rocket, motor) = self.motors.rocket_mass(self.branch.time);
         Self::check_motor(&motor)?;
+        self.extend_mass(&k, &mut rocket);
         let gravity = self
             .settings
             .gravity
@@ -86,8 +87,9 @@ impl Flight<'_> {
         store.drag_force = 0.5 * cda * c.atmosphere.density() * air.length2();
         let drag = store.drag_force;
         self.check_structure()?;
-        let (rocket, motor) = self.motors.rocket_mass(self.branch.time);
+        let (mut rocket, motor) = self.motors.rocket_mass(self.branch.time);
         Self::check_motor(&motor)?;
+        self.extend_mass(&self.kinematics(), &mut rocket);
         let store = &mut self.stores[self.slot()];
         store.motor_mass = Some(motor);
         store.rocket_mass = Some(rocket);

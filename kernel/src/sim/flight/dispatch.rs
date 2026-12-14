@@ -22,7 +22,8 @@ impl Flight<'_> {
             .add(Event::bare(Kind::SimAbort, self.branch.time).with_data(cause));
     }
 
-    pub(super) fn record(&mut self, e: &Event) {
+    /// An event as the branch records it.
+    fn event_row(e: &Event) -> FlightEventRow {
         let (source, index) = match e.source {
             Source::None => (SOURCE_NONE, 0),
             Source::Rocket => (SOURCE_ROCKET, 0),
@@ -30,13 +31,19 @@ impl Flight<'_> {
             Source::Stage(s) => (SOURCE_STAGE, s),
             Source::Device(d) => (SOURCE_DEVICE, d),
         };
-        self.branch.events.push(FlightEventRow {
+        FlightEventRow {
             kind: e.kind as u32,
             source,
             index,
             reserved: 0,
             time: e.time,
-        });
+        }
+    }
+
+    pub(super) fn record(&mut self, e: &Event) {
+        let row = Self::event_row(e);
+        self.branch.events.push(row);
+        self.observe_event(&row);
         if self.finished.is_empty()
             && let Some(s) = self.summary.as_mut()
         {
@@ -82,6 +89,10 @@ impl Flight<'_> {
     /// flight forked in the middle of it carries.
     pub(super) fn more_events(&mut self) -> Result<bool, Failed> {
         while let Some(event) = self.next_event() {
+            // SimulationListener.handleFlightEvent: an extension may skip the event.
+            if !self.extend_event(&event, &Self::event_row(&event)) {
+                continue;
+            }
             // The motors this event ignites, each IGNITION at the simulation time plus its delay; a stage a rule
             // lights follows the rule alone.
             let entries = self.motors.entries();

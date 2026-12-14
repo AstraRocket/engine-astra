@@ -73,7 +73,8 @@ pub fn sample(
     if row.status == STATUS_OK
         && let Some(p) = probe
     {
-        let (probed, again) = fly_summary(sets, p, &[]);
+        // The probe flight is no flight of the sample's an observer watches.
+        let (probed, again) = crate::sim::observer::paused(|| fly_summary(sets, p, &[]));
         flown_again |= again;
         if let Err(r) = probed {
             row = refused(&r);

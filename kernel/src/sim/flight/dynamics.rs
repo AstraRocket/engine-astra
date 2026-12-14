@@ -67,7 +67,8 @@ impl Flight<'_> {
         let pressure = self.stores[RK]
             .conditions
             .map_or(f64::NAN, |c| c.atmosphere.pressure);
-        self.motors.thrust_force(self.branch.time, pressure).0
+        let force = self.motors.thrust_force(self.branch.time, pressure).0;
+        self.extend_thrust(&self.kinematics(), pressure, force)
     }
 
     /// calculateFlightConditions at a point, into the store.
@@ -82,7 +83,8 @@ impl Flight<'_> {
         }
         let mut c = self.model.conditions();
         c.set_atmosphere(atmosphere);
-        let wind = self.settings.wind.velocity(k.time, altitude, k.position.z);
+        let mut wind = self.settings.wind.velocity(k.time, altitude, k.position.z);
+        self.extend_wind(k, altitude, &mut wind);
         if wind.iter().any(|v| v.is_nan()) {
             return Err(Failed::with(
                 FAIL_NAN_WIND,
@@ -244,8 +246,9 @@ impl Flight<'_> {
     /// computeAcceleration at a point: the forces into the store, the accelerations out.
     pub(super) fn acceleration(&mut self, k: &Kinematics) -> Result<Derivatives, Failed> {
         self.check_structure()?;
-        let (rocket, motor) = self.motors.rocket_mass(k.time);
+        let (mut rocket, motor) = self.motors.rocket_mass(k.time);
         Self::check_motor(&motor)?;
+        self.extend_mass(k, &mut rocket);
         self.stores[RK].motor_mass = Some(motor);
         self.stores[RK].rocket_mass = Some(rocket);
         if rocket.cm.w < EPSILON {
@@ -263,7 +266,8 @@ impl Flight<'_> {
                 }
             }
         }
-        let forces = self.forces(&c, rocket.cm.x);
+        let mut forces = self.forces(&c, rocket.cm.x);
+        self.extend_aero(k, &c, &mut forces);
         self.stores[RK].forces = Some(forces);
 
         let dyn_p = 0.5 * c.atmosphere.density() * pow2(c.velocity());
@@ -273,6 +277,7 @@ impl Flight<'_> {
         let f_n = forces.non_axial.cn * dyn_p * ref_area;
         let f_side = forces.cside * dyn_p * ref_area;
         let (thrust, correction) = self.motors.thrust_force(k.time, c.atmosphere.pressure);
+        let thrust = self.extend_thrust(k, c.atmosphere.pressure, thrust);
         if thrust.is_nan() {
             return Err(Failed::at(FAIL_NAN_THRUST));
         }

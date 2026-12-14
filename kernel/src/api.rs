@@ -158,6 +158,64 @@ fn bool_arg(args: &[Value], i: usize, what: &str) -> Result<bool, String> {
         .ok_or_else(|| format!("{what} must be a boolean"))
 }
 
+/// A flight's or batch's `observe` argument as OBSERVE_* flags: null watches nothing, `{"events": bool, "steps":
+/// bool}` what it names (front/sim/observe.rs says what the host is told).
+fn observe_arg(args: &[Value], i: usize) -> Result<u32, String> {
+    use crate::sim::observer::{OBSERVE_EVENTS, OBSERVE_STEPS};
+    let v = arg(args, i);
+    if v.is_null() {
+        return Ok(0);
+    }
+    let o = v.as_object().ok_or("observe must be an object or null")?;
+    let flag = |key: &str, bit: u32| -> Result<u32, String> {
+        match o.get(key) {
+            None | Some(Value::Null) => Ok(0),
+            Some(Value::Bool(b)) => Ok(if *b { bit } else { 0 }),
+            Some(_) => Err(format!("observe.{key} must be a boolean")),
+        }
+    };
+    Ok(flag("events", OBSERVE_EVENTS)? | flag("steps", OBSERVE_STEPS)?)
+}
+
+/// A flight's or batch's `extend` argument as EXTEND_* flags: null extends nothing, an object of booleans the hooks
+/// it names (front/sim/extend.rs says what the host is called with).
+fn extend_arg(args: &[Value], i: usize) -> Result<u32, String> {
+    use crate::sim::extension::{
+        EXTEND_AERO, EXTEND_END, EXTEND_EVENT, EXTEND_MASS, EXTEND_POST_STEP, EXTEND_PRE_STEP,
+        EXTEND_START, EXTEND_THRUST, EXTEND_WIND,
+    };
+    let v = arg(args, i);
+    if v.is_null() {
+        return Ok(0);
+    }
+    let o = v.as_object().ok_or("extend must be an object or null")?;
+    let hooks = [
+        ("start", EXTEND_START),
+        ("end", EXTEND_END),
+        ("preStep", EXTEND_PRE_STEP),
+        ("postStep", EXTEND_POST_STEP),
+        ("event", EXTEND_EVENT),
+        ("wind", EXTEND_WIND),
+        ("thrust", EXTEND_THRUST),
+        ("mass", EXTEND_MASS),
+        ("aero", EXTEND_AERO),
+    ];
+    let mut flags = 0;
+    for (key, value) in o {
+        let bit = hooks
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|&(_, b)| b)
+            .ok_or_else(|| format!("extend has no hook {key}"))?;
+        match value {
+            Value::Null | Value::Bool(false) => {}
+            Value::Bool(true) => flags |= bit,
+            _ => return Err(format!("extend.{key} must be a boolean")),
+        }
+    }
+    Ok(flags)
+}
+
 fn opt(v: Option<f64>) -> Value {
     v.map_or(Value::Null, |v| json!(v))
 }
@@ -508,7 +566,13 @@ fn call_on(slot: &mut Slot, method: &str, args: &[Value]) -> Result<Answer, Stri
         "setSupersonicAero" => d.set_supersonic_aero(bool_arg(args, 0, "enabled")?),
         "setStubbyNoseFloor" => d.set_stubby_nose_floor(bool_arg(args, 0, "enabled")?),
         "setLengthUnit" => d.set_length_unit(str_arg(args, 0, "symbol")?),
-        "flight" => return d.flight(&decode(arg(args, 0))).map(Answer::from),
+        "flight" => {
+            let observe = observe_arg(args, 1)?;
+            let extend = extend_arg(args, 2)?;
+            return d
+                .flight_with(&decode(arg(args, 0)), observe, extend)
+                .map(Answer::from);
+        }
         _ => return read(slot, method, args).map(Answer::ok),
     }
     Ok(Answer::ok(Value::Null))
@@ -590,7 +654,11 @@ fn read(slot: &mut Slot, method: &str, args: &[Value]) -> Result<Value, String> 
             let pressure = num_arg(args, 1, "pressurePa", Some(STANDARD_PRESSURE))?;
             motor_state_json(&d.motor_state(time, pressure)?)
         }
-        "batch" => Value::Array(d.batch(&decode(arg(args, 0)))?),
+        "batch" => {
+            let observe = observe_arg(args, 1)?;
+            let extend = extend_arg(args, 2)?;
+            Value::Array(d.batch_with(&decode(arg(args, 0)), observe, extend)?)
+        }
         "flightBuffers" => {
             let b = d.flight_buffers(&decode(arg(args, 0)))?;
             json!({ "model": b.model, "options": b.options, "probe": b.probe })
@@ -664,6 +732,7 @@ pub fn helper(method: &str, args: &[Value]) -> Result<Answer, String> {
             num_arg(args, 2, "height", None)?,
         )),
         "expressionSymbols" => json!(&crate::layout::EXPRESSION_SYMBOLS[..]),
+        "seriesKeys" => json!(crate::front::sim::result::series_keys().collect::<Vec<_>>()),
         "storedBits" => {
             use crate::layout::{
                 STORED_ACCELERATION, STORED_CONDITIONS, STORED_CORIOLIS, STORED_DATA,

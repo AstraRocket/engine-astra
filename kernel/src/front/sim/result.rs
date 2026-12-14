@@ -10,17 +10,18 @@ use crate::layout::{
     ABORT_ACTIVE_LENGTH_ZERO, ABORT_ACTIVE_MASS_ZERO, ABORT_DEPLOY_UNDER_THRUST,
     ABORT_NO_ACTIVE_STAGES, ABORT_NO_CP, ABORT_NO_LIFTOFF, ABORT_NO_MOTORS_DEFINED,
     ABORT_NO_MOTORS_FIRED, ABORT_TUMBLE_UNDER_THRUST, END_ABORT, END_GROUND, END_MAX_TIME,
-    FAIL_BACKWARDS, FAIL_COAST, FAIL_NAN_ACCELERATION, FAIL_NAN_ANGULAR_ACCELERATION,
-    FAIL_NAN_MOTOR_CG, FAIL_NAN_MOTOR_LONGITUDINAL_INERTIA, FAIL_NAN_MOTOR_ROTATIONAL_INERTIA,
-    FAIL_NAN_PRESSURE, FAIL_NAN_RESULT, FAIL_NAN_ROTATION, FAIL_NAN_STRUCTURE_CG,
-    FAIL_NAN_STRUCTURE_LONGITUDINAL_INERTIA, FAIL_NAN_STRUCTURE_ROTATIONAL_INERTIA,
-    FAIL_NAN_TEMPERATURE, FAIL_NAN_THRUST, FAIL_NAN_TIME_STEP, FAIL_NAN_VELOCITY, FAIL_NAN_WIND,
-    FAIL_VALUES_TOO_LARGE, FlightBranchRow, FlightEventRow, FlightHeader, FlightRow,
-    FlightWarningRow, MassBody, SOURCE_DEVICE, SOURCE_MOUNT, SOURCE_ROCKET, SOURCE_STAGE,
-    STATUS_FLIGHT_FAILED, STATUS_OK, WARN_DROGUE_WITHOUT_MAIN, WARN_EARLY_SEPARATION,
-    WARN_EMPTY_BRANCH, WARN_EVENT_AFTER_LANDING, WARN_LARGE_AOA, WARN_LISTED, WARN_MAIN_HIGH_SPEED,
-    WARN_MAIN_LOW_SPEED, WARN_NO_RECOVERY_DEVICE, WARN_RECOVERY_HIGH_SPEED,
-    WARN_RECOVERY_LAUNCH_ROD, WARN_SEPARATION_ORDER, WARN_SEPARATION_UNDER_THRUST,
+    FAIL_BACKWARDS, FAIL_COAST, FAIL_EXTENSION, FAIL_NAN_ACCELERATION,
+    FAIL_NAN_ANGULAR_ACCELERATION, FAIL_NAN_MOTOR_CG, FAIL_NAN_MOTOR_LONGITUDINAL_INERTIA,
+    FAIL_NAN_MOTOR_ROTATIONAL_INERTIA, FAIL_NAN_PRESSURE, FAIL_NAN_RESULT, FAIL_NAN_ROTATION,
+    FAIL_NAN_STRUCTURE_CG, FAIL_NAN_STRUCTURE_LONGITUDINAL_INERTIA,
+    FAIL_NAN_STRUCTURE_ROTATIONAL_INERTIA, FAIL_NAN_TEMPERATURE, FAIL_NAN_THRUST,
+    FAIL_NAN_TIME_STEP, FAIL_NAN_VELOCITY, FAIL_NAN_WIND, FAIL_VALUES_TOO_LARGE, FlightBranchRow,
+    FlightEventRow, FlightHeader, FlightRow, FlightWarningRow, MassBody, SOURCE_DEVICE,
+    SOURCE_MOUNT, SOURCE_ROCKET, SOURCE_STAGE, STATUS_FLIGHT_FAILED, STATUS_OK,
+    WARN_DROGUE_WITHOUT_MAIN, WARN_EARLY_SEPARATION, WARN_EMPTY_BRANCH, WARN_EVENT_AFTER_LANDING,
+    WARN_LARGE_AOA, WARN_LISTED, WARN_MAIN_HIGH_SPEED, WARN_MAIN_LOW_SPEED,
+    WARN_NO_RECOVERY_DEVICE, WARN_RECOVERY_HIGH_SPEED, WARN_RECOVERY_LAUNCH_ROD,
+    WARN_SEPARATION_ORDER, WARN_SEPARATION_UNDER_THRUST,
 };
 use core::mem::size_of;
 use serde_json::{Map, Value, json};
@@ -238,6 +239,7 @@ pub fn failure_message(
         FAIL_NAN_MOTOR_LONGITUDINAL_INERTIA => nan("motorMass.getLongitudinalInertia()", None),
         FAIL_NAN_MOTOR_ROTATIONAL_INERTIA => nan("motorMass.getRotationalInertia()", None),
         // The facade's CoastFailureProbe.MESSAGE: OpenRocket itself stops on a NullPointerException.
+        FAIL_EXTENSION => "Simulation failed: an extension stopped the flight".to_string(),
         FAIL_COAST => "Simulation failed: OpenRocket could not estimate the coast to apogee after a recovery device \
                        deployed before apogee (desktop OpenRocket stops here with a NullPointerException)"
             .to_string(),
@@ -345,6 +347,20 @@ const SERIES_KEYS: [(&str, Column); 70] = [
 /// The named channels.
 const NAMED: usize = 12;
 
+/// Every series key a point has, in the order `series_values` writes them.
+pub fn series_keys() -> impl Iterator<Item = &'static str> {
+    SERIES_KEYS.iter().map(|(key, _)| *key)
+}
+
+/// A point's value of each series in `series_keys`' order, NaN for one not finite, as a series holds it.
+pub fn series_values(row: &FlightRow, out: &mut Vec<f64>) {
+    out.clear();
+    out.extend(SERIES_KEYS.iter().map(|(_, read)| {
+        let v = read(row);
+        if v.is_finite() { v } else { f64::NAN }
+    }));
+}
+
 /// A named channel's series key (time, altitude, and the rest): one the host's backends hand on with NaN for a missing
 /// value, where every other series has null.
 pub fn is_named_series(key: &str) -> bool {
@@ -449,7 +465,7 @@ fn number(v: f64) -> Value {
     if v.is_finite() { json!(v) } else { Value::Null }
 }
 
-fn event(e: &FlightEventRow, who: &FlightSources) -> Value {
+pub(crate) fn event(e: &FlightEventRow, who: &FlightSources) -> Value {
     let mut out = Map::new();
     out.insert(
         "type".into(),
@@ -482,7 +498,7 @@ fn event(e: &FlightEventRow, who: &FlightSources) -> Value {
 }
 
 /// A branch's name: its stage's, or the engine's name for a branch with no active stage.
-fn branch_name(stage: u32, who: &FlightSources) -> String {
+pub(crate) fn branch_name(stage: u32, who: &FlightSources) -> String {
     who.stages.get(stage as usize).map_or_else(
         || tr("BasicEventSimulationEngine.nullBranchName"),
         |s| s.name.clone(),

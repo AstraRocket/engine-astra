@@ -4,7 +4,9 @@
 use super::{Design, reference_length};
 use crate::front::aero::compile::{FlightModelSetup, compile_aero_with};
 use crate::front::aero::warnings::FlightWarningList;
+use crate::front::sim::extend::HostExtension;
 use crate::front::sim::motors::CompiledMotors;
+use crate::front::sim::observe::HostObserver;
 use crate::front::sim::result::{
     EventSource, FlightSources, FlightStopped, ListedWarning, ShapedFlight, failure_message,
     read_flight, shape_flight,
@@ -13,6 +15,8 @@ use crate::front::sim::rules::RuleTargets;
 use crate::front::sim::setup::{FlightSetup, flight_setup, opt};
 use crate::front::tree::{Id, SELECTED, Tree};
 use crate::layout::MassBody;
+use crate::sim::extension::extend;
+use crate::sim::observer::observe;
 use serde_json::Value;
 
 /// Every set of active stages a flight can reach, as flags by stage number, the launch configuration's first. A stage
@@ -68,6 +72,25 @@ pub(super) struct FlightModel {
     listed: FlightWarningList,
     /// Each set's structure, which a failed structure check prints.
     pub(super) structures: Vec<Option<MassBody>>,
+}
+
+/// The parts a flight's events name: the rocket, each motor's mount, each stage, each recovery device.
+pub(super) type EventSources = (String, Vec<EventSource>, Vec<EventSource>, Vec<EventSource>);
+
+impl FlightModel {
+    /// The parts this model's flight names in its events, from the tree it was compiled on and its stages.
+    pub(super) fn sources(&self, t: &Tree, stages: &[Id]) -> EventSources {
+        (
+            t.nodes[t.rocket].b.name.clone(),
+            self.motors
+                .compiled
+                .iter()
+                .map(|c| source(t, c.mount))
+                .collect(),
+            stages.iter().map(|&s| source(t, s)).collect(),
+            self.recovery.iter().map(|&c| source(t, c)).collect(),
+        )
+    }
 }
 
 /// Everything a flight model is compiled from: the design as it stands (its tree whole, the state reads have computed
@@ -291,6 +314,19 @@ impl Design {
     /// every separated stage flown as a branch of its own, recovery, tumbling and warnings included, and the rail exit
     /// probe's rod length when asked for. Err is the message the facade's error envelope carries.
     pub fn flight(&mut self, options: &Value) -> Result<ShapedFlight, String> {
+        self.flight_with(options, 0, 0)
+    }
+
+    /// `flight`, its flight (not the probe's) watched by the host's observer as `observe_flags` (OBSERVE_*) asks and
+    /// extended by the host's extension at the hooks `extend_flags` (EXTEND_*) names; 0 for either does without. Watched
+    /// alone, the answer is `flight`'s to the bit. Extended, it says `"extended": true`, and the rail exit probe's
+    /// flight is not flown: its rod length, when asked for, is NaN.
+    pub fn flight_with(
+        &mut self,
+        options: &Value,
+        observe_flags: u32,
+        extend_flags: u32,
+    ) -> Result<ShapedFlight, String> {
         self.apply_aero(options)?;
         let targets = self.rule_targets();
         let setup = flight_setup(options, &targets)?;
@@ -308,11 +344,6 @@ impl Design {
                 }
             })
         };
-        let out = fly(&setup.options)?;
-        let rail_length = match &setup.probe {
-            Some(p) => Some(fly(p)?.header.rail_length),
-            None => None,
-        };
         let stages = self.tree.get_stages();
         let t = &self.tree;
         let listed = |id: u32| -> Result<ListedWarning, String> {
@@ -329,25 +360,49 @@ impl Design {
                     .collect(),
             })
         };
+        let (rocket, mounts, stages, devices) = m.sources(t, &stages);
+        let watcher = HostObserver::new(
+            rocket.clone(),
+            mounts.clone(),
+            stages.clone(),
+            devices.clone(),
+            None,
+        );
+        let extension = HostExtension::new(
+            rocket.clone(),
+            mounts.clone(),
+            stages.clone(),
+            devices.clone(),
+            None,
+        );
         let who = FlightSources {
-            rocket: t.nodes[t.rocket].b.name.clone(),
-            mounts: m
-                .motors
-                .compiled
-                .iter()
-                .map(|c| source(t, c.mount))
-                .collect(),
-            stages: stages.iter().map(|&s| source(t, s)).collect(),
-            devices: m.recovery.iter().map(|&c| source(t, c)).collect(),
+            rocket,
+            mounts,
+            stages,
+            devices,
             listed: &listed,
         };
-        shape_flight(
+        let out = extend(extend_flags, Box::new(extension), || {
+            observe(observe_flags, Box::new(watcher), || fly(&setup.options))
+        })?;
+        let rail_length = match &setup.probe {
+            Some(_) if extend_flags != 0 => Some(f64::NAN),
+            Some(p) => Some(fly(p)?.header.rail_length),
+            None => None,
+        };
+        let mut shaped = shape_flight(
             &out,
             &who,
             setup.series,
             rail_length,
             setup.expressions.as_ref(),
-        )
+        )?;
+        if extend_flags != 0
+            && let Value::Object(m) = &mut shaped.json
+        {
+            m.insert("extended".into(), Value::Bool(true));
+        }
+        Ok(shaped)
     }
 }
 

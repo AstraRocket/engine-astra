@@ -102,7 +102,7 @@ engine-astra/
         aero/             the compile step: geometry, checkGeometry (check.rs), warnings, units, the model buffer
                           (compile.rs), sweeps, tables
         sim/              flight options (setup.rs) and results (result.rs), batches, motors, motor curves, guides,
-                          rules, lookup tables
+                          rules, lookup tables, the host's observer (observe.rs) and extension (extend.rs)
         expressions/      custom expressions: OpenRocket's formula grammar, checks, and postfix ops for the kernel
       aero/               one module per OpenRocket calculator; models.rs is the alternative model registry
       sim/
@@ -113,12 +113,16 @@ engine-astra/
         summary.rs        FlightData's summary figures, streamed as points arrive
         environment.rs    atmosphere, gravity, wind, java.util.Random
         events.rs         FlightEvent and the event queue (java.util.PriorityQueue's heap)
+        observer.rs       a flight watched as it flies: the hooks' switch, read only
+        extension.rs      a flight extended as it flies: the hooks' switch and what each may change
         mass.rs, geodetic.rs, vector.rs, clock.rs
     tests/
       flight_golden.rs    recorded flights flown natively, held to tests/flights/golden.txt
       batch_golden.rs     recorded batches flown natively, held to tests/batches/golden.txt
       java_goldens.rs     engine-java's recorded answers (tests/java) replayed through the front end
       malformed_input.rs  every entry point fed cut and corrupted buffers: a status, never a panic
+      observer.rs         every .ork design watched: the same answer, and the observer told what it holds
+      extension.rs        every .ork design extended by a hands-off extension: the same answer; each hook's effect
       flights/, batches/  the recorded buffers (*.bin) and each golden.txt
 ```
 
@@ -221,16 +225,49 @@ The tarball is how the simulator takes a release: `web/package.json` there names
 
 ### The kernel's exports
 
-`lib.rs` exports plain `extern "C"` functions; there is no `wasm-bindgen`. A host writes each request into memory from `astra_alloc` and frees it with `astra_free`. The kernel imports one function, `astra_now_ms` from the module `astra`, the host's monotonic clock in milliseconds (`kernel/src/sim/clock.rs`).
+`lib.rs` exports plain `extern "C"` functions; there is no `wasm-bindgen`. A host writes each request into memory from `astra_alloc` and frees it with `astra_free`. The kernel imports five functions from the module `astra`, and a host must supply all five to load it:
+
+- `astra_now_ms()`: the host's monotonic clock in milliseconds (`kernel/src/sim/clock.rs`).
+- `astra_observe_event(json, json_len, values, values_len)` and `astra_observe_step(sample, branch, values, values_len)`: a flight's observer (below). The kernel calls them only for a flight or batch asked to be watched, so a host that never asks can supply functions that do nothing.
+- `astra_extend_message(json, json_len, values, values_len) -> i32` and `astra_extend(hook, branch, values, values_len) -> i32`: a flight's extension (below). The kernel calls them only for a flight or batch asked to be extended, so a host that never asks can supply functions that return 0.
 
 - `astra_design_new(json)` builds a design from `{"tree", "lengthUnit"}` and answers its handle. `astra_design_free(handle)` frees it, and `astra_design_count()` counts the live ones.
 - `astra_design_call(handle, json)` runs one of the design's reads or setters by name, `{"method", "args"}` (`kernel/src/api.rs`).
-- `astra_call(json)` runs a helper that needs no design: `checkExpressions`, `motorStatistics`, `motorSimilarity`, `fairingEnds`, `isLengthUnit`, `attachmentCarriers`, `surfaceBumpFrontalArea`, `aeroTableGrid`, `expressionSymbols`, `storedBits`, and `flightGoldenLine` and `batchGoldenLine` for checking a WASM build against the native goldens.
+- `astra_call(json)` runs a helper that needs no design: `checkExpressions`, `motorStatistics`, `motorSimilarity`, `fairingEnds`, `isLengthUnit`, `attachmentCarriers`, `surfaceBumpFrontalArea`, `aeroTableGrid`, `expressionSymbols`, `storedBits`, `seriesKeys`, and `flightGoldenLine` and `batchGoldenLine` for checking a WASM build against the native goldens.
 - `astra_standard_pressure(altitude)` takes and returns a plain number.
 
 Each JSON call answers in memory the kernel allocates, with its length stored in front (`astra_answer_size`), freed by `astra_free_answer`. An answer is the JSON's length (`u64`), the JSON (`{"ok": value}` or `{"error": message}`), zeros to 8 bytes, then a flight's series as raw `f64` columns. In the JSON, `{"$num": "NaN" | "Infinity" | "-Infinity" | "-0"}` is a number JSON cannot write, and `{"$f64": [start, length, missing]}` is a column. A trap leaves that instance dead; a host must load a fresh one. Memory the kernel cannot grow to also traps.
 
 A host should check on load that the kernel has every export it calls, which also catches a stale cached `.wasm`.
+
+#### Watching a flight
+
+The `flight` and `batch` reads take a second argument, `{"events": bool, "steps": bool}`, to have the flight watched as it flies (`kernel/src/sim/observer.rs`, `kernel/src/front/sim/observe.rs`). Null or absent watches nothing. The observer only reads: a watched flight or batch answers exactly what an unwatched one does (`kernel/tests/observer.rs` holds that on every `.ork` design).
+
+- `astra_observe_event` gets a message as JSON, with a point's values when it has one: `{"message": "begin", "sample", "again"}` when a flight begins, `{"message": "branch", "sample", "branch", "branchName"}` when a branch begins, and `{"message": "event", "sample", "branch", "type", "time", "source"?, "sourceId"?}` for each event, written as the answer writes it, with the branch's last point as it stands then.
+- `astra_observe_step` gets each point the flight stores once it is final, when `steps` asks for them.
+- A point's values are its series in the order the `seriesKeys` helper lists, NaN for one not finite. `sample` is a batch sample's index, null (-1 in `astra_observe_step`) for a flight.
+- Branches come in the order the flight flies them, each separated stage's after the stack's. A branch after the first starts after its separation: the stack's points before it are not stepped again.
+- A coast flight (the optimum delay's) and the rail exit probe's flight are never watched. A batch sample whose streamed summary needs a point it dropped is flown again in full, and begins again with `again` true.
+- A host must not call into the kernel from inside an observer call.
+
+#### Extending a flight
+
+The `flight` and `batch` reads take a third argument naming the hooks a host's extension is called at, each a boolean: `start`, `end`, `preStep`, `postStep`, `event`, `wind`, `thrust`, `mass` and `aero` (`kernel/src/sim/extension.rs`, `kernel/src/front/sim/extend.rs`). They are OpenRocket's SimulationListener hooks. Null, absent, or every hook false extends nothing. What a hook writes back flows into the flight, so an extended flight falls outside the goldens. Its answer says `"extended": true`, as does each batch sample that flew.
+
+- `astra_extend_message` gets these messages as JSON:
+  - `{"message": "start", "sample", "again", "rocket", "stages", "mounts", "devices"}` when a flight begins. `stages` is listed by stage number and `devices` by device id, which is what an action names.
+  - `{"message": "end", "sample", "failed"}` when the flight has ended.
+  - `{"message": "event", ...}` for each event about to be handled (but the ALTITUDE events each step queues), written as the observer's, with the step values.
+- `astra_extend` gets every other hook with its values. The layouts are the constants in `sim/extension.rs`:
+  - Every hook but start and end begins with a point: the time, position, velocity, orientation quaternion and rotation.
+  - The step hooks and the event hook then carry the branch's flags and stage, room for up to 8 actions (end the branch, deploy a device, ignite a stage's motors, separate a stage, each with a delay), and the branch's last stored point in `seriesKeys` order.
+  - A step hook may change the state, all but the time.
+  - `wind`, `thrust`, `mass` and `aero` are called at every evaluation: an RK4 step evaluates four points. They may change the wind, the thrust, the mass with its CG and inertias, and the normal, pitch, side, yaw, roll and drag coefficients. `aero` is called only under the flight stepper, not under recovery or tumbling.
+- The host writes its changes in place and answers 0 to go on, 1 to skip an event, or 2 to stop. A stop fails the flight ("an extension stopped the flight") at the next step, and no hook is called after it but `end`.
+- An extended flight flies neither the coast flight that finds the optimum delay nor the rail exit probe's flight, because an extension's state cannot be copied into them. Where the optimum delay needed the coast flight it is NaN, and a rail length asked for is NaN.
+- A batch sample flown again in full starts again with `again` true.
+- A host must not call into the kernel from inside an extension call. Watching and extending can be asked for in the same call.
 
 The buffer reads behind the API (`flight`, `batch`, `check_model`, `aero_sweep`, ...) are public Rust functions in `lib.rs`, which the native tests call.
 

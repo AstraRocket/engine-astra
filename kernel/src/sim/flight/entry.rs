@@ -35,7 +35,9 @@ impl Flight<'_> {
 
     /// Every branch flown, or why the flight gave no answer.
     fn fly_all(&mut self) -> Result<(), Refused> {
+        self.extend_start();
         let flown = self.simulate();
+        self.extend_end(flown.is_err() || self.missing_set);
         if self.missing_set {
             return Err(Refused::status(STATUS_BAD_INDEX));
         }
@@ -81,6 +83,7 @@ impl Flight<'_> {
 pub fn fly(sets: &[StageSet], options: &[u8]) -> Result<FlightRecord, Refused> {
     let mut flight = Flight::new(sets, options, false, false).map_err(Refused::status)?;
     flight.start_clock();
+    flight.observe_begin();
     flight.run()
 }
 
@@ -123,6 +126,7 @@ pub fn fly_summary(
                 f.reducer = Some(Reducer::new(reductions));
             }
             f.start_clock();
+            f.observe_begin();
             Ok(f.run_summary())
         });
     match streamed {

@@ -73,6 +73,7 @@ impl Flight<'_> {
     /// and so does a batch flight's first branch (`point_final`). A summarized flight keeps only the last point, so
     /// the one before it is dropped.
     fn push_row(&mut self, r: FlightRow) {
+        self.observe_step();
         let n = self.expression_count;
         let evaluating = self.evaluating();
         if let Some(last) = self.branch.rows.last()

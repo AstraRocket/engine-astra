@@ -1180,6 +1180,8 @@ pub const FAIL_NAN_MOTOR_ROTATIONAL_INERTIA: u32 = 18;
 /// FAIL_VALUES_TOO_LARGE pass through as they are): OpenRocket logs it and returns null, and the deployment that asked
 /// for it dereferences the null.
 pub const FAIL_COAST: u32 = 19;
+/// A host's extension stopped the flight (sim/extension.rs): its hook raised.
+pub const FAIL_EXTENSION: u32 = 20;
 
 /// One branch of a flight (a FlightDataBranch): the stage it is named for, how it ended, and its counts. Its rows and
 /// events follow the previous branch's.
