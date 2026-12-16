@@ -11,6 +11,7 @@
   "scripts": {
     "build": "node build-kernel.mjs",
     "check": "node build-kernel.mjs --check",
-    "goldens": "node goldens/run.mjs"
+    "goldens": "node goldens/run.mjs",
+    "goldens:mmrocket": "node goldens/mmrocket.mjs"
   }
 }

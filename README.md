@@ -86,7 +86,8 @@ engine-astra/
   rust-toolchain.toml     the pinned Rust toolchain and WASM target
   .github/workflows/      ci.yml (the kernel check and the WASM build), release.yml (a v<version> tag's release)
   dist/                   the built astra-kernel.wasm (not committed)
-  goldens/                the writer of kernel/tests/java: engine-java's facade on the JVM (npm run goldens)
+  goldens/                the writer of kernel/tests/java: engine-java's facade on the JVM (npm run goldens);
+                          mmrocket.mjs records mmrocket-sim's answers, mmrocket-exceptions.json the known differences
   DIVERGENCE.md           every measured difference from OpenRocket, with its bound
   validation/             the aero scorecards (classic and the MMRocket model)
   kernel/                 the Rust crate astra-kernel (cdylib for WASM, rlib for cargo test)
@@ -126,7 +127,7 @@ engine-astra/
       flight_golden.rs    recorded flights flown natively, held to tests/flights/golden.txt
       batch_golden.rs     recorded batches flown natively, held to tests/batches/golden.txt
       java_goldens.rs     engine-java's recorded answers (tests/java) replayed through the front end
-      mmrocket_model.rs   the MMRocket model's in-line pod bases held to mmrocket-sim's answers (tests/mmrocket)
+      mmrocket_model.rs   the MMRocket model held to mmrocket-sim's own answers (tests/mmrocket)
       malformed_input.rs  every entry point fed cut and corrupted buffers: a status, never a panic
       observer.rs         every .ork design watched: the same answer, and the observer told what it holds
       extension.rs        every .ork design extended by a hands-off extension: the same answer; each hook's effect
@@ -201,6 +202,9 @@ npm run check    # the whole kernel check, as CI runs it: cargo fmt --check, car
 node build-kernel.mjs --wasm   # only the release build into dist/astra-kernel.wasm, no tests
 npm run goldens  # rewrite kernel/tests/java: each design in kernel/tests/designs/cases replayed
                  # through engine-java's facade on the JVM (ENGINE_JAVA when set, else ../engine-java)
+npm run goldens:mmrocket  # record mmrocket-sim's own answers (MMROCKET_SIM when set, else
+                 # ../../mmrocket-sim) into kernel/tests/mmrocket/aero.json and engine-java's validation/,
+                 # with the known differences listed in goldens/mmrocket-exceptions.json
 node goldens/run.mjs --serve <port>   # engine-java's facade on the JVM, answering a host's calls: the host's
                  # tests drive OpenRocket as desktop runs it through this
 ```
@@ -293,7 +297,7 @@ cargo test --test flight_golden     # one suite
 - **`flight_golden.rs`**: each recorded flight in `tests/flights` (a model buffer and an options buffer the front end compiled) flown natively; its whole answer hashed (FNV-1a, the wall-clock computation time left out, and in an answer that flew the failure weight, which only a failure sets) and held line for line to `tests/flights/golden.txt`. The math is deterministic, so a WASM build flying the same buffers prints the same lines (`flightGoldenLine`).
 - **`batch_golden.rs`**: every recorded flight as a one-sample batch gives its flight's summary to the bit, and each recorded batch in `tests/batches` is held to `tests/batches/golden.txt` (its answer hashed the same way, each row that flew without its failure weight). A WASM build prints the same lines (`batchGoldenLine`).
 - **`java_goldens.rs`**: each design in `tests/java` (written by `npm run goldens`) replayed through the front end against engine-java's answers: its refusals word for word, its figures to 1e-12 relative.
-- **`mmrocket_model.rs`**: the MMRocket model's two fixes OpenRocket lacks. The base drag of 15 designs with in-line pods is held to mmrocket-sim v0.249's own answers (`tests/mmrocket`), and a motor lit after launch steps on its thrust curve's points; with the model off both behave as OpenRocket does.
+- **`mmrocket_model.rs`**: the MMRocket model against mmrocket-sim's own recorded answers (`npm run goldens:mmrocket`): the drag, CP and CNa of 249 designs to Mach 5 and the drag of 222 with a nozzle burning, to 1e-6 relative, and 11 flights to 1%. Their forces while turning (CN, Cm, roll, and pitch and yaw damping) are held to 2e-6 in `src/front/aero/mmrocket_forces.rs`, inside the crate because no public call gives them. `goldens/mmrocket-exceptions.json` excepts known differences: roll force and total roll on the 63 designs with canted fins. Then the model's two fixes OpenRocket lacks. The base drag of 15 designs with in-line pods is held to mmrocket-sim v0.249's own answers (`tests/mmrocket`), and a motor lit after launch steps on its thrust curve's points; with the model off both behave as OpenRocket does.
 - **`malformed_input.rs`**: every recorded buffer cut short at many lengths and with each count field set to 0, 1, a large count and `u32::MAX`, handed to every entry point. Each must answer with a status and never panic: in WASM a panic is a trap, which takes the kernel instance down.
 
 ### Re-recording fixtures and goldens

@@ -688,7 +688,7 @@ pub fn rocket_drag_into(
                 parts[n].base = cd;
             }
         } else if p.kind == KIND_FIN {
-            let cd = fin::base_cd(&model.fins[i], base, c.ref_area);
+            let cd = fin::base_cd(&model.fins[i], base, c.ref_area, m);
             if cd > 0.0 {
                 base_total += cd * count;
                 parts[n].base = cd;
