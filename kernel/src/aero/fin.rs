@@ -434,12 +434,12 @@ pub const DIVISIONS: usize = 48;
 /// calculateDampingMoment: roll damping at the conditions' roll rate, chord by chord when the tips stall.
 fn damping_moment(f: &FinAero, chords: &[f64], c: &Conditions) -> f64 {
     let roll_rate = c.roll_rate;
-    if roll_rate.abs() < 0.1 {
+    let velocity = c.velocity();
+    if roll_rate.abs() < 0.1 || velocity < EPSILON {
         return 0.0;
     }
     let mach = c.mach;
     let abs_rate = roll_rate.abs();
-    let velocity = c.velocity();
     if abs_rate * (f.body_radius + f.span) / velocity > 15.0 * PI / 180.0 {
         let mut sum = 0.0;
         for (i, chord) in chords.iter().enumerate().take(DIVISIONS) {

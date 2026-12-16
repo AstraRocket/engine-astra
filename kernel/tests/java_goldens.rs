@@ -88,11 +88,18 @@ struct Flown {
     shifted: usize,
 }
 
+/// Designs whose flight has no settled event list, and how many of its first events are held all the same: the case and
+/// that count. A last-bit change to the input moves the events after them, and drops or adds a TUMBLE, in astra and in
+/// engine-java alike (DIVERGENCE.md, "An unstable sustainer has no settled event list").
+const UNSETTLED_EVENTS: &[(&str, usize)] = &[("fuzz/1-174", 10)];
+
 struct Check<'a> {
     errs: Vec<String>,
     tally: &'a mut Tally,
     /// Figures go to the flight's tally.
     flying: bool,
+    /// UNSETTLED_EVENTS' count for this design, when it is listed.
+    settled: Option<usize>,
 }
 
 impl Check<'_> {
@@ -345,6 +352,10 @@ fn replay(c: &Value, tally: &mut Tally) -> Vec<String> {
         errs: Vec::new(),
         tally,
         flying: false,
+        settled: c["id"].as_str().and_then(|id| {
+            let listed = UNSETTLED_EVENTS.iter().find(|(case, _)| *case == id);
+            listed.map(|(_, n)| *n)
+        }),
     };
     let mut design = None;
     k.answer(
@@ -963,10 +974,14 @@ impl Check<'_> {
     }
 
     fn events(&mut self, what: &str, got: &Value, want: &Value) {
-        let (g, w) = (
+        let (mut g, mut w) = (
             got.as_array().cloned().unwrap_or_default(),
             want.as_array().cloned().unwrap_or_default(),
         );
+        if let Some(n) = self.settled {
+            g.truncate(n);
+            w.truncate(n);
+        }
         if g.len() != w.len() {
             let names = |l: &[Value]| {
                 l.iter()
@@ -1254,9 +1269,9 @@ fn front_end_matches_engine_java() {
     // or area, the tumble and damping geometry, the thrust curve) and is a little off moves thousands of them. The
     // kernel's math is deterministic across hosts (its flight goldens hold native and WASM to the same bytes), so
     // these are today's counts, raised when a change gains.
-    const FLOWN_EXACT: usize = 896_541;
-    const FLOWN_WITHIN: usize = 1_236_386;
-    const FLOWN_SHIFTED: usize = 3_006;
+    const FLOWN_EXACT: usize = 900_925;
+    const FLOWN_WITHIN: usize = 1_239_289;
+    const FLOWN_SHIFTED: usize = 2_936;
     if f.exact < FLOWN_EXACT || f.exact + f.close < FLOWN_WITHIN || f.shifted > FLOWN_SHIFTED {
         failed.push((
             "flights' integrated figures".to_string(),
@@ -1315,6 +1330,7 @@ fn helpers_match_engine_java() {
         errs: Vec::new(),
         tally: &mut tally,
         flying: false,
+        settled: None,
     };
 
     let lists = inputs["checkExpressions"]

@@ -3,6 +3,7 @@
 pub mod check;
 pub mod compile;
 pub mod geometry;
+pub mod inline_pods;
 pub mod sweep;
 pub mod table;
 pub mod units;

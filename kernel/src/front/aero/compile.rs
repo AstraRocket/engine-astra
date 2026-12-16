@@ -8,7 +8,9 @@
 //! model per set of active stages it can reach, each in that configuration.
 use super::check::{check_geometry, has_recovery_device};
 use super::geometry::{PartGeometry, part_geometry};
+use super::inline_pods::InlinePodBases;
 use super::warnings::{FlightWarningList, Warning, WarningSet};
+use crate::aero::models::{ModelSet, Term};
 use crate::bytes::write_at;
 use crate::front::mass_calc::calculate_launch;
 use crate::front::math::{EPSILON, jmax, jmin, pow2};
@@ -98,7 +100,8 @@ fn nozzle_areas(t: &mut Tree) -> Vec<(Id, f64)> {
 }
 
 /// The drag calculator's reads of a body part: its forward step, its exposed base, and whether it ends the airframe.
-fn body_drag_geometry(t: &mut Tree, s: Id, cfg: Cfg, v: &mut BodyAero) {
+/// `pods` is empty unless a model replaces Term::InlinePodBase.
+fn body_drag_geometry(t: &mut Tree, s: Id, cfg: Cfg, pods: &InlinePodBases, v: &mut BodyAero) {
     // calculatePressureCD's step over the previous active body part.
     let mut fore_radius = t.get_fore_radius(s);
     let aft_radius_for_step = t.get_aft_radius(s);
@@ -130,6 +133,8 @@ fn body_drag_geometry(t: &mut Tree, s: Id, cfg: Cfg, v: &mut BodyAero) {
         Some(n) if t.is_component_active(cfg, n) => t.get_fore_radius(n),
         _ => 0.0,
     };
+    let next_radius = pods.cover_radius(t, cfg, s, aft, next_radius);
+    let terminal = pods.wake(t, s).map_or(terminal, |(_, owner)| owner);
     let base_area = if next_radius >= aft {
         0.0
     } else {
@@ -340,6 +345,16 @@ pub fn compile_aero_with(
     }
     let cfg = flight.as_ref().map_or(SELECTED, |f| f.cfg);
     let nozzles = nozzle_areas(t);
+    let model_ids = models
+        .iter()
+        .map(|m| model_id(m))
+        .collect::<Result<Vec<_>, _>>()?;
+    let replaced = ModelSet::from_ids(&model_ids).unwrap_or_default();
+    let pods = if replaced.replaces(Term::InlinePodBase) {
+        InlinePodBases::new(t)
+    } else {
+        InlinePodBases::default()
+    };
     // The calculation's warnings in flight, in the order one evaluation raises them; SUPERSONIC only above Mach 1.1.
     // Under a stability table only the drag calculator's are raised.
     let stability_table = flight.as_ref().is_some_and(|f| f.stability_table);
@@ -375,12 +390,20 @@ pub fn compile_aero_with(
         let (kind, index) = match &g {
             PartGeometry::Body(values) => {
                 let mut v = *values;
-                body_drag_geometry(t, component, cfg, &mut v);
-                let assembly = t.get_assembly(component);
-                v.nozzle_area = nozzles
+                body_drag_geometry(t, component, cfg, &pods, &mut v);
+                let assembly = match pods.wake(t, component) {
+                    Some((stage, _)) => stage,
+                    None => t.get_assembly(component),
+                };
+                // An in-line pod's nozzles come after its stage's, as the flight sums them.
+                let of = |a: Id| nozzles.iter().find(|(n, _)| *n == a).map(|(_, area)| *area);
+                v.nozzle_area = of(assembly).unwrap_or(0.0);
+                for (pod, _) in nozzles
                     .iter()
-                    .find(|(a, _)| *a == assembly)
-                    .map_or(0.0, |(_, area)| *area);
+                    .filter(|(a, _)| pods.wake_stage(*a) == Some(assembly))
+                {
+                    v.nozzle_area += of(*pod).unwrap_or(0.0);
+                }
                 bodies.push(v);
                 body_components.push(component);
                 (KIND_BODY, bodies.len() - 1)
@@ -519,8 +542,18 @@ pub fn compile_aero_with(
             .map_or(NO_PART, |p| p as u32)
     };
     for (i, &c) in body_components.iter().enumerate() {
-        let assembly = t.get_assembly(c);
+        let assembly = match pods.wake(t, c) {
+            Some((stage, _)) => stage,
+            None => t.get_assembly(c),
+        };
         bodies[i].assembly = part_index(assembly);
+    }
+    for (part, compiled) in parts.iter_mut().zip(&compiled_parts) {
+        if part.kind == KIND_ASSEMBLY
+            && let Some(stage) = pods.wake_stage(compiled.component)
+        {
+            part.index = part_index(stage).wrapping_add(1);
+        }
     }
     let motors = if with_motors {
         Some(compile_motors(t, &mut pool, &part_index, cfg)?)
@@ -624,10 +657,6 @@ pub fn compile_aero_with(
             0
         })
         | guide_flags;
-    let model_ids = models
-        .iter()
-        .map(|m| model_id(m))
-        .collect::<Result<Vec<_>, _>>()?;
     let motor_tables = usize::from(motors.is_some());
     let size = size_of::<ModelHeader>()
         + model_ids.len() * size_of::<ModelEntry>()

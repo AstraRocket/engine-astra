@@ -28,3 +28,18 @@ What astra translated from each mmrocket-sim review into its own terms. What the
 - **Rule:** where upstream OpenRocket and mmrocket-sim disagree, the classic model follows upstream and the MMRocket model follows mmrocket-sim.
 - **Translated:** a new term, `Term::OgiveJointSlope`, which `rogersKbf` and `supersonicAero` replace. Under it an ogive builds its wave drag from `joint_sinphi`, the measured slope over the aft 1 % (a new `BodyAero` field, layout version 19), in place of upstream's cone of the same length and base and its zero for a tangent ogive (`wave_sinphi` and `NoseTable::build` in `kernel/src/aero/body_drag.rs`). With it and `NosePressureFloor`, an ogive nose takes the stubby-nose floor at every tabulated Mach.
 - **Held to engine-java:** the Java goldens were rewritten and every aero figure matches to 1.1e-12. The recorded batch answers moved on seven rockets and were re-recorded; the flight goldens did not move. astra's scorecards match engine-java's, 29 classic and 79 MMRocket of 178.
+
+## Body base level, linear pitch and yaw damping, and the boat-tail base (2026-12-15)
+
+- **Translated:** two new terms and one that was a slot. `Term::BodyBaseLevel` holds an exposed body base below Mach 1.05 to the measured level, and `Term::BoatTailBase` scales the base behind a tail of 16° or less above Mach 1.05 (both in `drag::body_base_cd`). `Term::PitchYawDamping` now has a replacement that adds the linear rotary damping after the capped quadratic term (`damping::linear_damping_moment`). `rogersKbf` replaces `BodyBaseLevel` and `PitchYawDamping`; `supersonicAero` replaces all three. Classic replaces none of them.
+- **Translated:** the damping needs the sum of CNa, CNa·x and CNa·x² over every instance, which the non-axial pass now keeps (`CnaMoments` in `kernel/src/aero/mod.rs`). No layout moved.
+- **Held to engine-java:** the Java goldens were rewritten. The 221 designs that fly neither flag kept every answer; the designs that moved fly one, and every aero figure matches to 1.1e-12. One unstable sustainer's late events differ, as they do between OpenRocket's own builds ([DIVERGENCE.md](./DIVERGENCE.md), "An unstable sustainer has no settled event list"). The eight recorded batch answers moved and were re-recorded; the flight goldens did not move.
+- **Scorecard:** astra scores 29 classic and 89 MMRocket of 217, as engine-java does.
+
+## In-line pod bases and a late motor's curve points (2026-12-15)
+
+- **Rule:** mmrocket-sim makes both fixes in every model. Both faults are stock OpenRocket's, so astra makes them only on `rogersKbf` and `supersonicAero`, and Classic keeps OpenRocket's behavior.
+- **Translated:** `Term::InlinePodBase` takes its effect when the model is compiled (`kernel/src/front/aero/inline_pods.rs`): what covers a base on a centerline with in-line pods is found by station. The aftmost base takes the nozzle area of its stage and those pods: such a pod's part row names the stage its nozzles exhaust with (`AeroPart.index`, 0 until now for every assembly), so the layout version stays 19.
+- **Translated:** `Term::CurvePointTime` queues a motor's thrust curve points from its ignition (`kernel/src/sim/flight/dispatch.rs`). It is not an aerodynamic calculation, but it goes with the models.
+- **Held to mmrocket-sim:** `kernel/tests/mmrocket_model.rs` holds 15 designs' base drag, power off and on, to the answers of mmrocket-sim v0.249's shipped engine within 1e-14.
+- **Goldens:** three designs' Java goldens moved and three recorded batches, all with the flags on and a motor lit after launch. The flight goldens did not move.

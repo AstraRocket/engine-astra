@@ -831,4 +831,17 @@ mod tests {
         );
         assert_eq!(backwards(-2.0), "Stepping backwards in time, timestep=-2.0");
     }
+
+    /// No recorded design reaches this one since OpenRocket stopped a rail button at the nose tip giving a NaN drag.
+    #[test]
+    fn prints_a_nan_acceleration_as_the_steppers_do() {
+        assert_eq!(
+            failure_message(
+                crate::layout::FAIL_NAN_ACCELERATION,
+                [f64::NAN, f64::NAN, f64::NAN, f64::NAN],
+                &[]
+            ),
+            "BUG: Simulation resulted in not-a-number (NaN) value for params.a, please report a bug, c=(NaN,NaN,NaN)"
+        );
+    }
 }
