@@ -36,3 +36,10 @@ tasks.register('goldens', JavaExec) {
         project.findProperty('goldenOut') ?: "${tests}/java",
     ]
 }
+
+// engine-java's facade on the JVM for a host's tests: run.mjs --serve <port>.
+tasks.register('serve', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'astra.ServeMain'
+    args = [project.findProperty('servePort') ?: '']
+}

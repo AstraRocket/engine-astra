@@ -4,6 +4,7 @@
 use super::record::Failed;
 use super::{Flight, Stepper, UNDER_THRUST_CONDITION};
 use crate::aero::math::jmax;
+use crate::aero::models::Term;
 use crate::layout::{
     ABORT_NO_LIFTOFF, ABORT_NO_MOTORS_FIRED, ABORT_TUMBLE_UNDER_THRUST, END_ABORT, END_MAX_TIME,
     FlightEventRow, NO_STAGE, SOURCE_DEVICE, SOURCE_MOUNT, SOURCE_NONE, SOURCE_ROCKET,
@@ -159,7 +160,16 @@ impl Flight<'_> {
                     self.record(&event);
                     let stage = i64::from(self.mount_stage(motor));
                     let curve = self.motors.curve(motor);
+                    let from_ignition = self.model.models.replaces(Term::CurvePointTime);
                     for &point in curve.time_points() {
+                        let point = if from_ignition {
+                            event.time + point
+                        } else {
+                            point
+                        };
+                        if from_ignition && point < self.branch.time {
+                            continue;
+                        }
                         self.branch.queue.add(Event::new(
                             Kind::Altitude,
                             point,

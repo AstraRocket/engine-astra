@@ -170,7 +170,7 @@ impl Model {
             KIND_TUBE_FIN => Some(self.tube_fins.len()),
             KIND_LUG => Some(self.lugs.len()),
             KIND_BUTTON => Some(self.buttons.len()),
-            KIND_ASSEMBLY => Some(usize::MAX),
+            KIND_ASSEMBLY => Some(self.parts.len() + 1),
             _ => None,
         };
         let parts_ok = self
@@ -272,6 +272,23 @@ pub struct RocketForces {
     pub parts: Vec<PartForces>,
 }
 
+/// RASAeroStabilityCalculator's sums over every copy of every part: CNa, CNa x and CNa x², x from the nose tip.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct CnaMoments {
+    pub s0: f64,
+    pub s1: f64,
+    pub s2: f64,
+}
+
+impl CnaMoments {
+    /// addLinearDamping.
+    fn add(&mut self, cna: f64, x: f64) {
+        self.s0 += cna;
+        self.s1 += cna * x;
+        self.s2 += cna * x * x;
+    }
+}
+
 /// The whole rocket's non-axial sums, merged part by part as AerodynamicForces.merge merges them.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct NonAxial {
@@ -283,6 +300,8 @@ pub struct NonAxial {
     pub croll: f64,
     pub roll_force: f64,
     pub roll_damp: f64,
+    /// What the linear rotary damping reads.
+    pub cna_moments: CnaMoments,
 }
 
 impl NonAxial {
@@ -380,6 +399,7 @@ pub fn non_axial_into(
                 + inst.rotation_xz * gz
                 + inst.translate_x;
             // The copy's CP moved into the rocket's frame; a tiny lift weight can leave the part's own CP stored.
+            total.cna_moments.add(gw, x_abs);
             let (ax, aw) = set_cp_over((sx, sw), x_abs, gw);
             // setCm(CN * getCP().getX() / refLength), the CP read back from what was just stored.
             let cm = f.cn * get_cp(ax, aw).0 / c.ref_length;
@@ -655,7 +675,14 @@ pub fn rocket_drag_into(
                     let excluded = math::jmin(nozzle, total_component_area);
                     area_scale = (total_component_area - excluded) / total_component_area;
                 }
-                let cd = base * area * area_scale / c.ref_area;
+                let coefficient = drag::body_base_cd(
+                    base,
+                    mach,
+                    b,
+                    m.replaces(Term::BodyBaseLevel),
+                    m.replaces(Term::BoatTailBase),
+                );
+                let cd = coefficient * area * area_scale / c.ref_area;
                 base_total += count * cd;
                 body_base += count * cd;
                 parts[n].base = cd;
@@ -979,5 +1006,7 @@ mod tests {
             c.set_mach(mach);
             assert!(rocket_forces_at(&m, &c).parts[1].roll_damp.is_finite());
         }
+        c.set_mach(0.0);
+        assert_eq!(rocket_forces_at(&m, &c).parts[1].roll_damp, 0.0);
     }
 }

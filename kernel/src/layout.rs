@@ -153,6 +153,8 @@ pub const KIND_ASSEMBLY: u32 = 5;
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct AeroPart {
     pub kind: u32,
+    /// The part's row in its kind's table. For an assembly, 0, or one more than the part-table index of the stage an
+    /// in-line pod's nozzles exhaust with (a model that replaces Term::InlinePodBase).
     pub index: u32,
     /// The instance map's copies of the part (pods multiply them).
     pub active_instances: u32,

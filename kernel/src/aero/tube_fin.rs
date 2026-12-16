@@ -4,7 +4,7 @@ use super::Forces;
 use super::conditions::Conditions;
 use super::cp_pos::cp_pos;
 use super::fin::stall_angle;
-use super::math::{EPSILON, clamp, equals, mmin, pow2};
+use super::math::{EPSILON, clamp, equals, jmin, mmin, pow2};
 use crate::layout::{ButtonAero, TubeFinAero};
 
 /// One tube's CP (x in the set's frame, weight CNa), CN and roll.
@@ -21,8 +21,12 @@ pub fn tube_fin_forces(t: &TubeFinAero, c: &Conditions) -> Forces {
     if c.aoa > stall {
         roll_force *= clamp(1.0 - (c.aoa - stall) / (stall / 2.0), 0.0, 1.0);
     }
-    let roll_damp =
-        (t.body_radius + t.outer_radius) * c.roll_rate / c.velocity() * cna / c.ref_length;
+    let velocity = c.velocity();
+    let roll_damp = if velocity < EPSILON {
+        0.0
+    } else {
+        (t.body_radius + t.outer_radius) * c.roll_rate / velocity * cna / c.ref_length
+    };
     let cn = cna * mmin(c.aoa, stall);
     Forces {
         cp_x: x,
@@ -53,14 +57,16 @@ pub fn tube_pressure_cd(t: &Tube, c: &Conditions, stagnation: f64, base: f64) ->
     }
     let mut tube_cd = 0.0;
     if t.inner_area > EPSILON {
-        let rho = c.atmosphere.density();
         let re = v * t.diameter / c.atmosphere.kinematic_viscosity();
-        let f = 0.25
-            / pow2(libm::log10(
+        if re > 0.0 {
+            // Swamee-Jain, its argument held below 1 so the logarithm cannot reach 0 at a very low Reynolds number.
+            let arg = jmin(
                 t.epsilon / (3.7 * t.diameter) + 5.74 / libm::pow(re, 0.9),
-            ));
-        let deltap = f * (t.length * rho * pow2(v)) / (2.0 * t.diameter);
-        tube_cd = 2.0 * (deltap * t.inner_area) / (rho * pow2(v) * t.inner_area);
+                0.5,
+            );
+            let f = 0.25 / pow2(libm::log10(arg));
+            tube_cd = f * t.length / t.diameter;
+        }
     }
     (tube_cd * t.inner_area + 0.7 * (stagnation + base) * t.frontal_area) / c.ref_area
 }
@@ -138,11 +144,19 @@ pub fn button_pressure_cd(
     let outer_area = button_ht * b.outer_diameter;
     let notch_area = (b.outer_diameter - b.inner_diameter) * b.inner_height;
     let ref_area = outer_area - notch_area;
+    if b.instance_count == 0 || button_ht < EPSILON || ref_area < EPSILON {
+        return 0.0;
+    }
     let mut cd_mul = 0.0;
     if c.mach > EPSILON {
         for &x in positions.iter().take(b.instance_count as usize) {
-            let rex = c.velocity() * x / c.atmosphere.kinematic_viscosity();
-            let del = 0.37 * x / libm::pow(rex, 0.2);
+            let mut del = 0.0;
+            if x > 0.0 {
+                let rex = c.velocity() * x / c.atmosphere.kinematic_viscosity();
+                if rex > 0.0 {
+                    del = 0.37 * x / libm::pow(rex, 0.2);
+                }
+            }
             let mach = if button_ht > del {
                 (button_ht - 0.5 * del) * c.mach / button_ht
             } else {
@@ -225,5 +239,83 @@ mod tests {
             8.786395072609939E-4 * 1.0 * area / 0.002
         );
         assert!(interpolate_list(&CD_DOMAIN, &CD_RANGE, 200.0).is_nan());
+    }
+
+    #[test]
+    fn a_tube_fin_at_zero_airspeed_has_no_roll_damping() {
+        let t = TubeFinAero {
+            outer_radius: 0.012,
+            body_radius: 0.012,
+            chord: 0.05,
+            aspect_ratio: 0.48,
+            cna: 0.003,
+            ..TubeFinAero::default()
+        };
+        let mut c = Conditions::new(0.024, 0.00045);
+        c.set_mach(0.0);
+        for rate in [0.0, 10.0, -10.0] {
+            c.set_roll_rate(rate);
+            assert_eq!(tube_fin_forces(&t, &c).roll_damp, 0.0, "{rate}");
+        }
+        c.set_mach(0.1);
+        assert!(tube_fin_forces(&t, &c).roll_damp < 0.0);
+    }
+
+    #[test]
+    fn a_bore_stays_finite_where_the_friction_formula_has_its_pole() {
+        let mut c = Conditions::new(0.05, 0.002);
+        let bore = Tube {
+            length: 0.05,
+            diameter: 0.005,
+            inner_area: 2e-5,
+            frontal_area: 1e-5,
+            epsilon: 60e-6,
+        };
+        // The Reynolds number where the formula's argument is 1, and its logarithm 0.
+        let relative = bore.epsilon / (3.7 * bore.diameter);
+        let pole = libm::pow(5.74 / (1.0 - relative), 1.0 / 0.9);
+        let at_pole =
+            pole * c.atmosphere.kinematic_viscosity() / bore.diameter / c.atmosphere.mach_speed();
+        let largest = 0.25 / pow2(libm::log10(0.5)) * bore.length / bore.diameter;
+        let ring = 0.7 * 1.12 * bore.frontal_area;
+        for share in [0.01, 0.5, 0.99, 1.0, 1.01, 2.0] {
+            c.set_mach(at_pole * share);
+            assert!(c.mach > 0.0);
+            let cd = tube_pressure_cd(&bore, &c, 1.0, 0.12);
+            let limit = (largest * bore.inner_area + ring) / c.ref_area;
+            assert!(cd > 0.0 && cd <= limit * (1.0 + 1e-12), "{share}: {cd}");
+        }
+    }
+
+    #[test]
+    fn a_button_at_or_ahead_of_the_nose_tip_meets_the_free_stream() {
+        let b = ButtonAero {
+            instance_count: 1,
+            total_height: 0.008,
+            outer_diameter: 0.011,
+            inner_diameter: 0.006,
+            inner_height: 0.004,
+            ..ButtonAero::default()
+        };
+        let mut c = Conditions::new(0.05, 0.002);
+        c.set_mach(0.5);
+        let area = 0.008 * 0.011 - (0.011 - 0.006) * 0.004;
+        let free = interpolate_list(&CD_DOMAIN, &CD_RANGE, 0.5) * area / 0.002;
+        for x in [0.0, -0.05] {
+            let cd = button_pressure_cd(&b, &[x], &c, 1.0);
+            assert!((cd - free).abs() < 1e-12, "{x}: {cd}, {free}");
+        }
+        assert!(button_pressure_cd(&b, &[0.2], &c, 1.0) < free);
+        let flat = ButtonAero {
+            total_height: 0.0,
+            inner_height: 0.0,
+            ..b
+        };
+        assert_eq!(button_pressure_cd(&flat, &[0.2], &c, 1.0), 0.0);
+        let none = ButtonAero {
+            instance_count: 0,
+            ..b
+        };
+        assert_eq!(button_pressure_cd(&none, &[], &c, 1.0), 0.0);
     }
 }

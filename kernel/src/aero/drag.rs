@@ -2,6 +2,7 @@
 //! supersonic flag: skin friction, roughness, stagnation and base pressure, and the axial share of the drag.
 use super::interp::{Poly, eval};
 use super::math::{clamp, jmax, jmin, pow2, safe_sqrt};
+use crate::layout::BodyAero;
 use core::f64::consts::PI;
 
 /// calculateFrictionCoefficient: the skin-friction coefficient at a Reynolds number, smooth or rough finish.
@@ -135,6 +136,48 @@ pub fn effective_base_cd(mach: f64, capped: bool, floored: bool) -> f64 {
     cd
 }
 
+/// Where the measured subsonic body-base level rejoins 0.25/M, and where the boat-tail cube law starts.
+const BODY_BASE_JOIN_MACH: f64 = 1.05;
+const BODY_BASE_LEVEL: f64 = 0.136;
+const BOAT_TAIL_FULL_MACH: f64 = 1.2;
+/// Math.toDegrees as java.lang.Math defines it.
+const RADIANS_TO_DEGREES: f64 = 57.29577951308232;
+/// The steepest boat tail the cube law reaches, with a tolerance for rounded inch and metric dimensions.
+const BOAT_TAIL_MAX_DEG: f64 = 16.0 + 1e-3;
+
+/// bodyBaseCD: an exposed body base's coefficient from the shared one. Replaced (Term::BodyBaseLevel), below Mach 1.05
+/// it is at most the level of NACA and NASA base measurements: 0.136 to Mach 0.9, then linear to 0.25/1.05. Replaced
+/// (Term::BoatTailBase), above Mach 1.05 the base behind a part narrowing at a chord angle of 16° or less scales by
+/// its aft over fore radius, the cube law of NSWC TR 81-156 eq. 18, blended in to Mach 1.2.
+pub fn body_base_cd(base: f64, mach: f64, b: &BodyAero, level: bool, boat_tail: bool) -> f64 {
+    if mach < BODY_BASE_JOIN_MACH {
+        if !level {
+            return base;
+        }
+        let measured = if mach <= 0.9 {
+            BODY_BASE_LEVEL
+        } else {
+            BODY_BASE_LEVEL + (0.25 / 1.05 - BODY_BASE_LEVEL) * (mach - 0.9) / 0.15
+        };
+        return jmin(base, measured);
+    }
+    let (fore, aft) = (b.fore_radius, b.aft_radius);
+    // A zero-length part is a disk, with no taper.
+    if !boat_tail
+        || !(mach > BODY_BASE_JOIN_MACH)
+        || b.length == 0.0
+        || !(aft < fore)
+        || libm::atan2(fore - aft, b.length) * RADIANS_TO_DEGREES > BOAT_TAIL_MAX_DEG
+    {
+        return base;
+    }
+    let w = jmin(
+        1.0,
+        (mach - BODY_BASE_JOIN_MACH) / (BOAT_TAIL_FULL_MACH - BODY_BASE_JOIN_MACH),
+    );
+    base * (1.0 + w * (aft / fore - 1.0))
+}
+
 /// BarrowmanDragCalculator's axialDragPoly1 and axialDragPoly2: the axial share of the drag below and above 17°.
 fn axial_polys() -> &'static (Vec<f64>, Vec<f64>) {
     static POLYS: std::sync::OnceLock<(Vec<f64>, Vec<f64>)> = std::sync::OnceLock::new();
@@ -217,6 +260,37 @@ mod tests {
             friction_coefficient(true, 0.1, 1.0e5, false),
             1.328 / f64::sqrt(1.0e5)
         );
+    }
+
+    #[test]
+    fn a_body_base_takes_the_measured_level_and_a_gentle_boat_tail_the_cube_law() {
+        let tail = |length: f64| BodyAero {
+            fore_radius: 0.05,
+            aft_radius: 0.04,
+            length,
+            ..BodyAero::default()
+        };
+        let cd = |mach: f64, b: &BodyAero, level: bool, boat_tail: bool| {
+            body_base_cd(base_cd(mach), mach, b, level, boat_tail)
+        };
+        let gentle = tail(0.1);
+        // Off, the shared coefficient everywhere.
+        for mach in [0.3, 0.9, 1.0, 1.05, 1.2, 3.0] {
+            assert_eq!(cd(mach, &gentle, false, false), base_cd(mach));
+        }
+        // The level: OpenRocket's own where that is lower, 0.136 to Mach 0.9, rejoining at Mach 1.05.
+        assert_eq!(cd(0.3, &gentle, true, true), base_cd(0.3));
+        assert_eq!(cd(0.9, &gentle, true, true), 0.136);
+        assert!((cd(1.05 - 1e-12, &gentle, true, true) - 0.25 / 1.05).abs() < 1e-9);
+        // The cube law: whole from Mach 1.2, half way at Mach 1.125, only within 16 degrees, never a disk.
+        assert_eq!(cd(1.05, &gentle, true, true), base_cd(1.05));
+        assert!((cd(1.125, &gentle, true, true) / base_cd(1.125) - 0.9).abs() < 1e-12);
+        assert!((cd(2.0, &gentle, true, true) / base_cd(2.0) - 0.8).abs() < 1e-12);
+        assert_eq!(cd(2.0, &gentle, true, false), base_cd(2.0));
+        let at = |deg: f64| tail(0.01 / libm::tan(deg * PI / 180.0));
+        assert!(cd(2.0, &at(16.0), true, true) < base_cd(2.0));
+        assert_eq!(cd(2.0, &at(16.1), true, true), base_cd(2.0));
+        assert_eq!(cd(2.0, &tail(0.0), true, true), base_cd(2.0));
     }
 
     #[test]

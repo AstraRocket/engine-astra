@@ -51,6 +51,18 @@ pub enum Term {
     /// SymmetricComponentCalc.waveSinphi: an ogive's wave drag from its measured joint slope, the tangent ogive's
     /// included, in place of upstream's cone of the same length and base.
     OgiveJointSlope,
+    /// RASAeroDragCalculator.bodyBaseCD: the measured level of an exposed body base below Mach 1.05.
+    BodyBaseLevel,
+    /// RASAeroDragCalculator.bodyBaseCD: the cube-law base behind a gentle boat tail above Mach 1.05.
+    BoatTailBase,
+    /// Pitch and yaw damping moments (`damping::damping_moments`): RASAeroStabilityCalculator.linearDampingMoment added.
+    PitchYawDamping,
+    /// RASAeroDragCalculator.baseCoverRadius and wakeNozzleArea: the bases of a centerline with in-line pods, by station
+    /// (`front::aero::inline_pods`, at compile time).
+    InlinePodBase,
+    /// BasicEventSimulationEngine's thrust curve points queued from a motor's ignition, where upstream queues them at
+    /// the motor's own times (`sim::flight::dispatch`). Not an aerodynamic calculation, but it goes with the models.
+    CurvePointTime,
 
     // Slots: every other calculation, at the function named.
     /// Body normal force and CP: slender-body CNa and CP for a changing radius (`body::body_cp`).
@@ -99,14 +111,12 @@ pub enum Term {
     BasePressure,
     /// The axial share of the drag at angle of attack (`drag::axial_cd`).
     AxialDrag,
-    /// Pitch and yaw damping moments (`damping::damping_moments`).
-    PitchYawDamping,
 }
 
 impl Term {
     /// Every term, in declaration order.
     #[cfg(test)]
-    pub const ALL: [Term; 39] = [
+    pub const ALL: [Term; 43] = [
         Term::FinNormalForceSupersonic,
         Term::FinBodyInterference,
         Term::FinBodyCarryover,
@@ -122,6 +132,11 @@ impl Term {
         Term::BaseDragCap,
         Term::BaseDragFloor,
         Term::OgiveJointSlope,
+        Term::BodyBaseLevel,
+        Term::BoatTailBase,
+        Term::PitchYawDamping,
+        Term::InlinePodBase,
+        Term::CurvePointTime,
         Term::BodyNormalForce,
         Term::BodyLift,
         Term::BodyFriction,
@@ -145,7 +160,6 @@ impl Term {
         Term::StagnationPressure,
         Term::BasePressure,
         Term::AxialDrag,
-        Term::PitchYawDamping,
     ];
 
     /// Whether the term's call site asks the selected set, so a model naming it changes what is computed.
@@ -168,6 +182,11 @@ impl Term {
                 | Term::BaseDragCap
                 | Term::BaseDragFloor
                 | Term::OgiveJointSlope
+                | Term::BodyBaseLevel
+                | Term::BoatTailBase
+                | Term::PitchYawDamping
+                | Term::InlinePodBase
+                | Term::CurvePointTime
         )
     }
 }
@@ -192,6 +211,10 @@ pub const REGISTRY: &[ModelDef] = &[
             Term::FinSectionPressure,
             Term::BaseDragFloor,
             Term::OgiveJointSlope,
+            Term::BodyBaseLevel,
+            Term::PitchYawDamping,
+            Term::InlinePodBase,
+            Term::CurvePointTime,
         ],
     },
     ModelDef {
@@ -211,6 +234,11 @@ pub const REGISTRY: &[ModelDef] = &[
             Term::BaseDragCap,
             Term::BaseDragFloor,
             Term::OgiveJointSlope,
+            Term::BodyBaseLevel,
+            Term::BoatTailBase,
+            Term::PitchYawDamping,
+            Term::InlinePodBase,
+            Term::CurvePointTime,
         ],
     },
     ModelDef {

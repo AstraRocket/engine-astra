@@ -61,15 +61,21 @@ flowchart TD
 
 ## Performance
 
-Measured in Node on one worker against engine-java's WASM build, the faster OpenRocket build; each cell is astra / engine-java:
+Measured in Node on one worker against engine-java's WASM and JavaScript builds, on 2026-12-15 with kernel 0.5.0, from one run:
 
-| design                      | one flight     | 100-sample batch | 1000-sample batch |
-| --------------------------- | -------------- | ---------------- | ----------------- |
-| a-simple-model-rocket       | 2.6 ms / 85 ms | 0.22 s / 16.4 s  | 2.2 s / 160 s     |
-| dual-parachute-deployment   | 2.9 ms / 89 ms | 0.18 s / 10.8 s  | 1.7 s / 109 s     |
-| two-stage-high-power-rocket | 4.5 ms / 87 ms | 0.26 s / 11.0 s  | 2.6 s / 109 s     |
+| design                      | test          | astra  | engine-java WASM | engine-java JavaScript |
+| --------------------------- | ------------- | ------ | ---------------- | ---------------------- |
+| a-simple-model-rocket       | one flight    | 4.7 ms | 85 ms            | 237 ms                 |
+|                             | 100 flights   | 0.24 s | 16.0 s           | 45.4 s                 |
+|                             | 1,000 flights | 2.4 s  | 155 s            | 452 s                  |
+| dual-parachute-deployment   | one flight    | 4.5 ms | 89 ms            | 226 ms                 |
+|                             | 100 flights   | 0.19 s | 11.2 s           | 28.7 s                 |
+|                             | 1,000 flights | 1.9 s  | 116 s            | 292 s                  |
+| two-stage-high-power-rocket | one flight    | 6.8 ms | 88 ms            | 229 ms                 |
+|                             | 100 flights   | 0.28 s | 12.6 s           | 31.2 s                 |
+|                             | 1,000 flights | 2.9 s  | 115 s            | 347 s                  |
 
-That is 19 to 33 times faster for a flight and 42 to 75 times for a batch. A batch gains the most because the kernel compiles each design once, flies every sample in one call and records no series, only the summary figures asked for.
+Against WASM, that is 13 to 20 times faster for a flight and 40 to 66 times for a batch. Against JS, the fallback where a browser cannot run the WASM build, it is 34 to 51 times for a flight and 110 to 187 times for a batch. engine-java's WASM is itself 2.5 to 3 times faster than its JS. `npm run bench:astra -- --or` in the simulator's `web/` times all three. A batch gains the most because the kernel compiles each design once, flies every sample in one call and records no series, only the summary figures asked for.
 
 ## Layout
 
@@ -120,6 +126,7 @@ engine-astra/
       flight_golden.rs    recorded flights flown natively, held to tests/flights/golden.txt
       batch_golden.rs     recorded batches flown natively, held to tests/batches/golden.txt
       java_goldens.rs     engine-java's recorded answers (tests/java) replayed through the front end
+      mmrocket_model.rs   the MMRocket model's in-line pod bases held to mmrocket-sim's answers (tests/mmrocket)
       malformed_input.rs  every entry point fed cut and corrupted buffers: a status, never a panic
       observer.rs         every .ork design watched: the same answer, and the observer told what it holds
       extension.rs        every .ork design extended by a hands-off extension: the same answer; each hook's effect
@@ -194,6 +201,8 @@ npm run check    # the whole kernel check, as CI runs it: cargo fmt --check, car
 node build-kernel.mjs --wasm   # only the release build into dist/astra-kernel.wasm, no tests
 npm run goldens  # rewrite kernel/tests/java: each design in kernel/tests/designs/cases replayed
                  # through engine-java's facade on the JVM (ENGINE_JAVA when set, else ../engine-java)
+node goldens/run.mjs --serve <port>   # engine-java's facade on the JVM, answering a host's calls: the host's
+                 # tests drive OpenRocket as desktop runs it through this
 ```
 
 `dist/` is not committed.
@@ -233,7 +242,7 @@ The tarball is how the simulator takes a release: `web/package.json` there names
 
 - `astra_design_new(json)` builds a design from `{"tree", "lengthUnit"}` and answers its handle. `astra_design_free(handle)` frees it, and `astra_design_count()` counts the live ones.
 - `astra_design_call(handle, json)` runs one of the design's reads or setters by name, `{"method", "args"}` (`kernel/src/api.rs`).
-- `astra_call(json)` runs a helper that needs no design: `version` (the kernel's version as text, such as `"0.4.1"`), `checkExpressions`, `motorStatistics`, `motorSimilarity`, `fairingEnds`, `isLengthUnit`, `attachmentCarriers`, `surfaceBumpFrontalArea`, `aeroTableGrid`, `expressionSymbols`, `storedBits`, `seriesKeys`, and `flightGoldenLine` and `batchGoldenLine` for checking a WASM build against the native goldens.
+- `astra_call(json)` runs a helper that needs no design: `version` (the kernel's version as text, such as `"0.5.0"`), `checkExpressions`, `motorStatistics`, `motorSimilarity`, `fairingEnds`, `isLengthUnit`, `attachmentCarriers`, `surfaceBumpFrontalArea`, `aeroTableGrid`, `expressionSymbols`, `storedBits`, `seriesKeys`, and `flightGoldenLine` and `batchGoldenLine` for checking a WASM build against the native goldens.
 - `astra_standard_pressure(altitude)` takes and returns a plain number.
 
 Each JSON call answers in memory the kernel allocates, with its length stored in front (`astra_answer_size`), freed by `astra_free_answer`. An answer is the JSON's length (`u64`), the JSON (`{"ok": value}` or `{"error": message}`), zeros to 8 bytes, then a flight's series as raw `f64` columns. In the JSON, `{"$num": "NaN" | "Infinity" | "-Infinity" | "-0"}` is a number JSON cannot write, and `{"$f64": [start, length, missing]}` is a column. A trap leaves that instance dead; a host must load a fresh one. Memory the kernel cannot grow to also traps.
@@ -284,6 +293,7 @@ cargo test --test flight_golden     # one suite
 - **`flight_golden.rs`**: each recorded flight in `tests/flights` (a model buffer and an options buffer the front end compiled) flown natively; its whole answer hashed (FNV-1a, the wall-clock computation time left out, and in an answer that flew the failure weight, which only a failure sets) and held line for line to `tests/flights/golden.txt`. The math is deterministic, so a WASM build flying the same buffers prints the same lines (`flightGoldenLine`).
 - **`batch_golden.rs`**: every recorded flight as a one-sample batch gives its flight's summary to the bit, and each recorded batch in `tests/batches` is held to `tests/batches/golden.txt` (its answer hashed the same way, each row that flew without its failure weight). A WASM build prints the same lines (`batchGoldenLine`).
 - **`java_goldens.rs`**: each design in `tests/java` (written by `npm run goldens`) replayed through the front end against engine-java's answers: its refusals word for word, its figures to 1e-12 relative.
+- **`mmrocket_model.rs`**: the MMRocket model's two fixes OpenRocket lacks. The base drag of 15 designs with in-line pods is held to mmrocket-sim v0.249's own answers (`tests/mmrocket`), and a motor lit after launch steps on its thrust curve's points; with the model off both behave as OpenRocket does.
 - **`malformed_input.rs`**: every recorded buffer cut short at many lengths and with each count field set to 0, 1, a large count and `u32::MAX`, handed to every entry point. Each must answer with a status and never panic: in WASM a panic is a trap, which takes the kernel instance down.
 
 ### Re-recording fixtures and goldens
@@ -322,7 +332,7 @@ CI (`.github/workflows/ci.yml`) runs on every pull request (and on every push to
 
 ## Extension points
 
-- **An alternative aero model.** Every aerodynamic calculation is already a `Term` in `kernel/src/aero/models.rs`, named for the function that holds it (37: 13 with a replacement, 24 slots). To replace a slot, write the alternative beside its function, branch on `m.replaces(Term::X)` at that call site and list it in `Term::has_replacement`; a test refuses a model that names a term with none. Then add an entry to `REGISTRY`, with its id as a `MODEL_*` constant in `layout.rs`. Each term asks the selected set whether it is replaced. In the front end, map its name to that id in `model_id` (`kernel/src/front/aero/compile.rs`) and add the name to `AERO_MODEL_NAMES` (`kernel/src/front/design.rs`); the design selects it by name.
+- **An alternative aero model.** Every aerodynamic calculation is already a `Term` in `kernel/src/aero/models.rs`, named for the function that holds it (43: 20 with a replacement, 23 slots). To replace a slot, write the alternative beside its function, branch on `m.replaces(Term::X)` at that call site and list it in `Term::has_replacement`; a test refuses a model that names a term with none. Then add an entry to `REGISTRY`, with its id as a `MODEL_*` constant in `layout.rs`. Each term asks the selected set whether it is replaced. In the front end, map its name to that id in `model_id` (`kernel/src/front/aero/compile.rs`) and add the name to `AERO_MODEL_NAMES` (`kernel/src/front/design.rs`); the design selects it by name.
 - **A named aerodynamic model.** A model a host selects by name (`setAeroModel`) is a set of those term replacements: its term list goes in `aero_model_terms` (`kernel/src/front/design.rs`).
 - **A design read or helper.** Most new work is a method or helper in `kernel/src/api.rs`'s JSON dispatch, which needs no new export.
 - **A kernel export.** A new `extern "C"` function goes in `lib.rs`; a host calls it by that name. A new buffer read gets its struct in `layout.rs` and a case in `malformed_input.rs`.

@@ -7,6 +7,7 @@ use crate::aero::conditions::Conditions;
 use crate::aero::damping::damping_moments;
 use crate::aero::drag::{axial_cd, lookup_axial_cd};
 use crate::aero::math::{EPSILON, hypot, pow2};
+use crate::aero::models::Term;
 use crate::aero::{DragTotals, NonAxial, PartForces, non_axial_into, rocket_drag_into};
 use crate::layout::{
     ABORT_ACTIVE_MASS_ZERO, FAIL_NAN_ACCELERATION, FAIL_NAN_ANGULAR_ACCELERATION,
@@ -134,6 +135,12 @@ impl Flight<'_> {
                 self.nozzle_areas[i] = self.motors.assembly_nozzle_area(i as u32);
             }
         }
+        // An in-line pod's nozzles exhaust with its stage's (AeroPart.index).
+        for (i, part) in self.model.parts.iter().enumerate() {
+            if part.kind == KIND_ASSEMBLY && part.index != 0 {
+                self.nozzle_areas[part.index as usize - 1] += self.nozzle_areas[i];
+            }
+        }
         Ok(c)
     }
 
@@ -156,6 +163,7 @@ impl Flight<'_> {
                 croll: 0.0,
                 roll_force: 0.0,
                 roll_damp: 0.0,
+                ..NonAxial::default()
             };
             (non_axial, 0.0, 0.0)
         } else {
@@ -168,6 +176,10 @@ impl Flight<'_> {
                 non_axial.cm,
                 non_axial.cn,
                 cg_x,
+                self.model
+                    .models
+                    .replaces(Term::PitchYawDamping)
+                    .then_some(&non_axial.cna_moments),
             );
             (non_axial, pitch, yaw)
         };
