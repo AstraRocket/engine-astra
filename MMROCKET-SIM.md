@@ -43,3 +43,10 @@ What astra translated from each mmrocket-sim review into its own terms. What the
 - **Translated:** `Term::CurvePointTime` queues a motor's thrust curve points from its ignition (`kernel/src/sim/flight/dispatch.rs`). It is not an aerodynamic calculation, but it goes with the models.
 - **Held to mmrocket-sim:** `kernel/tests/mmrocket_model.rs` holds 15 designs' base drag, power off and on, to the answers of mmrocket-sim v0.249's shipped engine within 1e-14.
 - **Goldens:** three designs' Java goldens moved and three recorded batches, all with the flags on and a motor lit after launch. The flight goldens did not move.
+
+## An airfoil section's base drag, and mmrocket-sim's own answers (2026-12-16)
+
+- **Held to mmrocket-sim:** `kernel/tests/mmrocket_model.rs` holds the MMRocket model to the answers of mmrocket-sim v0.249's shipped engine: the drag, CP and CNa of 249 designs to Mach 5 and the drag of 222 with a nozzle burning within 1e-6, and 11 flights within 1%. `kernel/src/front/aero/mmrocket_forces.rs` holds CN, Cm, roll, and pitch and yaw damping within 2e-6. `npm run goldens:mmrocket` records them.
+- **Known difference, excepted since 2026-12-16:** roll forcing and total roll on the 63 designs with canted fins, listed in `goldens/mmrocket-exceptions.json` until mmrocket-sim takes the newer OpenRocket. A listed figure that matches again fails the check until it is taken out. `fin_set_terms` uses newer OpenRocket's wing-incidence factor on both models, as engine-java does, where mmrocket-sim uses `1 + tau`; its forcing is 1.2 to 1.8 times ours.
+- **Fixed:** a fin with an airfoil section was charged its cross section's base drag (`fin::base_cd`) on top of `section_pressure_cd`, which already holds the section's base. engine-java had the same fault, so its goldens agreed. `Term::FinSectionPressure` now leaves `base_cd` at zero for such a fin. Classic is unchanged.
+- **Goldens:** six designs' Java goldens moved, each with a sectioned fin and a flag on. The flight and batch goldens did not move.

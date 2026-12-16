@@ -627,9 +627,10 @@ pub fn pressure_cd(f: &FinAero, c: &Conditions, stagnation: f64, base: f64, m: &
     cd
 }
 
-/// FinSetCalc.calculateComponentBaseCD: the trailing edge, square full and rounded half.
-pub fn base_cd(f: &FinAero, base: f64, ref_area: f64) -> f64 {
-    if f.fin_area < EPSILON {
+/// FinSetCalc.calculateComponentBaseCD: the trailing edge, square full and rounded half. An airfoil section's base is in
+/// `section_pressure_cd`.
+pub fn base_cd(f: &FinAero, base: f64, ref_area: f64, m: &ModelSet) -> f64 {
+    if f.fin_area < EPSILON || (f.airfoil != AIRFOIL_NONE && m.replaces(Term::FinSectionPressure)) {
         return 0.0;
     }
     let mut cd = 0.0;

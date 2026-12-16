@@ -1,5 +1,10 @@
-//! The MMRocket model's two fixes that OpenRocket does not have, held to mmrocket-sim's own answers, and OpenRocket's
-//! behavior with the model off: the bases of a centerline with in-line pods, and a late motor's thrust curve points.
+//! The MMRocket model held to mmrocket-sim's own answers, and its two fixes that OpenRocket does not have against
+//! OpenRocket's behavior with the model off: the bases of a centerline with in-line pods, and a late motor's thrust
+//! curve points.
+//!
+//! `mmrocket/aero.json` holds each design and the drag, CP and CNa mmrocket-sim's shipped engine gives it on its
+//! Supersonic model, its drag with a nozzle's motor burning, and the flights of those both engines give one mass and
+//! CG, written by goldens/mmrocket.mjs. Its forces on a turning rocket are held in src/front/aero/mmrocket_forces.rs.
 //!
 //! `mmrocket/inline_pod_bases.json` holds each design and the base drag mmrocket-sim v0.249's shipped engine gives it
 //! on its Supersonic model, power off and on, at `machs`. Its designs carry no fins: the two engines book a fin's base
@@ -44,6 +49,182 @@ fn bases(d: &mut Design, mach_max: f64) -> (Vec<f64>, Vec<f64>) {
     let s = d.aero_sweep(&options).expect("a sweep");
     let numbers = |v: &[Option<f64>]| v.iter().map(|x| x.expect("a number")).collect();
     (numbers(&s.power_off.base), numbers(&s.power_on.base))
+}
+
+/// Relative, just above the largest difference between the engines that is not the model's (6e-7).
+const AERO_LIMIT: f64 = 1e-6;
+
+#[test]
+fn drag_cp_and_cna_match_mmrocket_sim() {
+    let recorded: Value =
+        serde_json::from_str(include_str!("mmrocket/aero.json")).expect("the answers");
+    let designs = recorded["designs"].as_array().expect("designs");
+    let mut failed = Vec::new();
+    for case in designs {
+        let mut d = build_design(&case["tree"]).expect("a design");
+        d.set_aero_model("mmrocket").expect("the model");
+        let mut most = (0.0, String::new());
+        for want in case["answers"].as_array().expect("answers") {
+            let mut options = recorded["sweep"].clone();
+            options["aoaDeg"] = want["aoaDeg"].clone();
+            let s = d.aero_sweep(&options).expect("a sweep");
+            for (name, got) in [("cd", &s.power_off.total), ("cp", &s.cp), ("cna", &s.cna)] {
+                let want_row = want[name].as_array().expect("a row");
+                assert_eq!(got.len(), want_row.len(), "{}", case["id"]);
+                for (i, (g, w)) in got.iter().zip(want_row).enumerate() {
+                    let w = w.as_f64();
+                    let off = match (*g, w) {
+                        (None, None) => 0.0,
+                        (Some(g), Some(w)) => (g - w).abs() / w.abs().max(1e-3),
+                        _ => f64::INFINITY,
+                    };
+                    if off > most.0 {
+                        let at = format!("{name} at Mach {:?}, {} deg", s.machs[i], want["aoaDeg"]);
+                        most = (off, format!("{at}: {g:?}, mmrocket-sim {w:?}"));
+                    }
+                }
+            }
+        }
+        if most.0 > AERO_LIMIT {
+            failed.push(format!(
+                "{}: {} ({:.1e} relative)",
+                case["id"], most.1, most.0
+            ));
+        }
+    }
+    assert!(
+        failed.is_empty(),
+        "{} of {} designs differ from mmrocket-sim:\n{}",
+        failed.len(),
+        designs.len(),
+        failed.join("\n")
+    );
+}
+
+/// Each design's drag with one motor burning in each recorded mount, its stage's nozzle half as wide.
+#[test]
+fn drag_with_a_nozzle_burning_matches_mmrocket_sim() {
+    let recorded: Value =
+        serde_json::from_str(include_str!("mmrocket/aero.json")).expect("the answers");
+    let row = |v: &Value| -> Vec<f64> {
+        let row = v.as_array().expect("a row").iter();
+        row.map(|x| x.as_f64().expect("a number")).collect()
+    };
+    let spec = &recorded["nozzleMotor"];
+    let mut options = recorded["sweep"].clone();
+    options["aoaDeg"] = json!(0);
+    let mut failed = Vec::new();
+    let mut held = 0;
+    for case in recorded["designs"].as_array().expect("designs") {
+        let Some(burning) = case.get("burning") else {
+            continue;
+        };
+        held += 1;
+        let nozzles = burning["nozzles"].as_array().expect("nozzles");
+        let mut tree = case["tree"].clone();
+        for stage in tree["components"].as_array_mut().expect("stages") {
+            if let Some(n) = nozzles.iter().find(|n| n["stage"] == stage["id"]) {
+                stage["nozzleExitDiameter"] = n["exit"].clone();
+            }
+        }
+        let mut d = build_design(&tree).expect("a design");
+        d.set_aero_model("mmrocket").expect("the model");
+        for n in nozzles {
+            let m = motor(
+                &row(&spec["times"]),
+                &row(&spec["thrusts"]),
+                &row(&spec["masses"]),
+                n["diameter"].as_f64().expect("a diameter"),
+                spec["length"].as_f64().expect("a length"),
+            );
+            d.set_motor_by_id(n["mount"].as_str().expect("a mount"), &m)
+                .expect("a motor");
+        }
+        let s = d.aero_sweep(&options).expect("a sweep");
+        let want = row(&burning["cd"]);
+        assert_eq!(s.power_on.total.len(), want.len(), "{}", case["id"]);
+        for (i, (g, w)) in s.power_on.total.iter().zip(want).enumerate() {
+            let g = g.unwrap_or(f64::INFINITY);
+            if (g - w).abs() > AERO_LIMIT * w.abs().max(1e-3) {
+                let mach = s.machs[i];
+                failed.push(format!(
+                    "{} at Mach {mach:?}: {g}, mmrocket-sim {w}",
+                    case["id"]
+                ));
+            }
+        }
+    }
+    assert!(held > 0);
+    assert!(
+        failed.is_empty(),
+        "drag with a nozzle burning that differs from mmrocket-sim:\n{}",
+        failed.join("\n")
+    );
+}
+
+/// Relative: the two OpenRocket versions' own flight code moves these flights by up to 0.55%.
+const FLIGHT_LIMIT: f64 = 0.01;
+
+#[test]
+fn flights_match_mmrocket_sim() {
+    let recorded: Value =
+        serde_json::from_str(include_str!("mmrocket/aero.json")).expect("the answers");
+    let set = &recorded["flight"];
+    let options = json!({
+        "launchRodLength": set["rodLength"], "launchRodAngle": set["rodAngle"],
+        "windAverage": set["windAverage"], "windStdDeviation": set["windStdDeviation"],
+        "timeStep": set["timeStep"], "maxTime": set["maxTime"]
+    });
+    let mut failed = Vec::new();
+    let mut flown = 0;
+    for case in recorded["designs"].as_array().expect("designs") {
+        let Some(want) = case.get("flight") else {
+            continue;
+        };
+        flown += 1;
+        let mut d = build_design(&case["tree"]).expect("a design");
+        for call in want["calls"].as_array().expect("calls") {
+            let mount = call[1].as_str().expect("a mount");
+            if call[0] == "setMotorIgnitionById" {
+                let event = call[2].as_str().expect("an event");
+                d.set_motor_ignition_by_id(mount, event, call[3].as_f64().unwrap_or(0.0))
+                    .expect("an ignition");
+                continue;
+            }
+            let m = &call[2];
+            let row = |key: &str| -> Vec<f64> {
+                let row = m[key].as_array().expect("a row").iter();
+                row.map(|x| x.as_f64().expect("a number")).collect()
+            };
+            let number = |key: &str| m[key].as_f64().expect("a number");
+            let mut input = motor(
+                &row("times"),
+                &row("thrusts"),
+                &row("masses"),
+                number("diameter"),
+                number("length"),
+            );
+            input.cg_x = number("cgX");
+            input.ejection_delay = number("ejectionDelay");
+            d.set_motor_by_id(mount, &input).expect("a motor");
+        }
+        d.set_aero_model("mmrocket").expect("the model");
+        let flight = d.flight(&options).expect("a flight").expanded();
+        for (name, w) in want["want"].as_object().expect("figures") {
+            let w = w.as_f64().expect("a number");
+            let g = flight["summary"][name].as_f64().unwrap_or(f64::NAN);
+            let off = (g / w - 1.0).abs();
+            if off.is_nan() || off > FLIGHT_LIMIT {
+                failed.push(format!("{}: {name} {g}, mmrocket-sim {w}", case["id"]));
+            }
+        }
+    }
+    assert!(flown > 0);
+    assert!(
+        failed.is_empty(),
+        "flights that differ from mmrocket-sim:\n{}",
+        failed.join("\n")
+    );
 }
 
 #[test]
