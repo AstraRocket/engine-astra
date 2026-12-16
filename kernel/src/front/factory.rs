@@ -373,6 +373,8 @@ const DEPLOY_EVENTS: &[&str] = &[
     "lowerstageseparation",
     "never",
 ];
+/// m: the roughest surface a part may state, the roughest finish's.
+const MAX_ROUGHNESS: f64 = 500.0e-6;
 const FINISHES: &[&str] = &[
     "rough",
     "roughunfinished",
@@ -802,6 +804,19 @@ fn create(t: &mut Tree, node: &Node) -> Res<Id> {
             "rough, roughunfinished, unfinished, normal, smooth, polished, finishpolished, optimum, mirror",
         )?;
         t.bm(c).roughness = finish_roughness(&enum_key(&f)).expect("a known finish");
+    }
+    // astra's own: a typed roughness, in place of the finish's.
+    if let Some(r) = some(dbl(node, "roughness", f64::NAN)?)
+        && t.is_external(c)
+    {
+        if !(0.0..=MAX_ROUGHNESS).contains(&r) {
+            return Err(format!(
+                "'roughness' is out of range (got {}; the limits are 0.0 and {})",
+                java_double(r),
+                java_double(MAX_ROUGHNESS)
+            ));
+        }
+        t.bm(c).roughness = r;
     }
     str_opt(node, "comment")?;
     if t.is_fin_set(c) {

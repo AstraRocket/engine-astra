@@ -318,3 +318,76 @@ fn a_late_motor_steps_on_its_curve_points_only_with_the_model() {
     assert_eq!(points_hit(true, 0.537), times.len());
     assert!(points_hit(false, 0.537) < times.len() / 2);
 }
+
+/// Every part's `key`, in a design.
+fn set_all(v: &mut Value, key: &str, to: Option<&Value>) {
+    for part in v.as_array_mut().into_iter().flatten() {
+        if let Some(children) = part.get_mut("children") {
+            set_all(children, key, to);
+        }
+        let part = part.as_object_mut().expect("a part");
+        if part["type"] == "stage" {
+            continue;
+        }
+        part.remove(key);
+        if let Some(to) = to {
+            part.insert(key.to_string(), to.clone());
+        }
+    }
+}
+
+fn total_drag(tree: &Value, model: &str, sweep: &Value) -> Vec<f64> {
+    let mut d = build_design(tree).expect("a design");
+    d.set_aero_model(model).expect("the model");
+    let s = d.aero_sweep(sweep).expect("a sweep");
+    let row = s.power_off.total.iter();
+    row.map(|x| x.expect("a number")).collect()
+}
+
+/// `mmrocket/roughness.json` holds one design at four typed roughnesses and the drag mmrocket-sim v0.249's shipped
+/// engine gives each on its Supersonic model.
+#[test]
+fn a_typed_roughness_matches_mmrocket_sim() {
+    let recorded: Value =
+        serde_json::from_str(include_str!("mmrocket/roughness.json")).expect("the answers");
+    for case in recorded["designs"].as_array().expect("designs") {
+        let got = total_drag(&case["tree"], "mmrocket", &recorded["sweep"]);
+        let want = case["cd"].as_array().expect("a row");
+        assert_eq!(got.len(), want.len());
+        for (g, w) in got.iter().zip(want) {
+            let w = w.as_f64().expect("a number");
+            assert!((g - w).abs() <= AERO_LIMIT * w, "{g}, mmrocket-sim {w}");
+        }
+    }
+}
+
+#[test]
+fn a_typed_roughness_flies_in_place_of_the_finish_on_both_models() {
+    let recorded: Value =
+        serde_json::from_str(include_str!("mmrocket/roughness.json")).expect("the answers");
+    let sweep = &recorded["sweep"];
+    let with = |finish: &str, roughness: Option<f64>| {
+        let mut tree = recorded["designs"][0]["tree"].clone();
+        set_all(&mut tree["components"], "finish", Some(&json!(finish)));
+        let roughness = roughness.map(|r| json!(r));
+        set_all(&mut tree["components"], "roughness", roughness.as_ref());
+        tree
+    };
+    for model in ["openrocket", "mmrocket"] {
+        let drag = |finish, roughness| total_drag(&with(finish, roughness), model, sweep);
+        let (smooth, normal) = (drag("smooth", None), drag("normal", None));
+        // A finish's own roughness, typed, is that finish to the bit, whatever finish the part names.
+        assert_eq!(drag("rough", Some(20.0e-6)), smooth, "{model}");
+        let between = drag("smooth", Some(35.0e-6));
+        for ((s, b), n) in smooth.iter().zip(&between).zip(&normal) {
+            assert!(s < b && b < n, "{model}: {s}, {b}, {n}");
+        }
+    }
+    for refused in [-1.0e-6, 501.0e-6] {
+        let error = build_design(&with("smooth", Some(refused))).err();
+        assert!(
+            error.is_some_and(|e| e.contains("'roughness' is out of range")),
+            "{refused}"
+        );
+    }
+}

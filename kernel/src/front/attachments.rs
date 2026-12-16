@@ -127,7 +127,7 @@ fn part_position(n: &Map<String, Value>) -> (String, f64, Option<Value>) {
 fn identity(n: &Map<String, Value>) -> Map<String, Value> {
     let mut out = Map::new();
     out.insert("type".into(), n.get("type").cloned().unwrap_or(Value::Null));
-    for key in ["id", "name", "finish", "ignored"] {
+    for key in ["id", "name", "finish", "roughness", "ignored"] {
         if let Some(v) = n.get(key) {
             out.insert(key.into(), v.clone());
         }

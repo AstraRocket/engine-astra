@@ -50,3 +50,8 @@ What astra translated from each mmrocket-sim review into its own terms. What the
 - **Known difference, excepted since 2026-12-16:** roll forcing and total roll on the 63 designs with canted fins, listed in `goldens/mmrocket-exceptions.json` until mmrocket-sim takes the newer OpenRocket. A listed figure that matches again fails the check until it is taken out. `fin_set_terms` uses newer OpenRocket's wing-incidence factor on both models, as engine-java does, where mmrocket-sim uses `1 + tau`; its forcing is 1.2 to 1.8 times ours.
 - **Fixed:** a fin with an airfoil section was charged its cross section's base drag (`fin::base_cd`) on top of `section_pressure_cd`, which already holds the section's base. engine-java had the same fault, so its goldens agreed. `Term::FinSectionPressure` now leaves `base_cd` at zero for such a fin. Classic is unchanged.
 - **Goldens:** six designs' Java goldens moved, each with a sectioned fin and a flag on. The flight and batch goldens did not move.
+
+## Custom roughness (2026-12-16)
+
+- **Translated:** their typed surface roughness (e4df54cc), as the part key `roughness` on every model ([DIVERGENCE.md](./DIVERGENCE.md), "astra flies a typed surface roughness"). astra alone carries it; engine-java does not.
+- **Not carried:** their 5% of the bore limit on lugs and tube fins, their fallback to the finish for a value out of range (astra refuses it), their `.ork` attribute name, smooth paint as a new part's default, and RASAero's own paint values.
