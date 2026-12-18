@@ -1,0 +1,37 @@
+name: "Request a feature"
+description: "Something astra should fly or answer that it doesn't yet."
+title: "[Feature Request]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: "What kind of request is this?"
+      options:
+        - "Something OpenRocket does that astra doesn't"
+        - "A new model or option"
+        - "Speed or size"
+        - "Something else"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: "What you'd like"
+      description: "What astra should do. For something from OpenRocket, the class or method in OpenRocket's source."
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: "Why it matters"
+      description: "What it makes possible, or which designs or flights need it. A reference or measurement helps for a new model."
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: "Before you submit"
+      options:
+        - label: "This is one request, and I checked that nobody has opened an issue for it already"
+          required: true

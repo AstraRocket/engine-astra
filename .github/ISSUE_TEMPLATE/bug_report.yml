@@ -1,0 +1,44 @@
+name: "Report a bug"
+description: "astra gives a wrong result, fails, or differs from OpenRocket where DIVERGENCE.md doesn't say it should."
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Found it in the AstraRocket app? **Report a Bug** in the app's menu saves a bug report file with the engine's version. Attach it below, with the design's `.ork` file, which it saves alongside unless you untick **Also save the open design (.ork)**.\n\n**A security problem?** Don't post it here. See the [simulator's security policy](https://github.com/AstraRocket/simulator/blob/HEAD/SECURITY.md)."
+  - type: textarea
+    id: what
+    attributes:
+      label: "What went wrong"
+      description: "The figure or event astra gives, or the error it answers."
+    validations:
+      required: true
+  - type: textarea
+    id: openrocket
+    attributes:
+      label: "What OpenRocket gives"
+      description: "The same figure from OpenRocket (desktop, or the engine-java build) for the same design and flight, and its version. Check [DIVERGENCE.md](https://github.com/AstraRocket/engine-astra/blob/HEAD/DIVERGENCE.md) first: a difference listed there with its bound is expected."
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: "Design and flight options"
+      description: "Attach the design (a `.ork` file or the design JSON) and say the flight options: aerodynamic model, time step, launch conditions. The smallest design that shows it helps most."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "engine-astra version"
+      description: "The release tag, or the version in AstraRocket's About dialog."
+      placeholder: "0.6.0"
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: "Before you submit"
+      options:
+        - label: "This is one bug, and I checked that nobody has opened an issue for it already"
+          required: true
