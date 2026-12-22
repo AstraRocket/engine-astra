@@ -477,6 +477,16 @@ fn create(t: &mut Tree, node: &Node) -> Res<Id> {
             // Always set, after the length: setShoulderLength seeds a new shoulder with the part's wall.
             t.set_shoulder_thickness(nose, dbl(node, "shoulderThickness", 0.0)?);
             t.set_shoulder_capped(nose, bool_(node, "shoulderCapped", false)?);
+            // astra's own: a blunt tip, read only by RASAero II's nose wave drag.
+            let tip = dbl(node, "tipRadius", 0.0)?;
+            if !(0.0..=aft.max(0.0)).contains(&tip) {
+                return Err(format!(
+                    "'tipRadius' is out of range (got {}; the limits are 0.0 and the nose's aft radius {})",
+                    java_double(tip),
+                    java_double(aft)
+                ));
+            }
+            t.bm(nose).tip_radius = tip;
             if bool_(node, "aftRadiusAuto", false)? {
                 t.set_base_radius_automatic(nose, true);
             }
@@ -1233,6 +1243,8 @@ pub fn build_rocket(tree: &Value) -> Res<(Tree, Ids)> {
     if let Some(name) = str_opt(tree_node, "name")? {
         t.set_name(rocket, &name);
     }
+    // astra's own: RASAero II's Turbulence option, read only by the rasaeroA model's friction.
+    t.fully_turbulent = bool_(tree_node, "fullyTurbulent", false)?;
     let comps = raw(tree_node, "components");
     if let Some(c) = comps
         && !c.is_array()

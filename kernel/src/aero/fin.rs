@@ -1,6 +1,7 @@
 //! FinSetCalc's non-axial terms for one fin: CNa of the isolated fin (calculateFinCNa1), its CP along the MAC, fin-fin
 //! and body-fin interference (the NACA 1307 model or the scalar fallback), and the opt-in Rogers Kbf and supersonic
-//! variants; roll forcing and damping; and the fin's friction, pressure and base drag.
+//! variants, and RASAero II's modified Newtonian fin in their place where it lifts more; roll forcing and damping; and
+//! the fin's friction, pressure and base drag.
 use super::Forces;
 use super::conditions::Conditions;
 use super::cp_pos::cp_pos;
@@ -8,9 +9,10 @@ use super::interp::{Linear, Poly};
 use super::math::{EPSILON, average, clamp, jmax, jmin, mmin, mmin3, pow2, safe_sqrt};
 use super::models::{ModelSet, Term};
 use super::naca1307::{Interference, Naca1307, wing_incidence_factor};
+use super::rasaero;
 use crate::layout::{
     AIRFOIL_BICONVEX, AIRFOIL_DOUBLEWEDGE, AIRFOIL_HEXAGONAL, AIRFOIL_HEXBLUNTBASE, AIRFOIL_NACA,
-    AIRFOIL_NONE, CROSS_AIRFOIL, CROSS_ROUNDED, CROSS_SQUARE, FinAero,
+    AIRFOIL_NONE, AIRFOIL_SINGLEWEDGE, CROSS_AIRFOIL, CROSS_ROUNDED, CROSS_SQUARE, FinAero,
 };
 use core::f64::consts::PI;
 use std::sync::OnceLock;
@@ -285,14 +287,127 @@ pub struct FinSetTerms {
     interference: BodyInterference,
     roll_force: f64,
     roll_damp: f64,
+    /// One fin's modified Newtonian CNa and CP (`newtonian_fin`) where `Term::FinNewtonian` is replaced and the leading
+    /// edge is supersonic.
+    newtonian: Option<(f64, f64)>,
+    /// RASAero II's supersonic fin (`rasaero::supersonic_fin`) where `Term::FinSupersonicLift` is replaced, from Mach
+    /// 0.9.
+    rasaero: Option<RasaeroFin>,
+    /// RASAero II's Modified Barrowman fin (`rasaero::modified_barrowman_fin`), CP and CNa before the roll angle's
+    /// `sin^2`, where `Term::FinSubsonicLift` is replaced, below Mach 1.05.
+    modified_barrowman: Option<(f64, f64)>,
 }
 
-/// A fin set's shared terms at the conditions given; None for a degenerate fin, which has no force.
+/// The rasaeroA model's linear fin from Mach 0.9: RASAero II's supersonic CP and CNa (before the roll angle's
+/// `sin^2`), and to Mach 1.05 the model's own linear fin at Mach 0.9 it is joined to, with its weight.
+#[derive(Clone, Copy, Debug)]
+struct RasaeroFin {
+    x: f64,
+    cna: f64,
+    subsonic_weight: f64,
+    subsonic: Option<LinearFin>,
+}
+
+/// The terms of the linear fin (`linear_cp`).
+#[derive(Clone, Copy, Debug)]
+struct LinearFin {
+    cna1: f64,
+    tau: f64,
+    fin_cp: f64,
+    interference: BodyInterference,
+}
+
+/// The fin count factor against fin-fin interference, by the fins overlapping the set's root.
+fn fin_count_factor(n: u32) -> f64 {
+    match n {
+        1..=4 => 1.0,
+        5 => 0.948,
+        6 => 0.913,
+        7 => 0.854,
+        8 => 0.81,
+        _ => 0.75,
+    }
+}
+
+/// RASAero II's 4 degrees in radians (aero_3.d_3256): the angle its Newtonian fin slope is a secant at.
+const RASAERO_ALPHA4: f64 = 0.0698131111;
+
+/// RASAero's smallest wedge length, 0.01 in, where a section's is zero or fills the chord.
+const MIN_WEDGE: f64 = 0.01 * 0.0254;
+
+/// The stagnation pressure coefficient behind a normal shock (Rayleigh's pitot formula, gamma 1.4): modified Newtonian
+/// theory's Cp_max (aero_3.d_3256).
+fn newtonian_cp_max(mach: f64) -> f64 {
+    let m2 = pow2(mach);
+    let ratio = libm::pow(2.4 / (2.8 * m2 - 0.4), 2.5) * libm::pow(1.2 * m2, 3.5);
+    2.0 / (1.4 * m2) * (ratio - 1.0)
+}
+
+/// One fin's modified Newtonian CNa (per reference area, the secant at RASAero's 4 degrees) and its CP in the fin set's
+/// frame (aero_3.d_3256), or None below the Mach where the leading edge is supersonic, 1 / cos(leading-edge sweep).
+///
+/// A wedge section's leading-edge facets carry windward minus leeward pressure at their half angle
+/// `atan(t/2 / wedge length)`, its flat part the windward pressure alone, each at its center at mid span; the trailing
+/// facets are in shadow. Any other section is a flat plate at mid chord. The fin count is the fin set's own: each fin
+/// is projected by its roll angle as the linear lift is, where RASAero scales only 3 to 8 fins (its bug 12).
+pub fn newtonian_fin(f: &FinAero, mach: f64, ref_area: f64) -> Option<(f64, f64)> {
+    let cos_le = f.cos_gamma_lead;
+    if f.fin_area < EPSILON || f.span < EPSILON || cos_le < EPSILON || mach * cos_le < 1.0 {
+        return None;
+    }
+    let tan_le = safe_sqrt(1.0 - pow2(cos_le)) / cos_le;
+    let chord = f.fin_area / f.span;
+    let lead = f.root_lead + 0.5 * f.span * tan_le;
+    let cp_max = newtonian_cp_max(mach);
+    let a4 = RASAERO_ALPHA4;
+    let flat_slope = cp_max * pow2(libm::sin(a4)) / a4;
+    let le = jmax(f.airfoil_le_diamond, MIN_WEDGE);
+    let wedge = if f.cross_section != CROSS_AIRFOIL {
+        None
+    } else {
+        match f.airfoil {
+            AIRFOIL_DOUBLEWEDGE => Some((jmin(le, chord - MIN_WEDGE), 0.0)),
+            AIRFOIL_BICONVEX => Some((chord / 2.0, 0.0)),
+            AIRFOIL_SINGLEWEDGE => Some((chord, 0.0)),
+            AIRFOIL_HEXAGONAL => {
+                let te = jmax(f.airfoil_te_diamond, MIN_WEDGE);
+                Some((le, jmax(chord - le - te, 0.0)))
+            }
+            AIRFOIL_HEXBLUNTBASE => Some((le, jmax(chord - le, 0.0))),
+            _ => None,
+        }
+    };
+    let Some((s, t)) = wedge else {
+        return Some((flat_slope * f.fin_area / ref_area, lead + chord / 2.0));
+    };
+    let delta = libm::atan(0.5 * f.thickness / s);
+    let windward = pow2(libm::sin(delta + a4)) * libm::cos(delta);
+    let leeward = if delta <= a4 {
+        0.0
+    } else {
+        pow2(libm::sin(delta - a4)) * libm::cos(delta)
+    };
+    let le_cna = cp_max * (windward - leeward) / a4 * s * f.span / ref_area;
+    let flat_cna = flat_slope * t * f.span / ref_area;
+    let cna = le_cna + flat_cna;
+    if cna < EPSILON {
+        return None;
+    }
+    Some((
+        cna,
+        (le_cna * (lead + s / 2.0) + flat_cna * (lead + s + t / 2.0)) / cna,
+    ))
+}
+
+/// A fin set's shared terms at the conditions given; None for a degenerate fin, which has no force. `delta` is the
+/// boundary layer RASAero II takes off the root (`rasaero::supersonic_fin`), read only where `Term::FinSupersonicLift`
+/// is replaced.
 pub fn fin_set_terms(
     f: &FinAero,
     chords: &[f64],
     c: &Conditions,
     m: &ModelSet,
+    delta: f64,
 ) -> Option<FinSetTerms> {
     if f.fin_area < EPSILON || f.mac_span < EPSILON {
         return None;
@@ -332,6 +447,50 @@ pub fn fin_set_terms(
         roll_force *= clamp(1.0 - (c.aoa - stall) / (stall / 2.0), 0.0, 1.0);
     }
     let roll_damp = damping_moment(f, chords, c);
+    let newtonian = if m.replaces(Term::FinNewtonian) {
+        newtonian_fin(f, c.mach, c.ref_area)
+    } else {
+        None
+    };
+    let modified_barrowman = if m.replaces(Term::FinSubsonicLift)
+        && c.mach < rasaero::SUPERSONIC_MACH
+    {
+        rasaero::modified_barrowman_fin(f, fin_count_factor(f.interference_fin_count), c.ref_area)
+    } else {
+        None
+    };
+    let rasaero = if m.replaces(Term::FinSupersonicLift) && c.mach > rasaero::SUBSONIC_MACH {
+        rasaero::supersonic_fin(
+            f,
+            rasaero::supersonic_beta(c.mach),
+            delta,
+            fin_count_factor(f.interference_fin_count),
+            c.ref_area,
+        )
+        .map(|(x, cna)| {
+            let subsonic_weight = rasaero::subsonic_weight(c.mach);
+            let subsonic = if subsonic_weight > 0.0 {
+                let mut at = *c;
+                at.set_mach(rasaero::SUBSONIC_MACH);
+                fin_set_terms(f, chords, &at, m, delta).map(|t| LinearFin {
+                    cna1: t.cna1,
+                    tau: t.tau,
+                    fin_cp: t.fin_cp,
+                    interference: t.interference,
+                })
+            } else {
+                None
+            };
+            RasaeroFin {
+                x,
+                cna,
+                subsonic_weight,
+                subsonic,
+            }
+        })
+    } else {
+        None
+    };
     Some(FinSetTerms {
         cna1,
         tau,
@@ -339,11 +498,14 @@ pub fn fin_set_terms(
         interference,
         roll_force,
         roll_damp,
+        newtonian,
+        rasaero,
+        modified_barrowman,
     })
 }
 
 /// One fin's CP (x in the fin set's frame, weight CNa) and CN, as calculateNonaxialForces sets them. `x_rotation` is
-/// the instance's roll angle.
+/// the instance's roll angle; the fin set sits at the nose tip.
 #[cfg(test)]
 pub fn fin_forces(
     f: &FinAero,
@@ -352,18 +514,20 @@ pub fn fin_forces(
     x_rotation: f64,
     m: &ModelSet,
 ) -> Forces {
-    match fin_set_terms(f, chords, c, m) {
-        Some(t) => fin_forces_from(f, &t, c, x_rotation, m),
+    match fin_set_terms(f, chords, c, m, 0.0) {
+        Some(t) => fin_forces_from(f, &t, c, x_rotation, 0.0, m),
         None => Forces::default(),
     }
 }
 
-/// fin_forces from its set's shared terms.
+/// fin_forces from its set's shared terms. `x_origin` is the fin set's frame's station from the nose tip, where the
+/// Newtonian fin's nose moment is compared with the linear one's.
 pub fn fin_forces_from(
     f: &FinAero,
     t: &FinSetTerms,
     c: &Conditions,
     x_rotation: f64,
+    x_origin: f64,
     m: &ModelSet,
 ) -> Forces {
     let FinSetTerms {
@@ -373,16 +537,85 @@ pub fn fin_forces_from(
         interference,
         roll_force,
         roll_damp,
+        newtonian,
+        rasaero,
+        modified_barrowman,
     } = *t;
-    let mut cna = cna1 * pow2(libm::sin(c.theta - x_rotation));
-    match f.interference_fin_count {
-        1..=4 => {}
-        5 => cna *= 0.948,
-        6 => cna *= 0.913,
-        7 => cna *= 0.854,
-        8 => cna *= 0.81,
-        _ => cna *= 0.75,
+    let sin2 = pow2(libm::sin(c.theta - x_rotation));
+    let own = LinearFin {
+        cna1,
+        tau,
+        fin_cp,
+        interference,
+    };
+    // RASAero's Modified Barrowman fin is the same at every subsonic Mach, so it is its own value at Mach 0.9.
+    let mb = modified_barrowman.map(|(x, cna)| (x, cna * sin2));
+    let (mut cp_x, mut cp_w) = match rasaero {
+        None => {
+            let own = linear_cp(f, &own, c.mach, sin2, m);
+            match mb {
+                // Fading to the model's own fin at Mach 1.05.
+                Some((x0, w0)) => {
+                    let w = rasaero::subsonic_weight(c.mach);
+                    (w * x0 + (1.0 - w) * own.0, w * w0 + (1.0 - w) * own.1)
+                }
+                None => own,
+            }
+        }
+        Some(r) => {
+            let (x_ss, w_ss) = (r.x, r.cna * sin2);
+            let subsonic = match (mb, r.subsonic) {
+                (Some(at), _) => Some(at),
+                (None, Some(sub)) => Some(linear_cp(f, &sub, rasaero::SUBSONIC_MACH, sin2, m)),
+                (None, None) => None,
+            };
+            match subsonic {
+                // RASAero's straight line from its subsonic fin at Mach 0.9 to its supersonic one at 1.05.
+                Some((x0, w0)) if r.subsonic_weight > 0.0 => {
+                    let w = r.subsonic_weight;
+                    (w * x0 + (1.0 - w) * x_ss, w * w0 + (1.0 - w) * w_ss)
+                }
+                _ => (x_ss, w_ss),
+            }
+        }
+    };
+    // aero_3.a_3895: the Newtonian fin replaces the linear one, body carryover included, where its nose moment is the
+    // larger. Compared in size, which is RASAero's rule for fins aft of the nose tip and keeps a fin set placed ahead
+    // of it from swapping in the far smaller Newtonian lift.
+    if let Some((cna_n, x_n)) = newtonian {
+        let cna_n = cna_n * pow2(libm::sin(c.theta - x_rotation));
+        if (cna_n * (x_n + x_origin)).abs() > (cp_w * (cp_x + x_origin)).abs() {
+            (cp_x, cp_w) = (x_n, cna_n);
+        }
     }
+    let cn = cp_w * mmin(c.aoa, stall_angle());
+    Forces {
+        cp_x,
+        cp_w,
+        cn,
+        roll_force,
+        roll_damp,
+    }
+}
+
+/// The linear fin's CP (x in the fin set's frame) and CNa at `mach`, `sin2` its roll angle's `sin^2`: the isolated fin,
+/// its fin count factor and body interference, and the Rogers Kbf carryover where it applies.
+fn linear_cp(f: &FinAero, t: &LinearFin, mach: f64, sin2: f64, m: &ModelSet) -> (f64, f64) {
+    let LinearFin {
+        cna1,
+        tau,
+        fin_cp,
+        interference,
+    } = *t;
+    let mut cna = cna1 * sin2;
+    let mut count_factor = fin_count_factor(f.interference_fin_count);
+    if m.replaces(Term::FinFinInterference)
+        && let Some(mb) = rasaero::modified_barrowman_fin_count(f.interference_fin_count)
+    {
+        let w = rasaero::subsonic_weight(mach);
+        count_factor = w * mb + (1.0 - w) * count_factor;
+    }
+    cna *= count_factor;
     let mut x = fin_cp;
     let mut naca_active = false;
     match interference {
@@ -418,14 +651,7 @@ pub fn fin_forces_from(
         }
         (cp_x, cp_w) = average(cp_x, cp_w, x_carry, tau * cna);
     }
-    let cn = cp_w * mmin(c.aoa, stall_angle());
-    Forces {
-        cp_x,
-        cp_w,
-        cn,
-        roll_force,
-        roll_damp,
-    }
+    (cp_x, cp_w)
 }
 
 /// FinSetCalc.DIVISIONS.
@@ -598,11 +824,165 @@ fn round_edge_cd(mach: f64) -> f64 {
     }
 }
 
+/// Where RASAero II starts its supersonic buildup, and where its transonic bridge starts (aero_1.a_894).
+const RASAERO_SUPERSONIC_MACH: f64 = 1.05;
+const RASAERO_BRIDGE_MACH: f64 = 0.9;
+
+/// One fin's pressure drag on the rasaeroA model (`Term::FinSupersonicPressure`): `rasaero_fin_pressure` from Mach 1.05,
+/// the MMRocket model's to Mach 0.9, and between them the straight line from the one to the other, as RASAero bridges
+/// its totals. The section's blunt base stays the MMRocket model's.
+fn rasaero_pressure_cd(
+    f: &FinAero,
+    c: &Conditions,
+    stagnation: f64,
+    base: f64,
+    m: &ModelSet,
+) -> f64 {
+    let mach = c.mach;
+    // With RASAero II's fin friction, its profile drag holds the subsonic pressure drag too.
+    let subsonic = || {
+        if m.replaces(Term::FinFriction) {
+            0.0
+        } else {
+            mmrocket_pressure_cd(f, c, stagnation, base, m)
+        }
+    };
+    let mmrocket = subsonic;
+    if mach <= RASAERO_BRIDGE_MACH {
+        return mmrocket();
+    }
+    let at = jmax(mach, RASAERO_SUPERSONIC_MACH);
+    // With RASAero II's fin base drag, the blunt base is there.
+    let section_base = if m.replaces(Term::FinBase) {
+        0.0
+    } else {
+        section_base_cd(f, c, base)
+    };
+    let ras = rasaero_fin_pressure(f, at, c.ref_area, stagnation) + section_base;
+    if mach >= RASAERO_SUPERSONIC_MACH {
+        return ras;
+    }
+    let t = (mach - RASAERO_BRIDGE_MACH) / (RASAERO_SUPERSONIC_MACH - RASAERO_BRIDGE_MACH);
+    (1.0 - t) * mmrocket() + t * ras
+}
+
+/// The blunt base `section_pressure_cd` books with an airfoil section's pressure: the rasaeroA model keeps it.
+fn section_base_cd(f: &FinAero, c: &Conditions, base: f64) -> f64 {
+    if f.airfoil == AIRFOIL_NONE || f.mac_length <= EPSILON {
+        return 0.0;
+    }
+    let blunt = !matches!(
+        f.airfoil,
+        AIRFOIL_HEXAGONAL | AIRFOIL_NACA | AIRFOIL_DOUBLEWEDGE | AIRFOIL_BICONVEX
+    );
+    if !blunt {
+        return 0.0;
+    }
+    base * (f.thickness / f.mac_length) * f.fin_area / c.ref_area
+}
+
+/// RASAero II's supersonic fin pressure drag for one fin (aero_2.a_2646 and f_2747), per reference area: linear
+/// thickness wave drag `K (t/c)^2 / beta` on the exposed panel above the Mach where the leading edge is supersonic,
+/// RASAero's `((M^2 - M_c^2) / (M_le^2 - M_c^2))^1.5` rise to it from `M_c = 0.9 / sqrt(cos sweep)` (the sweep at the
+/// leading wedge's chord fraction), and leading-edge bluntness `1.28 M^3 cos^6 / (1 + M^3 cos^3)` on the edge's height
+/// along the edge. Above the supersonic leading-edge Mach a wedge's Newtonian facet drag replaces it where larger.
+///
+/// `t/c` is on the mean chord. `K` is the section's thin-airfoil factor, unclamped: `c/s + c/u` for a hexagonal or
+/// double wedge's leading and trailing wedges `s`, `u`, 16/3 for a biconvex and any unnamed section, 1 for a single wedge,
+/// and `c/s` for a hexagonal blunt base, where RASAero counts a trailing wedge it does not have (`2c/s`). A square edge is
+/// the flat face's stagnation pressure (`stagnation`), where RASAero takes twice the thickness as its height (bug 11).
+pub fn rasaero_fin_pressure(f: &FinAero, mach: f64, ref_area: f64, stagnation: f64) -> f64 {
+    let cos_le = f.cos_gamma_lead;
+    if f.fin_area < EPSILON || f.span < EPSILON || cos_le < EPSILON {
+        return 0.0;
+    }
+    let chord = f.fin_area / f.span;
+    let root = f.root_trail - f.root_lead;
+    let tip = jmax(2.0 * chord - root, 0.0);
+    let tan_le = safe_sqrt(1.0 - pow2(cos_le)) / cos_le;
+    let tc = f.thickness / chord;
+    let airfoil = if f.cross_section == CROSS_AIRFOIL {
+        f.airfoil
+    } else {
+        AIRFOIL_NONE
+    };
+    let wedge = |len: f64| {
+        if len > 0.0 {
+            jmin(jmax(len, MIN_WEDGE), chord - MIN_WEDGE)
+        } else {
+            chord / 3.0
+        }
+    };
+    let le = wedge(f.airfoil_le_diamond);
+    let te = wedge(f.airfoil_te_diamond);
+    // The section factor, the leading wedge (for the onset sweep and the Newtonian facets) and the edge's height.
+    let le_height = 2.0 * f.fin_le_radius;
+    let (k, s, height) = match airfoil {
+        AIRFOIL_HEXAGONAL => (chord / le + chord / te, le, le_height),
+        AIRFOIL_DOUBLEWEDGE => (chord / le + chord / (chord - le), le, le_height),
+        AIRFOIL_HEXBLUNTBASE => (chord / le, le, le_height),
+        AIRFOIL_SINGLEWEDGE => (1.0, chord, le_height),
+        AIRFOIL_BICONVEX => (16.0 / 3.0, chord / 2.0, le_height),
+        // Subsonic NACA, an unnamed airfoil and a rounded edge: the edge is as high as the fin is thick.
+        _ => (16.0 / 3.0, 0.0, f.thickness),
+    };
+    let fraction = match airfoil {
+        AIRFOIL_NACA => 0.25,
+        AIRFOIL_NONE => 0.0,
+        _ if f.cross_section != CROSS_AIRFOIL => 0.0,
+        _ => s / chord,
+    };
+    let tan_t = (f.span * tan_le + fraction * (tip - root)) / f.span;
+    let cos_t = jmax(libm::cos(libm::atan(tan_t)), libm::cos(1.569));
+    let m_c = 0.9 / libm::sqrt(cos_t);
+    let m_le = 1.0 / cos_le;
+    let area = f.fin_area / ref_area;
+    let mut wave = if mach <= m_c {
+        0.0
+    } else if mach < m_le {
+        k * pow2(tc) * area / safe_sqrt(pow2(m_le) - 1.0)
+            * libm::pow((pow2(mach) - pow2(m_c)) / (pow2(m_le) - pow2(m_c)), 1.5)
+    } else {
+        k * pow2(tc) * area / safe_sqrt(pow2(mach) - 1.0)
+    };
+    let edge = if f.cross_section == CROSS_SQUARE {
+        stagnation * pow2(cos_le) * f.span * f.thickness / ref_area
+    } else if height > 0.0 {
+        let m3 = mach * mach * mach;
+        1.28 * m3 * libm::pow(cos_le, 6.0) / (1.0 + m3 * libm::pow(cos_le, 3.0)) * height * f.span
+            / (cos_le * ref_area)
+    } else {
+        0.0
+    };
+    if mach >= m_le && s > 0.0 {
+        let delta = libm::atan(0.5 * f.thickness / s);
+        let newtonian =
+            newtonian_cp_max(mach) / 2.0 * 4.0 * libm::pow(libm::sin(delta), 3.0) * s * f.span
+                / ref_area;
+        wave = jmax(wave, newtonian);
+    }
+    wave + edge
+}
+
 /// FinSetCalc.calculatePressureCD.
 pub fn pressure_cd(f: &FinAero, c: &Conditions, stagnation: f64, base: f64, m: &ModelSet) -> f64 {
     if f.fin_area < EPSILON {
         return 0.0;
     }
+    if m.replaces(Term::FinSupersonicPressure) {
+        return rasaero_pressure_cd(f, c, stagnation, base, m);
+    }
+    mmrocket_pressure_cd(f, c, stagnation, base, m)
+}
+
+/// calculatePressureCD as the models before the rasaero one compute it.
+fn mmrocket_pressure_cd(
+    f: &FinAero,
+    c: &Conditions,
+    stagnation: f64,
+    base: f64,
+    m: &ModelSet,
+) -> f64 {
     let mach = c.mach;
     if f.airfoil != AIRFOIL_NONE && m.replaces(Term::FinSectionPressure) {
         return section_pressure_cd(f, c, base, m.replaces(Term::FinThicknessWave));
@@ -735,7 +1115,7 @@ fn naca(f: &FinAero) -> Naca1307 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::layout::{MODEL_ROGERS_KBF, MODEL_SUPERSONIC_AERO};
+    use crate::layout::{MODEL_RASAERO_NEWTONIAN_FINS, MODEL_ROGERS_KBF, MODEL_SUPERSONIC_AERO};
 
     /// A trapezoid with a 5 cm root, 3 cm tip, 3 cm span and 2 cm sweep on a 2.5 cm radius body.
     fn fin() -> FinAero {
@@ -880,5 +1260,143 @@ mod tests {
         assert_eq!(with(flat, 0.0), Forces::default());
         assert_eq!(k_wb_1307(0.0), 1.0);
         assert!(k_wb_1307(0.4) > 1.0 && k_wb_1307(0.4) < 2.0);
+    }
+
+    #[test]
+    fn newtonian_cp_max_is_the_pitot_stagnation_coefficient() {
+        // Rayleigh's pitot ratio p02/p1 is 1.8929 at Mach 1 and 5.6404 at Mach 2 (NACA 1135); Cp_max tends to 1.8394.
+        assert!((newtonian_cp_max(1.0) - 2.0 / 1.4 * (1.8929291587 - 1.0)).abs() < 1e-9);
+        assert!((newtonian_cp_max(2.0) - 2.0 / 5.6 * (5.6404408128 - 1.0)).abs() < 1e-9);
+        assert!((newtonian_cp_max(1e4) - 1.8393710434).abs() < 1e-6);
+    }
+
+    /// A rectangular double wedge fin, 5 cm chord, 3 cm span, 4 mm thick, 1.5 cm leading wedge, unswept.
+    fn wedge() -> FinAero {
+        FinAero {
+            fin_area: 0.0015,
+            span: 0.03,
+            cos_gamma: 1.0,
+            cos_gamma_lead: 1.0,
+            root_lead: 0.0,
+            root_trail: 0.05,
+            thickness: 0.004,
+            cross_section: CROSS_AIRFOIL,
+            airfoil: AIRFOIL_DOUBLEWEDGE,
+            airfoil_le_diamond: 0.015,
+            airfoil_te_diamond: 0.035,
+            ..fin()
+        }
+    }
+
+    #[test]
+    fn a_newtonian_double_wedge_is_its_leading_facets_at_four_degrees() {
+        let reference = PI * pow2(0.025);
+        let mach = 8.0;
+        let (cna, x) = newtonian_fin(&wedge(), mach, reference).expect("supersonic leading edge");
+        // Half angle atan(2 mm / 15 mm) = 7.6 deg, above 4: windward minus leeward facet, on 15 mm x 30 mm.
+        let delta = libm::atan(0.002 / 0.015);
+        let a4 = RASAERO_ALPHA4;
+        let slope = newtonian_cp_max(mach)
+            * (pow2(libm::sin(delta + a4)) - pow2(libm::sin(delta - a4)))
+            * libm::cos(delta)
+            / a4;
+        assert!((cna - slope * 0.015 * 0.03 / reference).abs() < 1e-15);
+        assert!((x - 0.0075).abs() < 1e-15);
+    }
+
+    #[test]
+    fn newtonian_needs_a_supersonic_leading_edge_and_wins_only_where_its_moment_does() {
+        let reference = PI * pow2(0.025);
+        // 45 deg leading edge: supersonic from Mach sqrt(2).
+        let swept = FinAero {
+            cos_gamma_lead: libm::sqrt(0.5),
+            ..wedge()
+        };
+        assert!(newtonian_fin(&swept, 1.40, reference).is_none());
+        assert!(newtonian_fin(&swept, 1.42, reference).is_some());
+        let m = ModelSet::of(&[
+            MODEL_ROGERS_KBF,
+            MODEL_SUPERSONIC_AERO,
+            MODEL_RASAERO_NEWTONIAN_FINS,
+        ]);
+        let linear = ModelSet::of(&[MODEL_ROGERS_KBF, MODEL_SUPERSONIC_AERO]);
+        let fin_at =
+            |mach: f64, m: &ModelSet| fin_forces(&wedge(), &CHORDS, &at(mach, 0.0), PI / 2.0, m);
+        // Mach 3: linear theory lifts more, so nothing changes.
+        assert_eq!(fin_at(3.0, &m), fin_at(3.0, &linear));
+        // A fin as thick as its leading wedge is long lifts more by Newtonian theory at Mach 20.
+        let blunt = FinAero {
+            thickness: 0.03,
+            ..wedge()
+        };
+        // The moments are about the nose tip: the fin set 1 m aft of it.
+        let c = at(20.0, 0.0);
+        let newt = newtonian_fin(&blunt, 20.0, reference).expect("supersonic");
+        let terms = fin_set_terms(&blunt, &CHORDS, &c, &m, 0.0).expect("a fin");
+        let got = fin_forces_from(&blunt, &terms, &c, PI / 2.0, 1.0, &m);
+        assert_eq!((got.cp_w, got.cp_x), newt);
+    }
+
+    /// A rectangular hexagonal fin: 10 cm chord, 5 cm span, 3 mm thick, 5 mm bevels, unswept.
+    fn hexagonal() -> FinAero {
+        FinAero {
+            fin_area: 0.005,
+            span: 0.05,
+            mac_length: 0.1,
+            cos_gamma: 1.0,
+            cos_gamma_lead: 1.0,
+            cos_gamma_trail: 1.0,
+            root_lead: 0.0,
+            root_trail: 0.1,
+            thickness: 0.003,
+            cross_section: CROSS_AIRFOIL,
+            airfoil: AIRFOIL_HEXAGONAL,
+            airfoil_le_diamond: 0.005,
+            airfoil_te_diamond: 0.005,
+            ..fin()
+        }
+    }
+
+    #[test]
+    fn rasaero_fin_pressure_is_unclamped_thin_airfoil_wave_drag() {
+        let reference = PI * pow2(0.025);
+        // K = c/s + c/u = 40 (the MMRocket model holds each bevel to 5% of the chord, which is 40 too here).
+        let want = 40.0 * pow2(0.03) * 0.005 / reference / libm::sqrt(3.0);
+        let got = rasaero_fin_pressure(&hexagonal(), 2.0, reference, 0.0);
+        assert!((got - want).abs() < 1e-15, "{got} against {want}");
+        // 2 mm bevels: K = 100, past the MMRocket model's clamp.
+        let short = FinAero {
+            airfoil_le_diamond: 0.002,
+            airfoil_te_diamond: 0.002,
+            ..hexagonal()
+        };
+        let got = rasaero_fin_pressure(&short, 2.0, reference, 0.0);
+        assert!((got - 2.5 * want).abs() < 1e-15);
+        // A hexagonal blunt base is its leading wedge alone: c/s, where RASAero takes 2c/s.
+        let blunt = FinAero {
+            airfoil: AIRFOIL_HEXBLUNTBASE,
+            ..hexagonal()
+        };
+        let got = rasaero_fin_pressure(&blunt, 2.0, reference, 0.0);
+        assert!((got - want / 2.0).abs() < 1e-15);
+    }
+
+    #[test]
+    fn the_rasaero_fin_pressure_bridge_is_continuous() {
+        let m = ModelSet::of(&[
+            MODEL_ROGERS_KBF,
+            MODEL_SUPERSONIC_AERO,
+            crate::layout::MODEL_RASAERO_FIN_PRESSURE,
+        ]);
+        let plain = ModelSet::of(&[MODEL_ROGERS_KBF, MODEL_SUPERSONIC_AERO]);
+        let f = FinAero {
+            cos_gamma_lead: 0.8,
+            ..hexagonal()
+        };
+        let cd = |mach: f64, m: &ModelSet| pressure_cd(&f, &at(mach, 0.0), 1.0, 0.5, m);
+        assert_eq!(cd(0.9, &m), cd(0.9, &plain));
+        assert!((cd(0.9 + 1e-9, &m) - cd(0.9, &m)).abs() < 1e-6);
+        assert!((cd(1.05 - 1e-9, &m) - cd(1.05, &m)).abs() < 1e-6);
+        assert_ne!(cd(2.0, &m), cd(2.0, &plain));
     }
 }

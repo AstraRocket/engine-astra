@@ -89,6 +89,8 @@ engine-astra/
   goldens/                the writer of kernel/tests/java: engine-java's facade on the JVM (npm run goldens);
                           mmrocket.mjs records mmrocket-sim's answers, mmrocket-exceptions.json the known differences
   DIVERGENCE.md           every measured difference from OpenRocket, with its bound
+  doc/ATMOSPHERE.md       the atmosphere: the ISA, OpenRocket's extended ISA, RASAero II's, and the hot-pad gap
+  doc/MODELS.md           the three aero models side by side, against RASAero II and measured flights
   validation/             the aero scorecards (classic and the MMRocket model)
   kernel/                 the Rust crate astra-kernel (cdylib for WASM, rlib for cargo test)
     src/
@@ -119,6 +121,7 @@ engine-astra/
         batch.rs          the batch runner: many samples, summary figures only
         summary.rs        FlightData's summary figures, streamed as points arrive
         environment.rs    atmosphere, gravity, wind, java.util.Random
+        rasaero_air.rs    RASAero II's atmosphere, flown only on the rasaeroA model for comparing with RASAero II
         events.rs         FlightEvent and the event queue (java.util.PriorityQueue's heap)
         observer.rs       a flight watched as it flies: the hooks' switch, read only
         extension.rs      a flight extended as it flies: the hooks' switch and what each may change
@@ -128,6 +131,7 @@ engine-astra/
       batch_golden.rs     recorded batches flown natively, held to tests/batches/golden.txt
       java_goldens.rs     engine-java's recorded answers (tests/java) replayed through the front end
       mmrocket_model.rs   the MMRocket model held to mmrocket-sim's own answers (tests/mmrocket)
+      rasaero_model.rs    the rasaeroA model: Modified Barrowman lift below Mach 0.9, RASAero's supersonic lift, bridged lift and drag, static figures at 4 deg, RASAero II's atmosphere
       malformed_input.rs  every entry point fed cut and corrupted buffers: a status, never a panic
       observer.rs         every .ork design watched: the same answer, and the observer told what it holds
       extension.rs        every .ork design extended by a hands-off extension: the same answer; each hook's effect
@@ -152,7 +156,7 @@ In the front end, each file's header names the OpenRocket code it follows (`kern
 
 ### The fairing, drag bump, MMRocket model and flight extensions
 
-astra flies parts and options that OpenRocket's core does not: the fairing and drag bump (both from mmrocket-sim), the MMRocket aerodynamic model, and desktop OpenRocket's AirStart, StopSimulation and RollControl extensions, plus event rules.
+astra flies parts and options that OpenRocket's core does not: the fairing and drag bump (both from mmrocket-sim), the MMRocket aerodynamic model and its rasaeroA variant, and desktop OpenRocket's AirStart, StopSimulation and RollControl extensions, plus event rules.
 
 ```mermaid
 flowchart TD
@@ -164,11 +168,11 @@ flowchart TD
       carriers["attachments.rs, with_attachment_carriers: fairing to a 1-fin freeform strake, protuberance to a rail button that guides nothing, each with a CD_BODY override"]
       build["design.rs, design/flight.rs: build_design, rule_targets, control fin set"]
       compile["aero/compile.rs: AeroPart cd_body_mode, ratio, reference radius; control fin row"]
-      models["design.rs, aero_model_terms: mmrocket to rogersKbf, supersonicAero, stubbyNoseFloor; aero/compile.rs: the ModelEntry list in the model buffer"]
+      models["design.rs, aero_model_terms: mmrocket to rogersKbf, supersonicAero, stubbyNoseFloor; rasaeroA to those, rasaeroCrossflow, rasaeroNewtonianFins, rasaeroFinPressure, rasaeroFriction, rasaeroBaseDrag, rasaeroNoseWave, rasaeroTransitions, rasaeroModifiedBarrowman and rasaeroSupersonicLift, with rasaeroRailGuide from a flight's railGuide option; aero/compile.rs: the ModelEntry list in the model buffer"]
       options["sim/rules.rs: air_start_fields, stop_fields, rule_rows, roll_fields"]
     end
     aero["aero/mod.rs: body drag overrides, scaled from the body's drag at Mach 0.3"]
-    registry["aero/models.rs: registry swaps terms for the MMRocket model"]
+    registry["aero/models.rs: registry swaps terms for the MMRocket and rasaeroA models"]
     flight["sim/flight: air start at launch, rules.rs after each step: stop, condition rules, roll control PI on the control fin cant"]
     warn["staging.rs: separation under thrust warning"]
   end
@@ -336,7 +340,7 @@ CI (`.github/workflows/ci.yml`) runs on every pull request (and on every push to
 
 ## Extension points
 
-- **An alternative aero model.** Every aerodynamic calculation is already a `Term` in `kernel/src/aero/models.rs`, named for the function that holds it (43: 20 with a replacement, 23 slots). To replace a slot, write the alternative beside its function, branch on `m.replaces(Term::X)` at that call site and list it in `Term::has_replacement`; a test refuses a model that names a term with none. Then add an entry to `REGISTRY`, with its id as a `MODEL_*` constant in `layout.rs`. Each term asks the selected set whether it is replaced. In the front end, map its name to that id in `model_id` (`kernel/src/front/aero/compile.rs`) and add the name to `AERO_MODEL_NAMES` (`kernel/src/front/design.rs`); the design selects it by name.
+- **An alternative aero model.** Every aerodynamic calculation is already a `Term` in `kernel/src/aero/models.rs`, named for the function that holds it (49: 36 with a replacement, 13 slots). To replace a slot, write the alternative beside its function, branch on `m.replaces(Term::X)` at that call site and list it in `Term::has_replacement`; a test refuses a model that names a term with none. Then add an entry to `REGISTRY`, with its id as a `MODEL_*` constant in `layout.rs`. Each term asks the selected set whether it is replaced. In the front end, map its name to that id in `model_id` (`kernel/src/front/aero/compile.rs`) and add the name to `AERO_MODEL_NAMES` (`kernel/src/front/design.rs`); the design selects it by name.
 - **A named aerodynamic model.** A model a host selects by name (`setAeroModel`) is a set of those term replacements: its term list goes in `aero_model_terms` (`kernel/src/front/design.rs`).
 - **A design read or helper.** Most new work is a method or helper in `kernel/src/api.rs`'s JSON dispatch, which needs no new export.
 - **A kernel export.** A new `extern "C"` function goes in `lib.rs`; a host calls it by that name. A new buffer read gets its struct in `layout.rs` and a case in `malformed_input.rs`.

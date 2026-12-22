@@ -129,9 +129,10 @@ impl Design {
                 self.apply_aero(&options)?;
                 let targets = self.rule_targets();
                 let setup = flight_setup(&options, &targets)?;
+                self.check_rasaero_air(&setup)?;
                 let control = control_fin_name(&options);
                 let key = ModelKey {
-                    models: self.aero_models(),
+                    models: self.models_for(setup.rasaero_rail_guide),
                     aero_model: self.aero_model.clone(),
                     unit: self.length_unit.clone(),
                     drag_table: setup.drag_table,

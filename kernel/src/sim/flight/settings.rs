@@ -3,16 +3,17 @@
 use crate::aero::lookup::{Lookup, LookupRow};
 use crate::bytes::{read_at, read_rows, read_table, rows_end};
 use crate::layout::{
-    ATMOSPHERE_PROFILE, ATMOSPHERE_SITE, ATMOSPHERE_STANDARD, FlightLevel, FlightOptions,
-    FlightRule, FlightTableRow, GRAVITY_CONSTANT, GRAVITY_WGS, RULE_ABOVE, RULE_ALTITUDE,
-    RULE_BELOW, RULE_DEPLOY, RULE_IGNITE, RULE_SPEED, RULE_STOP, STATUS_BAD_OPTIONS, STEPPER_RK4,
-    STEPPER_RK6,
+    ATMOSPHERE_PROFILE, ATMOSPHERE_RASAERO, ATMOSPHERE_SITE, ATMOSPHERE_STANDARD, FlightLevel,
+    FlightOptions, FlightRule, FlightTableRow, GRAVITY_CONSTANT, GRAVITY_WGS, RULE_ABOVE,
+    RULE_ALTITUDE, RULE_BELOW, RULE_DEPLOY, RULE_IGNITE, RULE_SPEED, RULE_STOP, STATUS_BAD_OPTIONS,
+    STEPPER_RK4, STEPPER_RK6,
 };
 use crate::sim::environment::{
     AtmosphereModel, AtmosphereProfile, ExtendedIsa, Gravity, MultiLevelWind, PinkNoiseWind, Wind,
 };
 use crate::sim::expressions::Program;
 use crate::sim::geodetic::{Geodetic, WorldCoordinate};
+use crate::sim::rasaero_air::RasaeroAir;
 use core::f64::consts::PI;
 use core::mem::size_of;
 
@@ -114,6 +115,10 @@ impl Settings {
                     .map_err(|_| STATUS_BAD_OPTIONS)?,
                 )
             }
+            ATMOSPHERE_RASAERO => AtmosphereModel::Rasaero(
+                RasaeroAir::new(o.launch_altitude, o.temperature, o.pressure)
+                    .map_err(|_| STATUS_BAD_OPTIONS)?,
+            ),
             _ => return Err(STATUS_BAD_OPTIONS),
         };
         let random_seed = o.random_seed as i32;

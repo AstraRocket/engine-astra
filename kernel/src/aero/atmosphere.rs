@@ -14,6 +14,17 @@ pub struct Atmosphere {
     /// Pa.
     pub pressure: f64,
     pub relative_humidity: f64,
+    /// The air's density, speed of sound and kinematic viscosity when an atmosphere gives them itself rather than
+    /// from its temperature and pressure: RASAero II's, whose fits do not follow from each other. None for every other.
+    pub given: Option<GivenAir>,
+}
+
+/// Air values an atmosphere states outright: kg/m³, m/s and m²/s.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GivenAir {
+    pub density: f64,
+    pub mach_speed: f64,
+    pub kinematic_viscosity: f64,
 }
 
 impl Default for Atmosphere {
@@ -23,6 +34,7 @@ impl Default for Atmosphere {
             temperature: 293.15,
             pressure: 101325.0,
             relative_humidity: 0.0,
+            given: None,
         }
     }
 }
@@ -45,14 +57,23 @@ impl Atmosphere {
     }
 
     pub fn density(&self) -> f64 {
+        if let Some(g) = self.given {
+            return g.density;
+        }
         self.pressure / (self.gas_constant() * self.temperature)
     }
 
     pub fn mach_speed(&self) -> f64 {
+        if let Some(g) = self.given {
+            return g.mach_speed;
+        }
         165.77 + 0.606 * self.temperature
     }
 
     pub fn kinematic_viscosity(&self) -> f64 {
+        if let Some(g) = self.given {
+            return g.kinematic_viscosity;
+        }
         let v = 3.7291e-06 + 4.9944e-08 * self.temperature;
         v / self.density()
     }
@@ -60,9 +81,19 @@ impl Atmosphere {
     /// AtmosphericConditions.equals: every field within MathUtil.equals.
     pub fn approximately(&self, o: &Atmosphere) -> bool {
         use super::math::equals;
+        let given = match (self.given, o.given) {
+            (None, None) => true,
+            (Some(a), Some(b)) => {
+                equals(a.density, b.density)
+                    && equals(a.mach_speed, b.mach_speed)
+                    && equals(a.kinematic_viscosity, b.kinematic_viscosity)
+            }
+            _ => false,
+        };
         equals(self.pressure, o.pressure)
             && equals(self.temperature, o.temperature)
             && equals(self.relative_humidity, o.relative_humidity)
+            && given
     }
 }
 
@@ -148,6 +179,7 @@ impl Isa {
             temperature: temp,
             pressure: press,
             relative_humidity: 0.0,
+            given: None,
         }
     }
 }
@@ -182,6 +214,7 @@ pub fn standard_atmosphere(altitude: f64) -> Atmosphere {
         temperature: interpolate(lower.temperature, upper.temperature),
         pressure: interpolate(lower.pressure, upper.pressure),
         relative_humidity: interpolate(lower.relative_humidity, upper.relative_humidity),
+        given: None,
     }
 }
 

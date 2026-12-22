@@ -21,10 +21,13 @@ use crate::layout::{
     AeroInstance, AeroPart, BodyAero, ButtonAero, DEPLOY_ALTITUDE, DEPLOY_APOGEE, DEPLOY_EJECTION,
     DEPLOY_LAUNCH, DEPLOY_LOWER_STAGE_SEPARATION, DEPLOY_NEVER, DampingFin, FinAero, KIND_ASSEMBLY,
     KIND_BODY, KIND_BUTTON, KIND_FIN, KIND_LUG, KIND_TUBE_FIN, LAYOUT_VERSION, LugAero,
-    MODEL_DROGUE_WITHOUT_MAIN, MODEL_HAS_RECOVERY, MODEL_MAGIC, MODEL_ROGERS_KBF,
-    MODEL_STUBBY_NOSE_FLOOR, MODEL_SUPERSONIC_AERO, MassBody, ModelEntry, ModelHeader,
-    ModelWarning, MotorEntry, MotorPlacement, NO_CONTROL_FIN, NO_PART, NO_STAGE, RecoveryEntry,
-    StageEntry, TubeFinAero, WARNING_GEOMETRY, WARNING_SUPERSONIC,
+    MODEL_DROGUE_WITHOUT_MAIN, MODEL_HAS_RECOVERY, MODEL_MAGIC, MODEL_RASAERO_BASE_DRAG,
+    MODEL_RASAERO_CROSSFLOW, MODEL_RASAERO_FIN_PRESSURE, MODEL_RASAERO_FRICTION,
+    MODEL_RASAERO_MODIFIED_BARROWMAN, MODEL_RASAERO_NEWTONIAN_FINS, MODEL_RASAERO_NOSE_WAVE,
+    MODEL_RASAERO_RAIL_GUIDE, MODEL_RASAERO_SUPERSONIC_LIFT, MODEL_RASAERO_TRANSITIONS,
+    MODEL_ROGERS_KBF, MODEL_STUBBY_NOSE_FLOOR, MODEL_SUPERSONIC_AERO, MassBody, ModelEntry,
+    ModelHeader, ModelWarning, MotorEntry, MotorPlacement, NO_CONTROL_FIN, NO_PART, NO_STAGE,
+    RecoveryEntry, StageEntry, TubeFinAero, WARNING_GEOMETRY, WARNING_SUPERSONIC,
 };
 use core::f64::consts::PI;
 use core::mem::size_of;
@@ -35,6 +38,16 @@ fn model_id(name: &str) -> Result<u32, String> {
         "rogersKbf" => MODEL_ROGERS_KBF,
         "supersonicAero" => MODEL_SUPERSONIC_AERO,
         "stubbyNoseFloor" => MODEL_STUBBY_NOSE_FLOOR,
+        "rasaeroCrossflow" => MODEL_RASAERO_CROSSFLOW,
+        "rasaeroNewtonianFins" => MODEL_RASAERO_NEWTONIAN_FINS,
+        "rasaeroFinPressure" => MODEL_RASAERO_FIN_PRESSURE,
+        "rasaeroRailGuide" => MODEL_RASAERO_RAIL_GUIDE,
+        "rasaeroFriction" => MODEL_RASAERO_FRICTION,
+        "rasaeroBaseDrag" => MODEL_RASAERO_BASE_DRAG,
+        "rasaeroNoseWave" => MODEL_RASAERO_NOSE_WAVE,
+        "rasaeroTransitions" => MODEL_RASAERO_TRANSITIONS,
+        "rasaeroModifiedBarrowman" => MODEL_RASAERO_MODIFIED_BARROWMAN,
+        "rasaeroSupersonicLift" => MODEL_RASAERO_SUPERSONIC_LIFT,
         other => return Err(format!("Unknown aero model '{other}'")),
     })
 }
@@ -146,6 +159,29 @@ fn body_drag_geometry(t: &mut Tree, s: Id, cfg: Cfg, pods: &InlinePodBases, v: &
     v.disk_area = disk_area;
     v.base_area = base_area;
     v.nozzle_area = 0.0;
+    v.afterbody_length = afterbody_length(t, s, cfg);
+    v.tip_radius = t.nodes[s].b.tip_radius;
+}
+
+/// The body tube behind a part up to the next change of radius: active parts of constant radius that each start at the
+/// radius the one before ends with.
+fn afterbody_length(t: &mut Tree, s: Id, cfg: Cfg) -> f64 {
+    let mut length = 0.0;
+    let mut radius = t.get_aft_radius(s);
+    let mut at = s;
+    while let Some(n) = t.next_symmetric(at) {
+        if !t.is_component_active(cfg, n) {
+            break;
+        }
+        let (fore, aft, l) = (t.get_fore_radius(n), t.get_aft_radius(n), t.get_length(n));
+        if !(l > 0.0) || (fore - aft).abs() > EPSILON || (fore - radius).abs() > EPSILON {
+            break;
+        }
+        length += l;
+        radius = aft;
+        at = n;
+    }
+    length
 }
 
 fn cd_overridden(t: &Tree, c: Id) -> bool {
@@ -726,7 +762,7 @@ pub fn compile_aero_with(
         top_stage,
         guide_overhang,
         control_fin_row,
-        reserved: 0,
+        fully_turbulent: u32::from(t.fully_turbulent),
     };
     let mut model = vec![0u8; size];
     let mut at = 0;

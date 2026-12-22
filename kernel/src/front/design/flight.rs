@@ -127,6 +127,18 @@ fn source(t: &Tree, c: Id) -> EventSource {
 }
 
 impl Design {
+    /// RASAero II's atmosphere and rail guide are for comparing the rasaeroA aero model with RASAero II, and fly on
+    /// nothing else.
+    pub(super) fn check_rasaero_air(&self, setup: &FlightSetup) -> Result<(), String> {
+        if setup.rasaero_air && self.aero_model != "rasaeroA" {
+            return Err(format!(
+                "The RASAero II atmosphere flies only with the rasaeroA aero model, not {}",
+                self.aero_model
+            ));
+        }
+        self.check_rail_guide(setup.rasaero_rail_guide)
+    }
+
     pub(super) fn apply_aero(&mut self, options: &Value) -> Result<(), String> {
         if let Some(model) = opt(options, "aeroModel") {
             let model = model
@@ -186,7 +198,7 @@ impl Design {
             Some(name) => Some(self.control_fin_set(name)?),
             None => None,
         };
-        let models = self.aero_models();
+        let models = self.models_for(setup.rasaero_rail_guide);
         let unit = self.length_unit.clone();
         let mut listed = FlightWarningList::default();
         let recovery_ids: Vec<Id> = {
@@ -264,7 +276,7 @@ impl Design {
     ) -> Result<FlightModel, String> {
         let key = FlightModelKey {
             tree: format!("{:?}", self.tree),
-            models: self.models.clone(),
+            models: self.models_for(setup.rasaero_rail_guide),
             aero_model: self.aero_model.clone(),
             length_unit: self.length_unit.clone(),
             drag_table: setup.drag_table,
@@ -301,6 +313,7 @@ impl Design {
         self.apply_aero(options)?;
         let targets = self.rule_targets();
         let setup = flight_setup(options, &targets)?;
+        self.check_rasaero_air(&setup)?;
         let control = control_fin_name(options);
         let m = self.flight_model(&setup, control.as_deref())?;
         Ok(FlightBuffers {
@@ -330,6 +343,7 @@ impl Design {
         self.apply_aero(options)?;
         let targets = self.rule_targets();
         let setup = flight_setup(options, &targets)?;
+        self.check_rasaero_air(&setup)?;
         let control = control_fin_name(options);
         let m = self.flight_model(&setup, control.as_deref())?;
         // simulateJson: the flight, then the rail exit probe's flight under the same conditions; either one failing

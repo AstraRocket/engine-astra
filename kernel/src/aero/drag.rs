@@ -123,17 +123,24 @@ pub fn effective_base_cd(mach: f64, capped: bool, floored: bool) -> f64 {
     if capped && mach > 1.0 {
         cd = jmin(cd, 1.2 / (mach * mach));
     }
-    if floored && (1.3..=4.0).contains(&mach) {
-        let mut upper = 1;
-        while upper < R100_MACH.len() - 1 && mach > R100_MACH[upper] {
-            upper += 1;
-        }
-        let lower = upper - 1;
-        let fraction = (mach - R100_MACH[lower]) / (R100_MACH[upper] - R100_MACH[lower]);
-        let r100 = R100_BASE_CD[lower] + fraction * (R100_BASE_CD[upper] - R100_BASE_CD[lower]);
+    if floored && let Some(r100) = r100_base_cd(mach) {
         cd = jmax(cd, r100);
     }
     cd
+}
+
+/// NASA TR R-100's measured base drag from Mach 1.3 to 4.0 inclusive, linearly interpolated; None outside it.
+pub fn r100_base_cd(mach: f64) -> Option<f64> {
+    if !(1.3..=4.0).contains(&mach) {
+        return None;
+    }
+    let mut upper = 1;
+    while upper < R100_MACH.len() - 1 && mach > R100_MACH[upper] {
+        upper += 1;
+    }
+    let lower = upper - 1;
+    let fraction = (mach - R100_MACH[lower]) / (R100_MACH[upper] - R100_MACH[lower]);
+    Some(R100_BASE_CD[lower] + fraction * (R100_BASE_CD[upper] - R100_BASE_CD[lower]))
 }
 
 /// Where the measured subsonic body-base level rejoins 0.25/M, and where the boat-tail cube law starts.

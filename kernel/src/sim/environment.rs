@@ -4,6 +4,7 @@
 //! same gusts OpenRocket draws.
 use crate::aero::atmosphere::Atmosphere;
 use crate::aero::math::{clamp, pow2, reduce_2pi};
+use crate::sim::rasaero_air::RasaeroAir;
 use core::f64::consts::PI;
 
 /// AtmosphericConditions.R.
@@ -167,6 +168,7 @@ impl ExtendedIsa {
             temperature: temp,
             pressure: press,
             relative_humidity: self.base_humidity[start],
+            given: None,
         }
     }
 
@@ -187,6 +189,7 @@ impl ExtendedIsa {
             temperature: lerp(lo.temperature, hi.temperature),
             pressure: lerp(lo.pressure, hi.pressure),
             relative_humidity: lerp(lo.relative_humidity, hi.relative_humidity),
+            given: None,
         }
     }
 }
@@ -267,6 +270,7 @@ impl AtmosphereProfile {
             temperature: lerp(self.temperature[i], self.temperature[i + 1]),
             pressure: libm::exp(lerp(self.log_pressure[i], self.log_pressure[i + 1])),
             relative_humidity: lerp(self.humidity[i], self.humidity[i + 1]),
+            given: None,
         }
     }
 
@@ -277,6 +281,7 @@ impl AtmosphereProfile {
             temperature: self.temperature[level] + (at_alt.temperature - at_level.temperature),
             pressure: libm::exp(self.log_pressure[level]) * at_alt.pressure / at_level.pressure,
             relative_humidity: self.humidity[level],
+            given: None,
         }
     }
 }
@@ -286,6 +291,8 @@ impl AtmosphereProfile {
 pub enum AtmosphereModel {
     Isa(ExtendedIsa),
     Profile(AtmosphereProfile),
+    /// RASAero II's, flown only with the rasaeroA aero model.
+    Rasaero(RasaeroAir),
 }
 
 impl AtmosphereModel {
@@ -293,6 +300,7 @@ impl AtmosphereModel {
         match self {
             AtmosphereModel::Isa(m) => m.conditions(altitude),
             AtmosphereModel::Profile(m) => m.conditions(altitude),
+            AtmosphereModel::Rasaero(m) => m.conditions(altitude),
         }
     }
 }

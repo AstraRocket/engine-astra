@@ -34,17 +34,52 @@ const DEFAULT_REFERENCE_LENGTH: f64 = 0.01;
 /// The Mach number getStaticInfo evaluates the CP at, at zero angle of attack.
 const STATIC_MACH: f64 = 0.3;
 
+/// The angle of attack (radians) getStaticInfo evaluates the CP at on the rasaeroA model: RASAero II's "0 to 4 deg"
+/// figures are CN and its CP at 4 degrees (aero_3.c_3619, alpha4), its own value of 4 degrees in radians.
+const RASAERO_STATIC_AOA: f64 = 0.0698131111;
+
 /// stageFigures reports this many stages at most.
 const STAGE_FIGURES_LIMIT: usize = 3;
 
 /// The term replacements by name, in the kernel registry's order.
-pub const AERO_MODEL_NAMES: [&str; 3] = ["rogersKbf", "supersonicAero", "stubbyNoseFloor"];
+pub const AERO_MODEL_NAMES: [&str; 13] = [
+    "rogersKbf",
+    "supersonicAero",
+    "stubbyNoseFloor",
+    "rasaeroCrossflow",
+    "rasaeroNewtonianFins",
+    "rasaeroFinPressure",
+    "rasaeroRailGuide",
+    "rasaeroFriction",
+    "rasaeroBaseDrag",
+    "rasaeroNoseWave",
+    "rasaeroTransitions",
+    "rasaeroModifiedBarrowman",
+    "rasaeroSupersonicLift",
+];
 
 /// Each aero model's term replacements.
 fn aero_model_terms(model: &str) -> Option<&'static [&'static str]> {
     match model {
         "openrocket" => Some(&[]),
         "mmrocket" => Some(&["rogersKbf", "supersonicAero", "stubbyNoseFloor"]),
+        // The MMRocket model with RASAero II's viscous crossflow, modified Newtonian fins, Modified Barrowman lift below
+        // Mach 1, supersonic lift charts, and drag buildup (friction, base, nose, transition and fin), and its static figures at
+        // RASAero's 4 degrees. RASAero II's rail guide is a flight and sweep option of its own (railGuide), off here.
+        "rasaeroA" => Some(&[
+            "rogersKbf",
+            "supersonicAero",
+            "stubbyNoseFloor",
+            "rasaeroCrossflow",
+            "rasaeroNewtonianFins",
+            "rasaeroFinPressure",
+            "rasaeroFriction",
+            "rasaeroBaseDrag",
+            "rasaeroNoseWave",
+            "rasaeroTransitions",
+            "rasaeroModifiedBarrowman",
+            "rasaeroSupersonicLift",
+        ]),
         _ => None,
     }
 }
@@ -255,7 +290,7 @@ impl Design {
     fn resolve_nozzle(&mut self, mount: Id) {
         let stage = self.tree.get_stage(mount);
         let typed = self.tree.stage_data(stage).nozzle_exit_diameter;
-        let mmrocket = self.aero_model == "mmrocket";
+        let mmrocket = matches!(self.aero_model.as_str(), "mmrocket" | "rasaeroA");
         let Some(config) = self.tree.motor_config_mut(mount) else {
             return;
         };
@@ -372,6 +407,26 @@ impl Design {
             .collect()
     }
 
+    /// The replacements a flight or a sweep compiles with: the design's, and RASAero II's rail guide when its options
+    /// ask for it (`railGuide: "rasaero"`), in the registry's order.
+    pub(crate) fn models_for(&self, rail_guide: bool) -> Vec<&'static str> {
+        AERO_MODEL_NAMES
+            .into_iter()
+            .filter(|m| self.models.contains(m) || (rail_guide && *m == "rasaeroRailGuide"))
+            .collect()
+    }
+
+    /// RASAero II's rail guide is for comparing the rasaeroA aero model with RASAero II, and goes on nothing else.
+    pub(crate) fn check_rail_guide(&self, rail_guide: bool) -> Result<(), String> {
+        if rail_guide && self.aero_model != "rasaeroA" {
+            return Err(format!(
+                "The RASAero II rail guide flies only with the rasaeroA aero model, not {}",
+                self.aero_model
+            ));
+        }
+        Ok(())
+    }
+
     /// Rows in OpenRocket's order: every active part in tree order, then one row per motor designation by name.
     pub fn component_masses(&mut self) -> Vec<ComponentMass> {
         component_mass_rows(&mut self.tree)
@@ -459,13 +514,18 @@ impl Design {
     }
 
     /// OpenRocketEngine.getStaticInfo: the launch calculation (motors in) and the structure alone, then the CP and CNa
-    /// at Mach 0.3 and zero angle of attack with the geometry warnings, then the lengths and the margin in calibers and
+    /// at Mach 0.3 and zero angle of attack (on the rasaeroA model, RASAero's 4 degrees) with the geometry warnings, then the lengths and the margin in calibers and
     /// in percent of the aerodynamic length. Read in the facade's order, because a read can settle an automatic radius.
     pub fn static_info(&mut self) -> Result<StaticInfo, String> {
         let mass = self.static_mass();
         let models = self.aero_models();
         let compiled = compile_aero(&mut self.tree, mass.ref_diameter, &models, STATIC_MACH)?;
-        let forces = crate::aero_forces(&compiled.model, STATIC_MACH, 0.0, 0.0);
+        let aoa = if self.aero_model == "rasaeroA" {
+            RASAERO_STATIC_AOA
+        } else {
+            0.0
+        };
+        let forces = crate::aero_forces(&compiled.model, STATIC_MACH, aoa, 0.0);
         if forces.status != crate::layout::STATUS_OK {
             return Err(format!(
                 "astra kernel refused the model (status {})",
@@ -507,8 +567,10 @@ impl Design {
 
     /// OpenRocketEngine.getAeroSweep. Parts are keyed by the host's node ids, as componentMasses keys them.
     pub fn aero_sweep(&mut self, options: &Value) -> Result<AeroSweep, String> {
+        let rail_guide = crate::front::sim::setup::rail_guide_option(options)?;
+        self.check_rail_guide(rail_guide)?;
         let ref_length = reference_length(&mut self.tree, SELECTED);
-        let models = self.aero_models();
+        let models = self.models_for(rail_guide);
         aero_sweep(&mut self.tree, ref_length, &models, options)
     }
 

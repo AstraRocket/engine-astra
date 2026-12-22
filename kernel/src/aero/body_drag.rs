@@ -4,6 +4,7 @@ use super::drag::stagnation_cd;
 use super::interp::{Linear, Poly, eval};
 use super::math::{clamp, equals, jmin, pow2, safe_sqrt};
 use super::models::{ModelSet, Term};
+use super::{drag, rasaero};
 use crate::layout::{
     BodyAero, NOSE_NONE, SHAPE_CONICAL, SHAPE_ELLIPSOID, SHAPE_HAACK, SHAPE_OGIVE, SHAPE_PARABOLIC,
     SHAPE_POWER,
@@ -385,8 +386,61 @@ fn pm_expansion_cp(m: f64, theta: f64) -> f64 {
     (2.0 / (GAMMA * m * m)) * (1.0 - pressure_ratio)
 }
 
-/// SymmetricComponentCalc.calculatePressureCD. `nose` is the part's table, built on first need.
+/// SymmetricComponentCalc.calculatePressureCD. `nose` is the part's table, built on first need. On the rasaeroA model
+/// (`Term::NosePressure` for a nose, `Term::BodyPressure` for a shoulder or a boat tail) a part of some length is
+/// RASAero II's: no pressure drag below Mach 0.9, where the body's form factor holds it, and from Mach 1.05 its nose
+/// wave drag, flare wave drag or boat-tail drag, a nose shape RASAero has no fit for keeping this model's own.
 pub fn pressure_cd(
+    b: &BodyAero,
+    nose: &mut Option<NoseTable>,
+    m: &ModelSet,
+    mach: f64,
+    stagnation: f64,
+    base: f64,
+    ref_area: f64,
+) -> f64 {
+    let is_nose = b.nose_shape != NOSE_NONE;
+    let replaced = if is_nose {
+        m.replaces(Term::NosePressure)
+    } else {
+        m.replaces(Term::BodyPressure)
+    };
+    if replaced && !equals(b.fore_radius, b.aft_radius) && b.length >= 0.001 {
+        return rasaero::bridge(mach, |mm| {
+            if mm < rasaero::SUPERSONIC_MACH {
+                return 0.0;
+            }
+            let ras = if is_nose {
+                rasaero::nose_wave_cd(b.shape, b.shape_parameter, mm, b.length, 2.0 * b.aft_radius)
+                    .map(|cd| cd * b.frontal_area / ref_area)
+            } else if b.aft_radius > b.fore_radius {
+                Some(rasaero::flare_wave_cd(b, mm, ref_area))
+            } else {
+                Some(rasaero::boattail_cd(b, mm, ref_area))
+            };
+            let wave = ras.unwrap_or_else(|| {
+                let base = drag::effective_base_cd(
+                    mm,
+                    m.replaces(Term::BaseDragCap),
+                    m.replaces(Term::BaseDragFloor),
+                );
+                own_pressure_cd(b, nose, m, mm, stagnation_cd(mm), base, ref_area)
+            });
+            // RASAero adds a blunt tip's drag to any nose's wave drag.
+            let tip = if is_nose {
+                rasaero::tip_bluntness_cd(mm, b.tip_radius, b.aft_radius) * b.frontal_area
+                    / ref_area
+            } else {
+                0.0
+            };
+            wave + tip
+        });
+    }
+    own_pressure_cd(b, nose, m, mach, stagnation, base, ref_area)
+}
+
+/// calculatePressureCD as the models before the rasaero one compute it.
+fn own_pressure_cd(
     b: &BodyAero,
     nose: &mut Option<NoseTable>,
     m: &ModelSet,

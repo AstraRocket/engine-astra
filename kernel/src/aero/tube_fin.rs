@@ -134,6 +134,47 @@ fn interpolate_list(domain: &[f64], range: &[f64], t: f64) -> f64 {
 }
 
 /// RailButtonCalc.calculatePressureCD: each button in the boundary layer at its station, averaged over the buttons.
+/// RASAero II's rail guide drag coefficient on the guide's diameter times height (aero_3.b_3458), with its transonic
+/// gap, Mach 0.9 to 1.05, bridged by a straight line as RASAero bridges its totals.
+pub fn rasaero_rail_guide_cd(mach: f64) -> f64 {
+    fn sub(m: f64) -> f64 {
+        if m <= 0.7 {
+            4.5 * 1.12 / libm::sqrt(1.0 - m * m)
+        } else if m <= 0.8 {
+            4.5 * (1.57 - 0.7 * (m - 0.7))
+        } else {
+            4.5 * (1.5 + 6.0 * (m - 0.8))
+        }
+    }
+    fn sup(m: f64) -> f64 {
+        if m <= 1.8 {
+            4.5 * (4.715 - 3.7 * m + 0.986 * m * m)
+        } else {
+            5.625
+        }
+    }
+    if mach <= 0.9 {
+        sub(mach)
+    } else if mach >= 1.05 {
+        sup(mach)
+    } else {
+        let t = (mach - 0.9) / 0.15;
+        (1.0 - t) * sub(0.9) + t * sup(1.05)
+    }
+}
+
+/// A rail button's pressure drag on the rasaeroA model (`Term::ButtonPressure`): the set is one RASAero rail guide of the
+/// buttons' diameter and height, its drag shared by the buttons, since RASAero's one rail guide entry stands for the
+/// rocket's guides together.
+pub fn rasaero_button_pressure_cd(b: &ButtonAero, c: &Conditions) -> f64 {
+    if b.instance_count == 0 || b.total_height < EPSILON {
+        return 0.0;
+    }
+    rasaero_rail_guide_cd(c.mach) * b.outer_diameter * b.total_height
+        / c.ref_area
+        / b.instance_count as f64
+}
+
 pub fn button_pressure_cd(
     b: &ButtonAero,
     positions: &[f64],
@@ -239,6 +280,34 @@ mod tests {
             8.786395072609939E-4 * 1.0 * area / 0.002
         );
         assert!(interpolate_list(&CD_DOMAIN, &CD_RANGE, 200.0).is_nan());
+    }
+
+    #[test]
+    fn the_rasaero_rail_guide_is_one_guide_shared_by_the_buttons() {
+        // RASAero II's figures: 5.04 at rest, 6.75 at Mach 0.8, 5.625 past Mach 1.8.
+        assert!((rasaero_rail_guide_cd(0.0) - 5.04).abs() < 1e-12);
+        assert!((rasaero_rail_guide_cd(0.8) - 6.75).abs() < 1e-12);
+        assert_eq!(rasaero_rail_guide_cd(3.0), 5.625);
+        // Continuous where RASAero's own pieces meet, and across the bridged transonic gap.
+        for m in [0.7, 0.8, 0.9, 1.05, 1.8] {
+            let step = (rasaero_rail_guide_cd(m + 1e-9) - rasaero_rail_guide_cd(m - 1e-9)).abs();
+            assert!(step < 0.05, "{m}: {step}");
+        }
+        let b = ButtonAero {
+            instance_count: 2,
+            total_height: 0.01,
+            outer_diameter: 0.008,
+            ..ButtonAero::default()
+        };
+        let mut c = Conditions::new(0.05, 0.002);
+        c.set_mach(2.0);
+        let each = rasaero_button_pressure_cd(&b, &c);
+        assert!((2.0 * each - 5.625 * 0.008 * 0.01 / 0.002).abs() < 1e-15);
+        let none = ButtonAero {
+            instance_count: 0,
+            ..b
+        };
+        assert_eq!(rasaero_button_pressure_cd(&none, &c), 0.0);
     }
 
     #[test]

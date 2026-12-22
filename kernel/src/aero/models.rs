@@ -12,7 +12,22 @@
 //! | `rogersKbf`        | RASAeroStabilityCalculator / RASAeroDragCalculator.setRogersKbf      |
 //! | `supersonicAero`   | RASAeroStabilityCalculator / RASAeroDragCalculator.setSupersonicAero |
 //! | `stubbyNoseFloor`  | RASAeroDragCalculator.setStubbyNoseFloor                             |
-use crate::layout::{MODEL_ROGERS_KBF, MODEL_STUBBY_NOSE_FLOOR, MODEL_SUPERSONIC_AERO};
+//! | `rasaeroCrossflow` | none: RASAero II's viscous crossflow (aero_1.ag_1642), astra's own   |
+//! | `rasaeroNewtonianFins` | none: RASAero II's modified Newtonian fins (aero_3.d_3256), astra's own |
+//! | `rasaeroFinPressure` | none: RASAero II's supersonic fin wave and edge drag (aero_2.a_2646), astra's own |
+//! | `rasaeroRailGuide` | none: RASAero II's rail guide drag (aero_3.b_3458), astra's own |
+//! | `rasaeroFriction` | none: RASAero II's skin friction, body form factor and fin profile drag (aero_1.c_1471, aero_2.a_2471), astra's own |
+//! | `rasaeroBaseDrag` | none: RASAero II's body and fin trailing-edge base drag (aero_3.c_3619, aero_3.m_3435, aero_2.a_2727), astra's own |
+//! | `rasaeroNoseWave` | none: RASAero II's nose wave drag fits (aero_2.g_1723), astra's own |
+//! | `rasaeroTransitions` | none: RASAero II's flare and boat-tail drag (aero_2.c_2207, aero_2.a_2351), astra's own |
+//! | `rasaeroModifiedBarrowman` | none: RASAero II's Modified Barrowman nose, flare and fins below Mach 1 (aero_2.a_1839, aero_2.d_2829), astra's own |
+//! | `rasaeroSupersonicLift` | none: RASAero II's supersonic nose, flare, boat-tail and fin lift charts (aero_2.c_1857, aero_3.e_2883), astra's own |
+use crate::layout::{
+    MODEL_RASAERO_BASE_DRAG, MODEL_RASAERO_CROSSFLOW, MODEL_RASAERO_FIN_PRESSURE,
+    MODEL_RASAERO_FRICTION, MODEL_RASAERO_MODIFIED_BARROWMAN, MODEL_RASAERO_NEWTONIAN_FINS,
+    MODEL_RASAERO_NOSE_WAVE, MODEL_RASAERO_RAIL_GUIDE, MODEL_RASAERO_SUPERSONIC_LIFT,
+    MODEL_RASAERO_TRANSITIONS, MODEL_ROGERS_KBF, MODEL_STUBBY_NOSE_FLOOR, MODEL_SUPERSONIC_AERO,
+};
 
 /// A term a model can replace. The slots are named but not yet read outside the tests.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,34 +78,66 @@ pub enum Term {
     /// BasicEventSimulationEngine's thrust curve points queued from a motor's ignition, where upstream queues them at
     /// the motor's own times (`sim::flight::dispatch`). Not an aerodynamic calculation, but it goes with the models.
     CurvePointTime,
+    /// Body lift at angle of attack (`body::body_lift_k`): RASAero II's viscous crossflow `eta Cdc` in place of Galejs'
+    /// constant 1.1.
+    BodyLift,
+    /// A fin's lift above its supersonic leading-edge Mach (`fin::newtonian_fin`): RASAero II's modified Newtonian fin
+    /// where its nose moment beats the linear fin's.
+    FinNewtonian,
+    /// A fin's pressure drag from Mach 0.9 (`fin::rasaero_fin_pressure`): RASAero II's supersonic wave and leading-edge
+    /// drag, bridged from the model's own across Mach 0.9 to 1.05.
+    FinSupersonicPressure,
+    /// A rail button's pressure drag (`tube_fin::button_pressure_cd`): RASAero II's rail guide drag on the set's
+    /// diameter times height (`tube_fin::rasaero_button_pressure_cd`).
+    ButtonPressure,
+    /// Body normal force and CP: slender-body CNa and CP for a changing radius (`body::body_cp`); RASAero II's
+    /// Modified Barrowman nose and flare below Mach 1 (`rasaero::modified_barrowman_body`).
+    BodyNormalForce,
+    /// A body part's skin friction over its wetted area (`body_drag::friction_cd`) and the airframe's form factor:
+    /// RASAero II's body friction with Hoerner's form factor below Mach 1 (`rasaero::body_form_factor`).
+    BodyFriction,
+    /// A nose's pressure drag over Mach, the table built once per nose (`body_drag::NoseTable::build`): RASAero II's
+    /// nose wave drag fits, none below Mach 0.9 (`rasaero::nose_wave_cd`).
+    NosePressure,
+    /// A shoulder's or a boattail's pressure drag (`body_drag::pressure_cd`): RASAero II's flare and boat-tail drag,
+    /// none below Mach 0.9 (`rasaero::flare_wave_cd`, `rasaero::boattail_cd`).
+    BodyPressure,
+    /// Fin-fin interference by fin count (`fin::fin_set_terms`): RASAero II's Modified Barrowman fin count factor
+    /// below Mach 1 (`rasaero::modified_barrowman_fin_count`).
+    FinFinInterference,
+    /// A fin set's skin friction (`fin::friction_cd`): RASAero II's fin profile and interference friction
+    /// (`rasaero::fin_friction_cd`).
+    FinFriction,
+    /// A fin's base drag at a blunt trailing edge (`fin::base_cd`): RASAero II's trailing-edge base drag
+    /// (`rasaero::fin_base_cd`).
+    FinBase,
+    /// The skin-friction coefficient of Reynolds number and Mach (`drag::friction_coefficient`): RASAero II's
+    /// laminar, transitional and roughness-limited coefficient (`rasaero::skin_friction`).
+    SkinFriction,
+    /// A body's base drag (`drag::body_base_cd`): Hoerner's subsonic base drag on the body's friction and RASAero II's
+    /// supersonic base pressure (`rasaero::body_base_cd`).
+    BodyBase,
+    /// A body part's normal force and CP from Mach 0.9 (`body::body_cp`): RASAero II's supersonic nose, flare and
+    /// boat-tail charts, joined to the subsonic part across Mach 0.9 to 1.05 (`rasaero::supersonic_body`).
+    BodySupersonicLift,
+    /// A fin's normal force and CP from Mach 0.9 (`fin::fin_forces_from`): RASAero II's supersonic fin charts on the
+    /// boundary-layer-reduced panel, joined to the model's own fin across Mach 0.9 to 1.05 (`rasaero::supersonic_fin`).
+    FinSupersonicLift,
+    /// A fin's normal force and CP below Mach 1.05 (`fin::fin_forces_from`): RASAero II's Modified Barrowman fin,
+    /// incompressible, with its full body carryover at the root's quarter chord (`rasaero::modified_barrowman_fin`).
+    FinSubsonicLift,
 
     // Slots: every other calculation, at the function named.
-    /// Body normal force and CP: slender-body CNa and CP for a changing radius (`body::body_cp`).
-    BodyNormalForce,
-    /// Body lift at angle of attack, Galejs (`body::lift_cp`).
-    BodyLift,
-    /// A body part's skin friction over its wetted area (`body_drag::friction_cd`).
-    BodyFriction,
-    /// A nose's pressure drag over Mach, the table built once per nose (`body_drag::NoseTable::build`).
-    NosePressure,
-    /// A shoulder's or a boattail's pressure drag (`body_drag::pressure_cd`).
-    BodyPressure,
     /// An isolated fin's CNa below Mach 1.5, subsonic and transonic (`fin::fin_cna1`).
     FinNormalForce,
     /// A fin's CP along its mean aerodynamic chord (`cp_pos::cp_pos`).
     FinCenterOfPressure,
-    /// Fin-fin interference by fin count (`fin::fin_set_terms`).
-    FinFinInterference,
     /// The scalar body-fin interference factor where NACA 1307 does not apply (`fin::body_fin_interference_factor`).
     FinBodyInterferenceScalar,
     /// A fin's roll forcing from cant and its roll damping (`fin::fin_forces_from`, `fin::damping_moment`).
     FinRoll,
-    /// A fin set's skin friction (`fin::friction_cd`).
-    FinFriction,
     /// A fin's leading- and trailing-edge pressure drag (`fin::pressure_cd`).
     FinPressure,
-    /// A fin's base drag at a blunt trailing edge (`fin::base_cd`).
-    FinBase,
     /// A tube fin's Ribner CNa, CP and roll (`tube_fin::tube_fin_forces`).
     TubeFinNormalForce,
     /// A tube fin set's skin friction (`tube_fin::tube_fin_friction_cd`).
@@ -99,10 +146,6 @@ pub enum Term {
     TubeFinPressure,
     /// The pipe-flow pressure drag through a launch lug or a tube (`tube_fin::tube_pressure_cd`).
     LugPressure,
-    /// A rail button's pressure drag (`tube_fin::button_pressure_cd`).
-    ButtonPressure,
-    /// The skin-friction coefficient of Reynolds number and Mach (`drag::friction_coefficient`).
-    SkinFriction,
     /// The roughness correction of Mach (`drag::roughness_correction`).
     Roughness,
     /// The stagnation pressure coefficient of Mach (`drag::stagnation_cd`).
@@ -116,7 +159,7 @@ pub enum Term {
 impl Term {
     /// Every term, in declaration order.
     #[cfg(test)]
-    pub const ALL: [Term; 43] = [
+    pub const ALL: [Term; 49] = [
         Term::FinNormalForceSupersonic,
         Term::FinBodyInterference,
         Term::FinBodyCarryover,
@@ -137,25 +180,31 @@ impl Term {
         Term::PitchYawDamping,
         Term::InlinePodBase,
         Term::CurvePointTime,
-        Term::BodyNormalForce,
         Term::BodyLift,
+        Term::FinNewtonian,
+        Term::FinSupersonicPressure,
+        Term::ButtonPressure,
+        Term::BodyNormalForce,
         Term::BodyFriction,
         Term::NosePressure,
         Term::BodyPressure,
+        Term::FinFinInterference,
+        Term::FinFriction,
+        Term::FinBase,
+        Term::SkinFriction,
+        Term::BodyBase,
+        Term::BodySupersonicLift,
+        Term::FinSupersonicLift,
+        Term::FinSubsonicLift,
         Term::FinNormalForce,
         Term::FinCenterOfPressure,
-        Term::FinFinInterference,
         Term::FinBodyInterferenceScalar,
         Term::FinRoll,
-        Term::FinFriction,
         Term::FinPressure,
-        Term::FinBase,
         Term::TubeFinNormalForce,
         Term::TubeFinFriction,
         Term::TubeFinPressure,
         Term::LugPressure,
-        Term::ButtonPressure,
-        Term::SkinFriction,
         Term::Roughness,
         Term::StagnationPressure,
         Term::BasePressure,
@@ -187,6 +236,22 @@ impl Term {
                 | Term::PitchYawDamping
                 | Term::InlinePodBase
                 | Term::CurvePointTime
+                | Term::BodyLift
+                | Term::FinNewtonian
+                | Term::FinSupersonicPressure
+                | Term::ButtonPressure
+                | Term::BodyNormalForce
+                | Term::BodyFriction
+                | Term::NosePressure
+                | Term::BodyPressure
+                | Term::FinFinInterference
+                | Term::FinFriction
+                | Term::FinBase
+                | Term::SkinFriction
+                | Term::BodyBase
+                | Term::BodySupersonicLift
+                | Term::FinSupersonicLift
+                | Term::FinSubsonicLift
         )
     }
 }
@@ -245,6 +310,60 @@ pub const REGISTRY: &[ModelDef] = &[
         id: MODEL_STUBBY_NOSE_FLOOR,
         name: "stubbyNoseFloor",
         replaces: &[Term::NosePressureFloor],
+    },
+    ModelDef {
+        id: MODEL_RASAERO_CROSSFLOW,
+        name: "rasaeroCrossflow",
+        replaces: &[Term::BodyLift],
+    },
+    ModelDef {
+        id: MODEL_RASAERO_NEWTONIAN_FINS,
+        name: "rasaeroNewtonianFins",
+        replaces: &[Term::FinNewtonian],
+    },
+    ModelDef {
+        id: MODEL_RASAERO_FIN_PRESSURE,
+        name: "rasaeroFinPressure",
+        replaces: &[Term::FinSupersonicPressure],
+    },
+    ModelDef {
+        id: MODEL_RASAERO_RAIL_GUIDE,
+        name: "rasaeroRailGuide",
+        replaces: &[Term::ButtonPressure],
+    },
+    ModelDef {
+        id: MODEL_RASAERO_FRICTION,
+        name: "rasaeroFriction",
+        replaces: &[Term::SkinFriction, Term::BodyFriction, Term::FinFriction],
+    },
+    ModelDef {
+        id: MODEL_RASAERO_BASE_DRAG,
+        name: "rasaeroBaseDrag",
+        replaces: &[Term::BodyBase, Term::FinBase],
+    },
+    ModelDef {
+        id: MODEL_RASAERO_NOSE_WAVE,
+        name: "rasaeroNoseWave",
+        replaces: &[Term::NosePressure],
+    },
+    ModelDef {
+        id: MODEL_RASAERO_TRANSITIONS,
+        name: "rasaeroTransitions",
+        replaces: &[Term::BodyPressure],
+    },
+    ModelDef {
+        id: MODEL_RASAERO_MODIFIED_BARROWMAN,
+        name: "rasaeroModifiedBarrowman",
+        replaces: &[
+            Term::BodyNormalForce,
+            Term::FinFinInterference,
+            Term::FinSubsonicLift,
+        ],
+    },
+    ModelDef {
+        id: MODEL_RASAERO_SUPERSONIC_LIFT,
+        name: "rasaeroSupersonicLift",
+        replaces: &[Term::BodySupersonicLift, Term::FinSupersonicLift],
     },
 ];
 

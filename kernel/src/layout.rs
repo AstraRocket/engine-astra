@@ -23,7 +23,7 @@
 //! order, then each sample's expression figures: an `f64` per expression, sample by sample.
 
 /// Bumped on any change to a struct below; the kernel refuses a buffer written for another version.
-pub const LAYOUT_VERSION: u32 = 19;
+pub const LAYOUT_VERSION: u32 = 21;
 
 /// `ASTR`, little-endian, at the front of every model buffer.
 pub const MODEL_MAGIC: u32 = u32::from_le_bytes(*b"ASTR");
@@ -98,7 +98,9 @@ pub struct ModelHeader {
     pub guide_overhang: f64,
     /// The fin row of the fin set desktop's RollControl extension turns (astra's own); NO_CONTROL_FIN for none.
     pub control_fin_row: u32,
-    pub reserved: u32,
+    /// 1 when the design asks for a fully turbulent boundary layer (`fullyTurbulent`, RASAero II's Turbulence option),
+    /// which only the rasaeroA model's friction reads; 0 otherwise. astra's own.
+    pub fully_turbulent: u32,
 }
 
 /// `ModelHeader.control_fin_row` when the model has no controlled fin set.
@@ -138,6 +140,33 @@ pub struct ModelEntry {
 pub const MODEL_ROGERS_KBF: u32 = 1;
 pub const MODEL_SUPERSONIC_AERO: u32 = 2;
 pub const MODEL_STUBBY_NOSE_FLOOR: u32 = 3;
+pub const MODEL_RASAERO_CROSSFLOW: u32 = 4;
+pub const MODEL_RASAERO_NEWTONIAN_FINS: u32 = 5;
+pub const MODEL_RASAERO_FIN_PRESSURE: u32 = 6;
+pub const MODEL_RASAERO_RAIL_GUIDE: u32 = 7;
+pub const MODEL_RASAERO_FRICTION: u32 = 8;
+pub const MODEL_RASAERO_BASE_DRAG: u32 = 9;
+pub const MODEL_RASAERO_NOSE_WAVE: u32 = 10;
+pub const MODEL_RASAERO_TRANSITIONS: u32 = 11;
+pub const MODEL_RASAERO_MODIFIED_BARROWMAN: u32 = 12;
+pub const MODEL_RASAERO_SUPERSONIC_LIFT: u32 = 13;
+/// The rasaeroA aero model's term sets: a model with all of them may fly ATMOSPHERE_RASAERO. RASAero II's rail guide
+/// (MODEL_RASAERO_RAIL_GUIDE) is not among them: rasaeroA flies OpenRocket's rail buttons unless a flight's options
+/// ask for it (`railGuide: "rasaero"`).
+pub const RASAERO_MODELS: [u32; 12] = [
+    MODEL_ROGERS_KBF,
+    MODEL_SUPERSONIC_AERO,
+    MODEL_STUBBY_NOSE_FLOOR,
+    MODEL_RASAERO_CROSSFLOW,
+    MODEL_RASAERO_NEWTONIAN_FINS,
+    MODEL_RASAERO_FIN_PRESSURE,
+    MODEL_RASAERO_FRICTION,
+    MODEL_RASAERO_BASE_DRAG,
+    MODEL_RASAERO_NOSE_WAVE,
+    MODEL_RASAERO_TRANSITIONS,
+    MODEL_RASAERO_MODIFIED_BARROWMAN,
+    MODEL_RASAERO_SUPERSONIC_LIFT,
+];
 
 /// `AeroPart.kind` and `AeroInstance.kind`: which table `index` points into.
 pub const KIND_BODY: u32 = 0;
@@ -241,6 +270,10 @@ pub struct BodyAero {
     pub base_area: f64,
     /// m²: the sweep's thrusting nozzle exit area of the part's assembly, for its power-on base drag.
     pub nozzle_area: f64,
+    /// m: the body tube behind the part up to the next change of radius (RASAero's `L_a`, aero_1.a_1698).
+    pub afterbody_length: f64,
+    /// m: a nose's blunt tip radius (`tipRadius`, astra's own), which only RASAero II's nose wave drag reads.
+    pub tip_radius: f64,
 }
 
 pub const NOSE_NONE: u32 = 0;
@@ -746,7 +779,7 @@ pub struct FlightOptions {
     pub launch_longitude: f64,
     /// m above sea level.
     pub launch_altitude: f64,
-    /// K, Pa and a fraction: the launch site's conditions (ATMOSPHERE_SITE).
+    /// K, Pa and a fraction: the launch site's conditions (ATMOSPHERE_SITE; ATMOSPHERE_RASAERO reads the first two).
     pub temperature: f64,
     pub pressure: f64,
     pub relative_humidity: f64,
@@ -846,6 +879,8 @@ pub const ATMOSPHERE_STANDARD: u32 = 0;
 pub const ATMOSPHERE_SITE: u32 = 1;
 /// The facade's AtmosphereProfile over the atmosphere levels.
 pub const ATMOSPHERE_PROFILE: u32 = 2;
+/// RASAero II's atmosphere from the launch site's conditions, flown only on a model with every RASAERO_MODELS entry.
+pub const ATMOSPHERE_RASAERO: u32 = 3;
 
 /// One atmosphere level (altitude m, temperature K, pressure Pa, relative humidity) or one wind level (altitude m,
 /// speed m/s, direction rad, standard deviation m/s).
@@ -1570,7 +1605,7 @@ mod generate {
                 top_stage: u32,
                 guide_overhang: f64,
                 control_fin_row: u32,
-                reserved: u32,
+                fully_turbulent: u32,
             }),
             describe!(ModelWarning {
                 id: u32,
@@ -1651,6 +1686,8 @@ mod generate {
                 disk_area: f64,
                 base_area: f64,
                 nozzle_area: f64,
+                afterbody_length: f64,
+                tip_radius: f64,
             }),
             describe!(FinAero {
                 interference_fin_count: u32,

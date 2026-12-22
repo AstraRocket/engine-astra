@@ -9,7 +9,10 @@ use super::{
 };
 use crate::aero::damping::DampingBody;
 use crate::aero::{PartDrag, PartForces};
-use crate::layout::{END_GROUND, RULE_DEPLOY, RULE_IGNITE, STATUS_BAD_INDEX, STATUS_BAD_OPTIONS};
+use crate::layout::{
+    END_GROUND, RASAERO_MODELS, RULE_DEPLOY, RULE_IGNITE, STATUS_BAD_INDEX, STATUS_BAD_OPTIONS,
+};
+use crate::sim::environment::AtmosphereModel;
 use crate::sim::environment::JavaRandom;
 use crate::sim::events::EventQueue;
 use crate::sim::expressions::Evaluator;
@@ -53,6 +56,12 @@ impl<'a> Flight<'a> {
         let launch = sets.first().ok_or(STATUS_BAD_INDEX)?;
         let (model, motors) = (&launch.model, &launch.tables);
         let mut settings = Settings::read(options)?;
+        // RASAero II's atmosphere is for comparing the rasaeroA aero model with RASAero II, and flies on nothing else.
+        if matches!(settings.atmosphere, AtmosphereModel::Rasaero(_))
+            && !RASAERO_MODELS.iter().all(|id| model.model_ids.contains(id))
+        {
+            return Err(STATUS_BAD_OPTIONS);
+        }
         let probe = (!settings.rail_probe_speed.is_nan()).then(Probe::new);
         let evaluator = settings
             .expressions

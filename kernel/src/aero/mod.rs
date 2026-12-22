@@ -36,6 +36,7 @@ pub mod lookup;
 pub mod math;
 pub mod models;
 pub mod naca1307;
+pub mod rasaero;
 pub mod sweep;
 pub mod table;
 pub mod tube_fin;
@@ -44,11 +45,12 @@ use crate::bytes::read_table;
 use crate::layout::{
     AeroInstance, AeroPart, AeroResult, BodyAero, ButtonAero, CD_BODY_NONE, CD_BODY_RATIO,
     CD_BODY_SCALED, FinAero, KIND_ASSEMBLY, KIND_BODY, KIND_BUTTON, KIND_FIN, KIND_LUG,
-    KIND_TUBE_FIN, LugAero, ModelHeader, SHAPE_NONE, STATUS_BAD_INDEX, STATUS_OK, TubeFinAero,
+    KIND_TUBE_FIN, LugAero, ModelHeader, NOSE_NONE, SHAPE_NONE, STATUS_BAD_INDEX, STATUS_OK,
+    TubeFinAero,
 };
 use body_drag::NoseTable;
 use conditions::Conditions;
-use math::{equals, jmax};
+use math::{equals, jmax, jmin};
 use models::{ModelSet, Term};
 
 /// One calculation's non-axial results: the CP it sets (x in the part's frame, weight CNa), CN and roll.
@@ -335,6 +337,27 @@ pub fn non_axial_into(
 ) -> NonAxial {
     let m = &model.models;
     parts.fill(PartForces::default());
+    let lift_k = body::body_lift_k(
+        c,
+        m,
+        model.header.length_aerodynamic,
+        c.atmosphere.kinematic_viscosity(),
+    );
+    // RASAero II's boundary layer on a fin's root runs from the nose's end (aero_1.c_1029): its station and diameter.
+    let nose_end = if m.replaces(Term::FinSupersonicLift) {
+        model
+            .instances
+            .iter()
+            .find(|inst| {
+                inst.kind == KIND_BODY && model.bodies[inst.index as usize].nose_shape != NOSE_NONE
+            })
+            .map(|inst| {
+                let b = &model.bodies[inst.index as usize];
+                (inst.translate_x + b.length, 2.0 * b.aft_radius)
+            })
+    } else {
+        None
+    };
     let mut total = NonAxial::default();
     let mut i = 0;
     while i < model.instances.len() {
@@ -361,13 +384,19 @@ pub fn non_axial_into(
                     let terms = match fin_set {
                         Some((index, terms)) if index == inst.index => terms,
                         _ => {
-                            let terms = fin::fin_set_terms(fin, model.chords(fin), c, m);
+                            let delta = nose_end.map_or(0.0, |(end, d)| {
+                                let run = inst.translate_x + fin.root_lead - end;
+                                libm::tan(1f64.to_radians()) * jmin(jmax(run, 0.0), 10.0 * d)
+                            });
+                            let terms = fin::fin_set_terms(fin, model.chords(fin), c, m, delta);
                             fin_set = Some((inst.index, terms));
                             terms
                         }
                     };
                     match terms {
-                        Some(t) => fin::fin_forces_from(fin, &t, c, inst.x_rotation, m),
+                        Some(t) => {
+                            fin::fin_forces_from(fin, &t, c, inst.x_rotation, inst.translate_x, m)
+                        }
                         None => Forces::default(),
                     }
                 }
@@ -375,7 +404,7 @@ pub fn non_axial_into(
                     tube_fin::tube_fin_forces(&model.tube_fins[inst.index as usize], c)
                 }
                 _ => {
-                    let (x, w) = body::body_cp(&model.bodies[inst.index as usize], c, m);
+                    let (x, w) = body::body_cp(&model.bodies[inst.index as usize], c, m, lift_k);
                     let stored_w = set_cp(x, w).1;
                     Forces {
                         cp_x: x,
@@ -535,6 +564,17 @@ pub fn rocket_drag_into(
     let cf =
         drag::friction_coefficient(perfect, mach, re, m.replaces(Term::FrictionCompressibility));
     let roughness_correction = drag::roughness_correction(mach);
+    // RASAero II's friction runs on the body's Reynolds number at each Mach it bridges, on the aerodynamic length.
+    let length = h.length_aerodynamic;
+    let re_per_mach = c.atmosphere.mach_speed() * length / c.atmosphere.kinematic_viscosity();
+    let rasaero_body = m.replaces(Term::BodyFriction);
+    let body_fineness = length / c.ref_length;
+    let turbulent = h.fully_turbulent != 0;
+    let rasaero_body_friction = |b: &BodyAero, roughness: f64, mm: f64| {
+        rasaero::skin_friction(re_per_mach * mm, mm, length, roughness, 1e4, turbulent) * b.wet_area
+            / c.ref_area
+            * rasaero::body_form_factor(mm, body_fineness)
+    };
     let mut other_friction = 0.0;
     let mut body_friction = 0.0;
     for (n, p) in model.parts.iter().enumerate() {
@@ -553,7 +593,21 @@ pub fn rocket_drag_into(
         };
         let i = p.index as usize;
         let friction = match p.kind {
+            KIND_BODY if rasaero_body => rasaero::bridge(mach, |mm| {
+                rasaero_body_friction(&model.bodies[i], p.roughness, mm)
+            }),
             KIND_BODY => body_drag::friction_cd(&model.bodies[i], component_cf, c.ref_area),
+            KIND_FIN if m.replaces(Term::FinFriction) => rasaero::bridge(mach, |mm| {
+                rasaero::fin_friction_cd(
+                    &model.fins[i],
+                    mm,
+                    re_per_mach * mm,
+                    length,
+                    p.roughness,
+                    c.ref_area,
+                    turbulent,
+                )
+            }),
             KIND_FIN => fin::friction_cd(&model.fins[i], component_cf, c.ref_area, m),
             KIND_TUBE_FIN => {
                 tube_fin::tube_fin_friction_cd(&model.tube_fins[i], component_cf, c.ref_area)
@@ -568,7 +622,12 @@ pub fn rocket_drag_into(
         }
         parts[n].friction = friction;
     }
-    let correction = h.body_friction_correction;
+    // RASAero II's form factor is already in its body friction.
+    let correction = if rasaero_body {
+        1.0
+    } else {
+        h.body_friction_correction
+    };
     for (n, p) in model.parts.iter().enumerate() {
         if p.kind == KIND_BODY {
             // The getter reads 0 for an overridden part, whose field was never set.
@@ -634,7 +693,11 @@ pub fn rocket_drag_into(
                 let b = &model.buttons[i];
                 let at = b.position_offset as usize;
                 let positions = &model.pool[at..at + b.instance_count as usize];
-                tube_fin::button_pressure_cd(b, positions, c, stagnation)
+                if m.replaces(Term::ButtonPressure) {
+                    tube_fin::rasaero_button_pressure_cd(b, c)
+                } else {
+                    tube_fin::button_pressure_cd(b, positions, c, stagnation)
+                }
             }
         };
         parts[n].pressure = cd;
@@ -651,7 +714,22 @@ pub fn rocket_drag_into(
         }
     }
 
-    // calculateBaseCD
+    // calculateBaseCD. RASAero II's subsonic base drag reads the body's friction and form drag at the Mach it is worked
+    // out at.
+    let body_friction_at = |mm: f64| {
+        if !rasaero_body {
+            return correction * body_friction;
+        }
+        model
+            .parts
+            .iter()
+            .filter(|p| p.kind == KIND_BODY && aerodynamic(p) && !overridden(p))
+            .map(|p| {
+                p.active_instances as f64
+                    * rasaero_body_friction(&model.bodies[p.index as usize], p.roughness, mm)
+            })
+            .sum::<f64>()
+    };
     let mut base_total = 0.0;
     let mut body_base = 0.0;
     for (n, p) in model.parts.iter().enumerate() {
@@ -675,20 +753,32 @@ pub fn rocket_drag_into(
                     let excluded = math::jmin(nozzle, total_component_area);
                     area_scale = (total_component_area - excluded) / total_component_area;
                 }
-                let coefficient = drag::body_base_cd(
-                    base,
-                    mach,
-                    b,
-                    m.replaces(Term::BodyBaseLevel),
-                    m.replaces(Term::BoatTailBase),
-                );
+                let coefficient = if m.replaces(Term::BodyBase) {
+                    rasaero::bridge(mach, |mm| {
+                        rasaero::body_base_cd(b, mm, area, c.ref_area, body_friction_at(mm))
+                    })
+                } else {
+                    drag::body_base_cd(
+                        base,
+                        mach,
+                        b,
+                        m.replaces(Term::BodyBaseLevel),
+                        m.replaces(Term::BoatTailBase),
+                    )
+                };
                 let cd = coefficient * area * area_scale / c.ref_area;
                 base_total += count * cd;
                 body_base += count * cd;
                 parts[n].base = cd;
             }
         } else if p.kind == KIND_FIN {
-            let cd = fin::base_cd(&model.fins[i], base, c.ref_area, m);
+            let cd = if m.replaces(Term::FinBase) {
+                rasaero::bridge(mach, |mm| {
+                    rasaero::fin_base_cd(&model.fins[i], mm, c.ref_area)
+                })
+            } else {
+                fin::base_cd(&model.fins[i], base, c.ref_area, m)
+            };
             if cd > 0.0 {
                 base_total += cd * count;
                 parts[n].base = cd;

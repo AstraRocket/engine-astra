@@ -10,10 +10,11 @@ use crate::front::expressions::check::ExpressionSpec;
 use crate::front::expressions::program::compile_expressions;
 use crate::front::text::java_double;
 use crate::layout::{
-    ATMOSPHERE_PROFILE, ATMOSPHERE_SITE, ATMOSPHERE_STANDARD, FlightLevel, FlightOptions,
-    FlightRule, FlightTableRow, GEODETIC_FLAT, GEODETIC_SPHERICAL, GEODETIC_WGS84,
+    ATMOSPHERE_PROFILE, ATMOSPHERE_RASAERO, ATMOSPHERE_SITE, ATMOSPHERE_STANDARD, FlightLevel,
+    FlightOptions, FlightRule, FlightTableRow, GEODETIC_FLAT, GEODETIC_SPHERICAL, GEODETIC_WGS84,
     GRAVITY_CONSTANT, GRAVITY_WGS, STEPPER_RK4, STEPPER_RK6,
 };
+use crate::sim::rasaero_air::RasaeroAir;
 use core::f64::consts::PI;
 use core::mem::size_of;
 use serde_json::Value;
@@ -229,6 +230,20 @@ pub struct FlightSetup {
     pub rail_launcher: bool,
     /// The custom expressions the flight was given, when it is given any.
     pub expressions: Option<FlightExpressions>,
+    /// The flight flies RASAero II's atmosphere, which only the rasaeroA aero model may.
+    pub rasaero_air: bool,
+    /// The flight's rail buttons are RASAero II's rail guide (`railGuide: "rasaero"`), which only the rasaeroA aero
+    /// model may: the `rasaeroRailGuide` term set for this flight alone.
+    pub rasaero_rail_guide: bool,
+}
+
+/// The `railGuide` option: "rasaero" for RASAero II's rail guide drag on the rail buttons, unset for OpenRocket's.
+pub fn rail_guide_option(o: &Value) -> Result<bool, String> {
+    match opt(o, "railGuide") {
+        None => Ok(false),
+        Some(Value::String(s)) if s == "rasaero" => Ok(true),
+        other => Err(format!("Unknown rail guide: {}", js_string(other))),
+    }
 }
 
 /// The lookup tables' rows as FlightTableRow rows, the drag table's first.
@@ -284,7 +299,30 @@ pub fn flight_setup(o: &Value, targets: &RuleTargets) -> Result<FlightSetup, Str
     let profile = opt(o, "atmosphereLevels")
         .and_then(Value::as_array)
         .filter(|l| !l.is_empty());
-    if let Some(levels) = profile {
+    let rasaero_air = match opt(o, "atmosphere") {
+        None => false,
+        Some(Value::String(s)) if s == "rasaero" => true,
+        other => return Err(format!("Unknown atmosphere: {}", js_string(other))),
+    };
+    if rasaero_air {
+        // RASAero II's air from the pad's temperature and pressure, its own standard day's where one is not given.
+        if profile.is_some() {
+            return Err("The RASAero II atmosphere does not fly atmosphere levels".to_string());
+        }
+        atmosphere = ATMOSPHERE_RASAERO;
+        site_temperature = if temperature.is_nan() {
+            RasaeroAir::standard_temperature(launch_altitude)
+        } else {
+            temperature
+        };
+        site_pressure = if pressure.is_nan() {
+            RasaeroAir::standard_pressure(launch_altitude)
+        } else {
+            pressure
+        };
+        site_humidity = 0.0;
+        RasaeroAir::new(launch_altitude, site_temperature, site_pressure)?;
+    } else if let Some(levels) = profile {
         atmosphere = ATMOSPHERE_PROFILE;
         atmosphere_levels =
             atmosphere_profile(levels, launch_altitude, temperature, pressure, humidity)?;
@@ -476,6 +514,8 @@ pub fn flight_setup(o: &Value, targets: &RuleTargets) -> Result<FlightSetup, Str
         probe,
         drag_table: drag.is_some(),
         stability_table: stability.is_some(),
+        rasaero_air,
+        rasaero_rail_guide: rail_guide_option(o)?,
         // As OpenRocketEngine.railLauncher: "rail", else a rod, the host's default when unset.
         rail_launcher: opt(o, "launcher").and_then(Value::as_str) == Some("rail"),
         expressions,
@@ -553,6 +593,33 @@ mod tests {
                 .0
                 .gravity_model,
             GRAVITY_CONSTANT
+        );
+    }
+
+    #[test]
+    fn rasaeros_atmosphere_takes_its_own_standard_day_for_what_the_pad_does_not_give() {
+        let (o, _) = read_back(json!({"atmosphere": "rasaero", "launchAltitude": 1143.0}));
+        assert_eq!(o.atmosphere, ATMOSPHERE_RASAERO);
+        assert_eq!(o.temperature, RasaeroAir::standard_temperature(1143.0));
+        assert_eq!(o.pressure, RasaeroAir::standard_pressure(1143.0));
+        let (o, _) = read_back(
+            json!({"atmosphere": "rasaero", "temperature": 300, "relativeHumidity": 0.5}),
+        );
+        assert_eq!((o.temperature, o.relative_humidity), (300.0, 0.0));
+        let refused = |o: Value| setup(o).err().unwrap();
+        assert_eq!(
+            refused(json!({"atmosphere": "rasaero", "pressure": -1})),
+            "Pressure must be positive (Pascals)"
+        );
+        assert_eq!(
+            refused(json!({"atmosphere": "isa"})),
+            "Unknown atmosphere: isa"
+        );
+        assert_eq!(
+            refused(json!({"atmosphere": "rasaero", "atmosphereLevels": [
+                {"altitude": 0, "temperature": 288, "pressure": 101325}
+            ]})),
+            "The RASAero II atmosphere does not fly atmosphere levels"
         );
     }
 

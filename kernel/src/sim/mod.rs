@@ -15,5 +15,6 @@ pub(crate) mod geodetic;
 pub(crate) mod mass;
 pub(crate) mod motor;
 pub mod observer;
+pub(crate) mod rasaero_air;
 pub(crate) mod summary;
 pub(crate) mod vector;

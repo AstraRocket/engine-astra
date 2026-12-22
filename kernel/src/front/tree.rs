@@ -198,6 +198,8 @@ pub struct Base {
     pub material: Material,
     /// m: an external part's surface finish; regular paint by default.
     pub roughness: f64,
+    /// m: a nose cone's blunt tip radius (astra's own `tipRadius`); 0, a sharp tip, elsewhere.
+    pub tip_radius: f64,
 }
 
 /// A part's class. The layered data structs stand in for OpenRocket's abstract classes.
@@ -330,6 +332,8 @@ pub struct Tree {
     pub configs: Vec<Config>,
     /// Every stage in tree order, kept until a part joins the tree.
     stages: Option<Vec<Id>>,
+    /// The design's `fullyTurbulent`: a turbulent boundary layer everywhere (RASAero II's Turbulence option). astra's own.
+    pub fully_turbulent: bool,
 }
 
 impl Default for Tree {
@@ -347,6 +351,7 @@ impl Tree {
             events_enabled: false,
             configs: vec![Config::default()],
             stages: None,
+            fully_turbulent: false,
         };
         t.rocket = t.alloc(Kind::Rocket, AxialMethod::Absolute);
         t
@@ -383,6 +388,7 @@ impl Tree {
                 cached_location_x: None,
                 material: Material::default_bulk(),
                 roughness: 60.0e-6,
+                tip_radius: 0.0,
             },
             k,
             app_id: None,
