@@ -4,12 +4,13 @@ The inputs the front end is checked on, and nothing else: no answers. `npm run g
 
 ## The designs
 
-278 in all, each one file under `cases/`:
+280 in all, each one file under `cases/`:
 
 - **53 from `.ork` files:** every flight configuration of the 19 distinct sample designs and e2e fixtures, through the host's importer;
 - **10 saved fuzz cases**, several of them trees the front end refuses on purpose;
 - **200 generated fuzz cases** (`drawCase(1, 0..199)`), each with its own drawn options, aero flags, sweep and batch;
 - **15 hand-written designs** (`warnings_*`), each raising a geometry or calculator warning no other design reaches: pods on the axis forward of the nose, across it, inside the tube, past the tail and flush at a joint; a zero-length tube; a zero-area fin set; one tube fin and overlapping tube fins; and the same small step in diameter in each length unit, which only some units print as a step.
+- **2 hand-written nozzle designs** (`nozzle_*`): one of the `.ork` designs with its own nozzle exit on each motor, as desktop OpenRocket saves it in `<motor>`, one of them wider than its motor; and a motor with its own exit under a stage with a typed one, which flies instead.
 
 ## One design
 

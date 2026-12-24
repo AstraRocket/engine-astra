@@ -132,6 +132,9 @@ pub struct MotorConfig {
     pub ejection_delay: f64,
     /// m: the nozzle exit diameter for powered base drag; 0 when unknown.
     pub nozzle_exit_diameter: f64,
+    /// m: this configuration's own exit for the motor (desktop's MotorConfiguration.nozzleExitDiameter), flown in place
+    /// of a blank stage exit on every model; 0 when none.
+    pub own_nozzle_exit: f64,
     /// m: the motor's published exit, flown in place of a blank stage exit on the MMRocket model; 0 when none.
     pub published_nozzle_exit: f64,
 }

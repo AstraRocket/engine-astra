@@ -22,6 +22,7 @@ fn motor(times: &[f64], thrusts: &[f64], masses: &[f64], diameter: f64, length: 
         masses: masses.to_vec(),
         cg_x: length / 2.0,
         ejection_delay: 5.0,
+        nozzle_exit_diameter: None,
         published_nozzle_exit: None,
     }
 }

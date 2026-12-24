@@ -65,6 +65,9 @@ pub struct MotorInput {
     pub masses: Vec<f64>,
     pub cg_x: f64,
     pub ejection_delay: f64,
+    /// m: this configuration's exit for this motor, as desktop's MotorConfiguration holds it (an .ork's
+    /// `<motor><nozzleexitdiameter>`); `None` when it states none.
+    pub nozzle_exit_diameter: Option<f64>,
     pub published_nozzle_exit: Option<f64>,
 }
 
@@ -220,6 +223,7 @@ impl Design {
     ) -> Result<(), String> {
         let mount = self.mount(component_id)?;
         let published = motor.published_nozzle_exit;
+        let own = motor.nozzle_exit_diameter;
         let curve = CurveMotor::from_spec(&MotorSpec {
             designation: &motor.designation,
             diameter: motor.diameter,
@@ -240,6 +244,10 @@ impl Design {
                 motor.ejection_delay
             },
             nozzle_exit_diameter: 0.0,
+            own_nozzle_exit: match own {
+                Some(d) if d.is_finite() && d > 0.0 => d,
+                _ => 0.0,
+            },
             published_nozzle_exit: match published {
                 Some(p) if p.is_finite() && p > 0.0 => p,
                 _ => 0.0,
@@ -250,8 +258,9 @@ impl Design {
         Ok(())
     }
 
-    /// The exit a motor flies: its stage's typed one, else on the MMRocket model its published one, else none (a blank
-    /// flies as no nozzle, as desktop does). A nozzle wider than the motor is clamped to it, as the facade does.
+    /// The exit a motor flies: its stage's typed one, else its own (desktop's per-motor exit), else on the MMRocket model
+    /// its published one, else none (a blank flies as no nozzle, as desktop does). A nozzle wider than the motor is
+    /// clamped to it, as the facade does.
     fn resolve_nozzle(&mut self, mount: Id) {
         let stage = self.tree.get_stage(mount);
         let typed = self.tree.stage_data(stage).nozzle_exit_diameter;
@@ -265,7 +274,13 @@ impl Design {
         } else {
             0.0
         };
-        let exit = if typed > 0.0 { typed } else { published };
+        let exit = if typed > 0.0 {
+            typed
+        } else if config.own_nozzle_exit > 0.0 {
+            config.own_nozzle_exit
+        } else {
+            published
+        };
         config.nozzle_exit_diameter = if exit > 0.0 {
             jmin(exit, diameter)
         } else {
