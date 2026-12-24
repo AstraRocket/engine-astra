@@ -555,6 +555,11 @@ public final class GoldenMain {
                         number(m.get("diameter")), number(m.get("length")), numbers(m.get("times")),
                         numbers(m.get("thrusts")), numbers(m.get("masses")), number(m.get("cgX")),
                         delay >= PLUGGED_DELAY ? Double.POSITIVE_INFINITY : delay);
+                // The host's OpenRocket backend sends a motor's own exit this way; astra reads it off the motor.
+                Object own = m.get("nozzleExitDiameter");
+                if (own != null && Double.isFinite(number(own)) && number(own) > 0) {
+                    OpenRocketEngine.setMotorNozzleById(h, (String) call.get(1), number(own));
+                }
                 return;
             }
             case "setMotorIgnitionById": {

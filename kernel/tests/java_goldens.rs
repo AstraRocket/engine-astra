@@ -313,6 +313,7 @@ fn motor_input(v: &Value) -> MotorInput {
         masses: numbers(&v["masses"]),
         cg_x: n("cgX"),
         ejection_delay: n("ejectionDelay"),
+        nozzle_exit_diameter: v.get("nozzleExitDiameter").map(number),
         published_nozzle_exit: v.get("publishedNozzleExit").map(number),
     }
 }
@@ -730,6 +731,59 @@ fn a_batch_sample_flies_its_own_aero_model() {
     let errs = batch_against_flights(&mut design(), &request, &got);
     assert!(errs.is_empty(), "{errs:?}");
     assert_ne!(got[0], got[1], "the two models fly alike");
+}
+
+/// A motor's own exit (desktop's per-motor one) flies on every model and comes before its published one, which only the
+/// MMRocket model flies: on MMRocket an own exit flies as a published one of that size would, on OpenRocket's model the
+/// published one stays out. engine-java flies no published exits, so its goldens cannot hold this order.
+#[test]
+fn a_motors_own_exit_comes_before_its_published_one() {
+    let c = read("cases/ork_public_examples_two-stage-high-power-rocket_ork__0.json");
+    let design = |key: Option<&str>| {
+        let mut d = build_design(&c["input"]["tree"]).expect("build");
+        for call in c["calls"].as_array().into_iter().flatten() {
+            let mut args: Vec<Value> = call["call"]
+                .as_array()
+                .expect("call")
+                .iter()
+                .map(decode)
+                .collect();
+            if let (Some(key), Some("setMotorById")) = (key, args[0].as_str()) {
+                args[2][key] = serde_json::json!(0.02);
+            }
+            replay_call(&mut d, &args).expect("call");
+        }
+        d
+    };
+    let fly = |key: Option<&str>| {
+        let request = serde_json::json!({
+            "base": {},
+            "samples": [{"aeroModel": "openrocket"}, {"aeroModel": "mmrocket"}],
+            "metrics": ["maxAltitude", "flightTime"],
+        });
+        design(key).batch(&request).expect("batch")
+    };
+    let (plain, own, published) = (
+        fly(None),
+        fly(Some("nozzleExitDiameter")),
+        fly(Some("publishedNozzleExit")),
+    );
+    assert_ne!(
+        own[0], plain[0],
+        "an own exit does not fly on OpenRocket's model"
+    );
+    assert_eq!(
+        published[0], plain[0],
+        "a published exit flies on OpenRocket's model"
+    );
+    assert_eq!(
+        own[1], published[1],
+        "on MMRocket an own exit does not fly as a published one"
+    );
+    assert_ne!(
+        own[1], plain[1],
+        "on MMRocket an own exit loses to the published one"
+    );
 }
 
 /// Each mount's stage in the host's tree: its nearest stage or parallel stage, by node id.
@@ -1269,9 +1323,9 @@ fn front_end_matches_engine_java() {
     // or area, the tumble and damping geometry, the thrust curve) and is a little off moves thousands of them. The
     // kernel's math is deterministic across hosts (its flight goldens hold native and WASM to the same bytes), so
     // these are today's counts, raised when a change gains.
-    const FLOWN_EXACT: usize = 900_925;
-    const FLOWN_WITHIN: usize = 1_239_289;
-    const FLOWN_SHIFTED: usize = 2_936;
+    const FLOWN_EXACT: usize = 920_616;
+    const FLOWN_WITHIN: usize = 1_266_156;
+    const FLOWN_SHIFTED: usize = 3_076;
     if f.exact < FLOWN_EXACT || f.exact + f.close < FLOWN_WITHIN || f.shifted > FLOWN_SHIFTED {
         failed.push((
             "flights' integrated figures".to_string(),

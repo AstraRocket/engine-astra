@@ -244,6 +244,10 @@ pub fn motor_input(v: &Value) -> MotorInput {
         masses: ns("masses"),
         cg_x: n("cgX"),
         ejection_delay: n("ejectionDelay"),
+        nozzle_exit_diameter: v
+            .get("nozzleExitDiameter")
+            .filter(|x| !x.is_null())
+            .map(|x| number(x).unwrap_or(f64::NAN)),
         published_nozzle_exit: v
             .get("publishedNozzleExit")
             .filter(|x| !x.is_null())
