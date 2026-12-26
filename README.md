@@ -61,21 +61,21 @@ flowchart TD
 
 ## Performance
 
-Measured in Node on one worker against engine-java's WASM and JavaScript builds, on 2026-12-15 with kernel 0.5.0, from one run:
+Measured in Node on one worker against engine-java's WASM and JavaScript builds, on 2026-12-26 with kernel 0.7.1, from one run:
 
 | design                      | test          | astra  | engine-java WASM | engine-java JavaScript |
 | --------------------------- | ------------- | ------ | ---------------- | ---------------------- |
-| a-simple-model-rocket       | one flight    | 4.7 ms | 85 ms            | 237 ms                 |
-|                             | 100 flights   | 0.24 s | 16.0 s           | 45.4 s                 |
-|                             | 1,000 flights | 2.4 s  | 155 s            | 452 s                  |
-| dual-parachute-deployment   | one flight    | 4.5 ms | 89 ms            | 226 ms                 |
-|                             | 100 flights   | 0.19 s | 11.2 s           | 28.7 s                 |
-|                             | 1,000 flights | 1.9 s  | 116 s            | 292 s                  |
-| two-stage-high-power-rocket | one flight    | 6.8 ms | 88 ms            | 229 ms                 |
-|                             | 100 flights   | 0.28 s | 12.6 s           | 31.2 s                 |
-|                             | 1,000 flights | 2.9 s  | 115 s            | 347 s                  |
+| a-simple-model-rocket       | one flight    | 4.2 ms | 76 ms            | 200 ms                 |
+|                             | 100 flights   | 0.24 s | 14.7 s           | 38.2 s                 |
+|                             | 1,000 flights | 2.4 s  | 145 s            | 375 s                  |
+| dual-parachute-deployment   | one flight    | 4.4 ms | 85 ms            | 201 ms                 |
+|                             | 100 flights   | 0.18 s | 10.3 s           | 24.2 s                 |
+|                             | 1,000 flights | 1.8 s  | 103 s            | 242 s                  |
+| two-stage-high-power-rocket | one flight    | 6.3 ms | 74 ms            | 197 ms                 |
+|                             | 100 flights   | 0.28 s | 10.1 s           | 26.9 s                 |
+|                             | 1,000 flights | 2.8 s  | 102 s            | 271 s                  |
 
-Against WASM, that is 13 to 20 times faster for a flight and 40 to 66 times for a batch. Against JS, the fallback where a browser cannot run the WASM build, it is 34 to 51 times for a flight and 110 to 187 times for a batch. engine-java's WASM is itself 2.5 to 3 times faster than its JS. `npm run bench:astra -- --or` in the simulator's `web/` times all three. A batch gains the most because the kernel compiles each design once, flies every sample in one call and records no series, only the summary figures asked for.
+Against WASM, that is 12 to 19 times faster for a flight and 36 to 62 times for a batch. Against JS, the fallback where a browser cannot run the WASM build, it is 31 to 47 times for a flight and 97 to 161 times for a batch. engine-java's WASM is itself 2.3 to 2.7 times faster than its JS. `npm run bench:astra -- --or` in the simulator's `web/` times all three. A batch gains the most because the kernel compiles each design once, flies every sample in one call and records no series, only the summary figures asked for.
 
 ## Layout
 
