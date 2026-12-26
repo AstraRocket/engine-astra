@@ -607,7 +607,7 @@ pub fn pressure_cd(f: &FinAero, c: &Conditions, stagnation: f64, base: f64, m: &
     if f.airfoil != AIRFOIL_NONE && m.replaces(Term::FinSectionPressure) {
         return section_pressure_cd(f, c, base, m.replaces(Term::FinThicknessWave));
     }
-    if m.replaces(Term::FinThicknessWave) && f.cross_section == CROSS_AIRFOIL {
+    if m.replaces(Term::FinSharpAirfoilWave) && f.cross_section == CROSS_AIRFOIL {
         let tc = if f.mac_length > EPSILON {
             f.thickness / f.mac_length
         } else {

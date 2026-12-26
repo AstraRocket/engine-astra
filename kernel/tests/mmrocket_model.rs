@@ -9,6 +9,13 @@
 //! `mmrocket/inline_pod_bases.json` holds each design and the base drag mmrocket-sim v0.249's shipped engine gives it
 //! on its Supersonic model, power off and on, at `machs`. Its designs carry no fins: the two engines book a fin's base
 //! drag in different columns.
+//!
+//! `mmrocket/kbf_airfoil_fins.json` holds each design and the drag mmrocket-sim v0.249's shipped engine gives its fin
+//! set with Rogers Kbf on and its Supersonic model off, at `machs`. The fins have an airfoil cross section and name no
+//! airfoil section.
+//!
+//! `mmrocket/kbf_noses.json` holds eight nose shapes and the drag mmrocket-sim v0.249's shipped engine gives each
+//! rocket with Rogers Kbf on and its Supersonic model off, power off, at `machs` from 0.3 to 6.
 use astra_kernel::front::design::{Design, MotorInput, build_design};
 use serde_json::{Value, json};
 
@@ -244,6 +251,98 @@ fn inline_pod_bases_match_mmrocket_sim() {
             }
         }
     }
+}
+
+/// The fin set's drag at each Mach number of `machs`, with Rogers Kbf alone or with no model.
+fn kbf_alone_fin_drag(tree: &Value, machs: &[Value], kbf: bool) -> Vec<f64> {
+    let mut d = build_design(tree).expect("a design");
+    d.set_rogers_kbf(kbf);
+    d.set_supersonic_aero(false);
+    let at = |mach: &Value| {
+        let options = json!({
+            "machMin": mach, "machMax": mach, "machStep": 1, "aoaDeg": 0, "thetaDeg": 0, "rollRate": 0
+        });
+        let sweep = d.aero_sweep(&options).expect("a sweep");
+        let fins = sweep
+            .components
+            .iter()
+            .find(|c| c.type_name.ends_with("FinSet"));
+        fins.expect("a fin set").cd[0].expect("a number")
+    };
+    machs.iter().map(at).collect()
+}
+
+/// Kbf alone gives a fin of airfoil cross section its thickness wave drag in place of the blunt leading edge's
+/// pressure drag, as the Supersonic model does (mmrocket-sim since its v0.075).
+#[test]
+fn kbf_alone_matches_mmrocket_sim_on_airfoil_fins() {
+    let recorded: Value =
+        serde_json::from_str(include_str!("mmrocket/kbf_airfoil_fins.json")).expect("the answers");
+    let machs = recorded["machs"].as_array().expect("machs");
+    for case in recorded["designs"].as_array().expect("designs") {
+        let name = &case["name"];
+        let want = case["fins"].as_array().expect("drag");
+        let got = kbf_alone_fin_drag(&case["tree"], machs, true);
+        let stock = kbf_alone_fin_drag(&case["tree"], machs, false);
+        assert_eq!(got.len(), want.len(), "{name}");
+        for ((g, w), mach) in got.iter().zip(want).zip(machs) {
+            let w = w.as_f64().expect("a number");
+            assert!(
+                (g / w - 1.0).abs() <= AERO_LIMIT,
+                "{name} at Mach {mach}: {g}, mmrocket-sim {w}"
+            );
+        }
+        // OpenRocket's blunt edge is still charged with no model on: its drag is another at every Mach number.
+        assert!(got.iter().zip(&stock).all(|(g, s)| g != s), "{name}");
+    }
+}
+
+/// Power-off drag at each Mach number of `machs` with these models on.
+fn drag_with(tree: &Value, machs: &[Value], kbf: bool, supersonic: bool) -> Vec<f64> {
+    let mut d = build_design(tree).expect("a design");
+    d.set_rogers_kbf(kbf);
+    d.set_supersonic_aero(supersonic);
+    // mmrocket-sim's stubby nose floor comes with Kbf; astra's is a flag of its own.
+    d.set_stubby_nose_floor(kbf || supersonic);
+    let at = |mach: &Value| {
+        let options = json!({
+            "machMin": mach, "machMax": mach, "machStep": 1, "aoaDeg": 0, "thetaDeg": 0, "rollRate": 0
+        });
+        let sweep = d.aero_sweep(&options).expect("a sweep");
+        sweep.power_off.total[0].expect("a number")
+    };
+    machs.iter().map(at).collect()
+}
+
+/// Kbf without the supersonic model gives an ogive nose the Fleeman wave drag, keeping its joint-slope curve to Mach
+/// 0.8 and blending into the Fleeman one by Mach 1 (mmrocket-sim since 2026-10-11). The supersonic model's own curve
+/// is another below Mach 1, and Classic takes neither.
+#[test]
+fn kbf_alone_matches_mmrocket_sim_on_noses() {
+    let recorded: Value =
+        serde_json::from_str(include_str!("mmrocket/kbf_noses.json")).expect("the answers");
+    let machs = recorded["machs"].as_array().expect("machs");
+    let mut blended = 0;
+    for case in recorded["designs"].as_array().expect("designs") {
+        let name = &case["name"];
+        let want = case["total"].as_array().expect("drag");
+        let got = drag_with(&case["tree"], machs, true, false);
+        assert_eq!(got.len(), want.len(), "{name}");
+        for ((g, w), mach) in got.iter().zip(want).zip(machs) {
+            let w = w.as_f64().expect("a number");
+            assert!(
+                (g / w - 1.0).abs() <= AERO_LIMIT,
+                "{name} at Mach {mach}: {g}, mmrocket-sim {w}"
+            );
+        }
+        // At Mach 0.3 Kbf alone is on its kept curve; where the supersonic model's Fleeman curve is another there,
+        // this nose is one the blend applies to.
+        let both = drag_with(&case["tree"], machs, true, true);
+        if got[0] != both[0] {
+            blended += 1;
+        }
+    }
+    assert!(blended >= 4, "{blended} noses took the blend");
 }
 
 /// A boat tail in an in-line pod at the aft end, then the same tail in the stage itself.
