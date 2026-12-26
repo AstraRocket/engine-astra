@@ -34,7 +34,12 @@ pub struct NoseTable {
     analytic_mul: f64,
     fleeman_nose: bool,
     fleeman_n: f64,
+    /// kbfSubsonicNose: the curve Kbf alone keeps to Mach 0.8, blended into the Fleeman one by Mach 1.
+    kbf_subsonic: Option<Linear>,
 }
+
+/// KBF_NOSE_ONSET_MACH: where Kbf alone leaves its joint-slope curve for the Fleeman one.
+const KBF_NOSE_ONSET_MACH: f64 = 0.8;
 
 struct Tables {
     ellipsoid: Linear,
@@ -148,8 +153,26 @@ fn ogive_nose_interpolator(param: f64, sinphi: f64) -> Linear {
 }
 
 impl NoseTable {
-    /// calculateNoseInterpolator, then the stubby-nose floor.
+    /// The table, and for an ogive nose under Kbf without the supersonic model the curve it keeps below Mach 1 as well
+    /// (calculatePressureCD's first call).
     pub fn build(b: &BodyAero, m: &ModelSet) -> NoseTable {
+        let blend = m.replaces(Term::NoseOgiveWaveBlend)
+            && !m.replaces(Term::NoseOgiveWave)
+            && b.nose_shape != NOSE_NONE
+            && b.shape == SHAPE_OGIVE
+            && b.shape_parameter >= 0.35;
+        if !blend {
+            return Self::build_curve(b, m, false);
+        }
+        let kept = Self::build_curve(b, m, true).interpolator;
+        let mut table = Self::build_curve(b, m, false);
+        table.kbf_subsonic = Some(kept);
+        table
+    }
+
+    /// calculateNoseInterpolator, then the stubby-nose floor. `force_classic` (forceClassicNose) keeps an ogive off the
+    /// Fleeman branch.
+    fn build_curve(b: &BodyAero, m: &ModelSet, force_classic: bool) -> NoseTable {
         let t = tables();
         let is_nose = b.nose_shape != NOSE_NONE;
         let param = b.shape_parameter;
@@ -159,7 +182,9 @@ impl NoseTable {
             analytic_mul: 1.0,
             fleeman_nose: false,
             fleeman_n: 0.0,
+            kbf_subsonic: None,
         };
+        let fleeman = m.replaces(Term::NoseOgiveWave) || m.replaces(Term::NoseOgiveWaveBlend);
         let cone_slope = || 1.0 / safe_sqrt(1.0 + 4.0 * pow2(b.fineness));
         let joint = m.replaces(Term::OgiveJointSlope);
         let mut int1: Option<Linear> = None;
@@ -172,7 +197,7 @@ impl NoseTable {
                 table.analytic_mul = 0.72 * pow2(0.0 - 0.5) + 0.82;
             }
             SHAPE_OGIVE => {
-                if m.replaces(Term::NoseOgiveWave) && is_nose && param >= 0.35 {
+                if fleeman && !force_classic && is_nose && param >= 0.35 {
                     table.interpolator = table.fleeman_nose_interpolator(b);
                 } else {
                     let slope = if joint { b.joint_sinphi } else { cone_slope() };
@@ -432,7 +457,9 @@ pub fn pressure_cd(
     }
     let table = nose.get_or_insert_with(|| NoseTable::build(b, m));
     let cd;
-    if m.replaces(Term::NoseWaveBeyondTable) && mach > table.max_mach() {
+    // fleeman_nose is set only under a model, so Kbf alone goes on along the Fleeman branch past the table while the
+    // conical and table decays stay the supersonic model's.
+    if (m.replaces(Term::NoseWaveBeyondTable) || table.fleeman_nose) && mach > table.max_mach() {
         let m_end = table.max_mach();
         if table.fleeman_nose {
             cd = (1.59 + 1.83 / (mach * mach)) * table.fleeman_n;
@@ -449,7 +476,20 @@ pub fn pressure_cd(
                 / (1.59 + 1.83 / (m_end * m_end));
         }
     } else {
-        cd = table.interpolator.value(mach);
+        let fleeman = table.interpolator.value(mach);
+        cd = match &table.kbf_subsonic {
+            Some(kept) if mach < 1.0 => {
+                let old = kept.value(mach);
+                if mach <= KBF_NOSE_ONSET_MACH {
+                    old
+                } else {
+                    // The signed difference: on a secant ogive the kept curve can sit above the Fleeman tail.
+                    let t = (mach - KBF_NOSE_ONSET_MACH) / (1.0 - KBF_NOSE_ONSET_MACH);
+                    old + t * t * (3.0 - 2.0 * t) * (fleeman - old)
+                }
+            }
+            _ => fleeman,
+        };
     }
     cd * b.frontal_area / ref_area
 }

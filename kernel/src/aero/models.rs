@@ -34,10 +34,16 @@ pub enum Term {
     FinSectionPressure,
     /// FinSetCalc.thicknessWave and its thickness-corrected beta: the transonic peak, and the sweep law's beta.
     FinThicknessWave,
+    /// FinSetCalc.calculatePressureCD: an airfoil cross section that names no section takes its thickness wave drag in
+    /// place of the blunt leading edge's pressure drag.
+    FinSharpAirfoilWave,
     /// SymmetricComponentCalc: Prandtl-Meyer boattail wave drag.
     BoattailWave,
     /// SymmetricComponentCalc.calculateFleemanNoseInterpolator: ogive nose wave drag from Fleeman.
     NoseOgiveWave,
+    /// SymmetricComponentCalc.kbfSubsonicNose: Kbf without the supersonic model takes the Fleeman ogive wave drag too,
+    /// and keeps its joint-slope curve to Mach 0.8, blended into the Fleeman one by Mach 1.
+    NoseOgiveWaveBlend,
     /// SymmetricComponentCalc.calculatePressureCD: nose wave drag past the Mach table.
     NoseWaveBeyondTable,
     /// SymmetricComponentCalc.applyStubbyNoseFloor.
@@ -116,7 +122,7 @@ pub enum Term {
 impl Term {
     /// Every term, in declaration order.
     #[cfg(test)]
-    pub const ALL: [Term; 43] = [
+    pub const ALL: [Term; 45] = [
         Term::FinNormalForceSupersonic,
         Term::FinBodyInterference,
         Term::FinBodyCarryover,
@@ -124,8 +130,10 @@ impl Term {
         Term::FinInterferenceDrag,
         Term::FinSectionPressure,
         Term::FinThicknessWave,
+        Term::FinSharpAirfoilWave,
         Term::BoattailWave,
         Term::NoseOgiveWave,
+        Term::NoseOgiveWaveBlend,
         Term::NoseWaveBeyondTable,
         Term::NosePressureFloor,
         Term::FrictionCompressibility,
@@ -174,8 +182,10 @@ impl Term {
                 | Term::FinInterferenceDrag
                 | Term::FinSectionPressure
                 | Term::FinThicknessWave
+                | Term::FinSharpAirfoilWave
                 | Term::BoattailWave
                 | Term::NoseOgiveWave
+                | Term::NoseOgiveWaveBlend
                 | Term::NoseWaveBeyondTable
                 | Term::NosePressureFloor
                 | Term::FrictionCompressibility
@@ -209,6 +219,8 @@ pub const REGISTRY: &[ModelDef] = &[
             Term::FinBodyCarryover,
             Term::FinInterferenceDrag,
             Term::FinSectionPressure,
+            Term::FinSharpAirfoilWave,
+            Term::NoseOgiveWaveBlend,
             Term::BaseDragFloor,
             Term::OgiveJointSlope,
             Term::BodyBaseLevel,
@@ -227,6 +239,7 @@ pub const REGISTRY: &[ModelDef] = &[
             Term::FinInterferenceDrag,
             Term::FinSectionPressure,
             Term::FinThicknessWave,
+            Term::FinSharpAirfoilWave,
             Term::BoattailWave,
             Term::NoseOgiveWave,
             Term::NoseWaveBeyondTable,

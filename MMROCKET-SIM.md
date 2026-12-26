@@ -55,3 +55,18 @@ What astra translated from each mmrocket-sim review into its own terms. What the
 
 - **Translated:** their typed surface roughness (e4df54cc), as the part key `roughness` on every model ([DIVERGENCE.md](./DIVERGENCE.md), "astra flies a typed surface roughness"). astra alone carries it; engine-java does not.
 - **Not carried:** their 5% of the bore limit on lugs and tube fins, their fallback to the finish for a value out of range (astra refuses it), their `.ork` attribute name, smooth paint as a new part's default, and RASAero's own paint values.
+
+## Kbf alone on an airfoil cross section (2026-12-25)
+
+- **Found:** flying one rocket on mmrocket-sim's shipped engine and on astra with `rogersKbf` on and `supersonicAero` off. The host's MMRocket model sets both, and every recorded comparison used both, so nothing had flown Kbf alone against them.
+- **Translated:** since its v0.075 mmrocket-sim gives a fin with an airfoil cross section and no named airfoil section its thickness wave drag under either flag, in place of the blunt leading edge's pressure drag. That is now its own term, `Term::FinSharpAirfoilWave`, which both `rogersKbf` and `supersonicAero` replace (`fin::pressure_cd`). `Term::FinThicknessWave` stays `supersonicAero`'s alone: the wave's shape for a named section. Classic is unchanged, and so is a flight with both flags on.
+- **Held to mmrocket-sim:** `kernel/tests/mmrocket_model.rs` holds five designs' fin drag with Kbf alone, from Mach 0.3 to 2.3, to the answers of mmrocket-sim v0.249's shipped engine within 1e-6 (`kernel/tests/mmrocket/kbf_airfoil_fins.json`; v0.262 gives the same figures).
+- **Held to engine-java:** it took the same change, and five designs' Java goldens moved, each with Kbf alone and an airfoil cross section. The flight and batch goldens did not move.
+
+## Kbf alone on an ogive nose (2026-12-25)
+
+- **Found:** with the fin change above in, a rocket flown with Kbf alone still had 15% to 20% less drag than mmrocket-sim above Mach 1.3, all of it in the nose.
+- **Translated:** since 2026-10-11 mmrocket-sim gives a nose ogive that is not cone-like (shape parameter 0.35 or more) the Fleeman wave drag with Kbf on and its Supersonic model off. That is a new term, `Term::NoseOgiveWaveBlend`, which `rogersKbf` replaces. Such a nose takes the Fleeman bridge from Mach 1 to 1.3 and the Fleeman curve above it; below Mach 1 it keeps the curve Kbf had before to Mach 0.8, then a smoothstep to the Fleeman tail that is whole at Mach 1 (`NoseTable::build` and `pressure_cd` in `kernel/src/aero/body_drag.rs`).
+- **Only the MMRocket flags:** Classic replaces neither term and is unchanged. With `supersonicAero` on, `Term::NoseOgiveWave` wins and the nose keeps its pure Fleeman curve at every Mach, so the host's MMRocket model is unchanged too. The flight and batch goldens did not move.
+- **Held to mmrocket-sim:** `kernel/tests/mmrocket_model.rs` holds eight noses (four ogives the blend applies to, a stubby and a cone-like ogive, a cone and a von Karman) flown with Kbf alone, from Mach 0.3 to 6, to the answers of mmrocket-sim v0.249's shipped engine within 1e-6 (`kernel/tests/mmrocket/kbf_noses.json`; v0.262 gives the same figures). The largest difference is 4e-15.
+- **Held to engine-java:** it took the same change, and four designs' Java goldens moved, each with Kbf alone and an ogive nose.
