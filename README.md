@@ -83,6 +83,7 @@ Against WASM, that is 12 to 19 times faster for a flight and 36 to 62 times for 
 engine-astra/
   package.json            no deps, nothing to install: named entry points for build-kernel.mjs, and what a release packs
   build-kernel.mjs        test the kernel natively, build the release .wasm into dist/astra-kernel.wasm
+  version.mjs             raise the kernel's version in kernel/Cargo.toml and Cargo.lock (version.bat, version.sh run it)
   rust-toolchain.toml     the pinned Rust toolchain and WASM target
   .github/workflows/      ci.yml (the kernel check and the WASM build), release.yml (a v<version> tag's release)
   dist/                   the built astra-kernel.wasm (not committed)
@@ -222,6 +223,8 @@ It is not `LAYOUT_VERSION`. That number (below) is the buffer contract between t
 ### Releases
 
 Bump the `[package] version` in `kernel/Cargo.toml`, run `npm run build` so `kernel/Cargo.lock` carries it, and merge the change to `master`. That is the whole release.
+
+`version.bat` (Windows) or `version.sh` does the bump in both `kernel/Cargo.toml` and `kernel/Cargo.lock`, so the build is not needed for it: it raises the patch number, or the minor or major one when passed `minor` or `major` (`version.bat minor`, `bash version.sh major`), and makes no git commit or tag.
 
 `.github/workflows/release.yml` runs on every push to `master`. When no release `v<version>` exists for the version in `kernel/Cargo.toml` (for version `0.3.0`, `v0.3.0`), it runs `npm run build` (the tests included), packs the npm tarball, writes `dist/SHA256SUMS` (`sha256sum` format, for the `.wasm` and the tarball), and creates the GitHub release and its tag on that commit, with three assets, `astra-kernel.wasm`, `astrarocket-engine-astra-<version>.tgz` and `SHA256SUMS`, at `https://github.com/AstraRocket/engine-astra/releases/download/v<version>/<name>`. The asset names are part of the release: do not rename them. When the release exists already, the workflow does nothing. To retry a release that failed, run the workflow from the Actions tab.
 
