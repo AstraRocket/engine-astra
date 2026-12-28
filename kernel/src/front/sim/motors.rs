@@ -206,6 +206,7 @@ pub fn compile_motors(
             ignition_delay: motor_config.ignition_delay,
             ejection_delay: motor_config.ejection_delay,
             nozzle_exit_diameter: motor_config.nozzle_exit_diameter,
+            nozzle_throat_diameter: motor_config.nozzle_throat_diameter,
             mount_x,
             // MotorConfiguration.getX: the motor's front, from the mount's front.
             motor_x: length - motor.length + t.motor_overhang(mount),

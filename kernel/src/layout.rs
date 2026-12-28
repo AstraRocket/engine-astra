@@ -23,7 +23,7 @@
 //! order, then each sample's expression figures: an `f64` per expression, sample by sample.
 
 /// Bumped on any change to a struct below; the kernel refuses a buffer written for another version.
-pub const LAYOUT_VERSION: u32 = 19;
+pub const LAYOUT_VERSION: u32 = 20;
 
 /// `ASTR`, little-endian, at the front of every model buffer.
 pub const MODEL_MAGIC: u32 = u32::from_le_bytes(*b"ASTR");
@@ -516,6 +516,8 @@ pub struct MotorEntry {
     pub ejection_delay: f64,
     /// m: MotorConfiguration.getNozzleExitDiameter; 0 when unknown.
     pub nozzle_exit_diameter: f64,
+    /// m: the published nozzle throat the MMRocket model's tail-off reads (Term::NozzleTailoff); 0 when none.
+    pub nozzle_throat_diameter: f64,
     /// m: the mount's position x, relative to its parent's front.
     pub mount_x: f64,
     /// m: MotorConfiguration.getX, the motor's front from the mount's front.
@@ -1771,6 +1773,7 @@ mod generate {
                 ignition_delay: f64,
                 ejection_delay: f64,
                 nozzle_exit_diameter: f64,
+                nozzle_throat_diameter: f64,
                 mount_x: f64,
                 motor_x: f64,
                 unit_rotational_inertia: f64,

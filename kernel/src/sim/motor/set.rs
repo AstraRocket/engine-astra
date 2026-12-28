@@ -1,8 +1,10 @@
 //! Every loaded motor of a flight: the ignition rules, the motor events' cases, and the thrust, mass and jet damping
 //! at a simulation time.
+use super::tailoff::Tailoff;
 use super::{Curve, MotorModel, MotorState, has_ejection_charge, mass_expulsion_rate};
 use crate::aero::Model;
 use crate::aero::math::pow2;
+use crate::aero::models::Term;
 use crate::layout::{
     IGNITION_AUTOMATIC, IGNITION_BURNOUT, IGNITION_EJECTION_CHARGE, IGNITION_LAUNCH, MotorEntry,
     NO_STAGE, StageEntry,
@@ -31,6 +33,22 @@ pub struct MotorSet<'a> {
     pub structure: RigidBody,
     /// The cluster bodies of the last motor_mass, kept so the step loop allocates nothing.
     bodies: Vec<RigidBody>,
+    /// Each motor's tail-off, for one with a throat (the MMRocket model's): engine-java's
+    /// AbstractSimulationStepper.setThrustingNozzleExitAreas patch.
+    tailoffs: Vec<Option<Tailoff>>,
+}
+
+/// Each motor's tail-off, when the model replaces `Term::NozzleTailoff` and the motor has a throat and an exit.
+fn tailoffs(aero: &Model, model: &MotorModel) -> Vec<Option<Tailoff>> {
+    let on = aero.models.replaces(Term::NozzleTailoff);
+    model
+        .motors
+        .iter()
+        .map(|m| {
+            (on && m.nozzle_throat_diameter > 0.0 && m.nozzle_exit_diameter > 0.0)
+                .then(|| Tailoff::new(m.nozzle_throat_diameter, m.nozzle_exit_diameter))
+        })
+        .collect()
 }
 
 impl<'a> MotorSet<'a> {
@@ -46,6 +64,7 @@ impl<'a> MotorSet<'a> {
                 .first()
                 .map_or(RigidBody::EMPTY, RigidBody::from_layout),
             bodies: Vec::with_capacity(model.placements.len()),
+            tailoffs: tailoffs(aero, model),
         }
     }
 
@@ -64,6 +83,7 @@ impl<'a> MotorSet<'a> {
             .len()
             .saturating_sub(self.bodies.capacity());
         self.bodies.reserve(more);
+        self.tailoffs = tailoffs(aero, model);
     }
 
     pub fn entries(&self) -> &'a [MotorEntry] {
@@ -224,10 +244,39 @@ impl<'a> MotorSet<'a> {
         m.motor_count as f64 * PI * pow2(m.nozzle_exit_diameter / 2.0)
     }
 
-    /// setThrustingNozzleExitAreas then getThrustingNozzleExitArea: each thrusting motor's exit area, summed per
-    /// stage or pod set in motor order, then over the assemblies in the order their first motor comes. OpenRocket
-    /// sums the assemblies in its HashMap's order, keyed by random ids; with two or fewer the order cannot matter.
-    pub fn nozzle_exit_area(&self) -> f64 {
+    /// A thrusting motor's tail-off factors at a simulation time and ambient pressure (Pa): (f, r), which scale its
+    /// exit area for the pressure thrust and for the base drag. 1 for a motor without a throat, and without a
+    /// pressure.
+    fn fades(&self, motor: usize, simulation_time: f64, pressure: f64) -> (f64, f64) {
+        match &self.tailoffs[motor] {
+            Some(t) if !pressure.is_nan() => {
+                let copies = self.model.motors[motor].motor_count as f64;
+                t.fade(self.motor_thrust(motor, simulation_time) / copies, pressure)
+            }
+            _ => (1.0, 1.0),
+        }
+    }
+
+    /// A thrusting motor's exit area as the pressure thrust (`relief` false) or the base drag (`relief` true) credits
+    /// it at a simulation time and ambient pressure.
+    fn credited_area(
+        &self,
+        motor: usize,
+        simulation_time: f64,
+        pressure: f64,
+        relief: bool,
+    ) -> f64 {
+        let area = self.nozzle_area(motor);
+        let (f, r) = self.fades(motor, simulation_time, pressure);
+        let factor = if relief { r } else { f };
+        if factor != 1.0 { area * factor } else { area }
+    }
+
+    /// setThrustingNozzleExitAreas then getThrustingNozzleExitArea (getPressureThrustNozzleExitArea with the
+    /// MMRocket model's tail-off): each thrusting motor's exit area as the pressure thrust credits it, summed per stage
+    /// or pod set in motor order, then over the assemblies in the order their first motor comes. OpenRocket sums the
+    /// assemblies in its HashMap's order, keyed by random ids; with two or fewer the order cannot matter.
+    pub fn nozzle_exit_area(&self, simulation_time: f64, pressure: f64) -> f64 {
         let motors = &self.model.motors;
         let mut total = 0.0;
         for i in 0..motors.len() {
@@ -238,10 +287,10 @@ impl<'a> MotorSet<'a> {
             {
                 continue;
             }
-            let mut area = self.nozzle_area(i);
+            let mut area = self.credited_area(i, simulation_time, pressure, false);
             for j in i + 1..motors.len() {
                 if self.has_thrusting_nozzle(j) && motors[j].assembly == motors[i].assembly {
-                    area += self.nozzle_area(j);
+                    area += self.credited_area(j, simulation_time, pressure, false);
                 }
             }
             if area > 0.0 {
@@ -251,18 +300,16 @@ impl<'a> MotorSet<'a> {
         total
     }
 
-    /// One assembly's entry in setThrustingNozzleExitAreas' map: its thrusting motors' exit areas summed in motor
-    /// order, or 0 when the map would leave it out.
-    pub fn assembly_nozzle_area(&self, assembly: u32) -> f64 {
+    /// One assembly's entry in setThrustingNozzleExitAreas' map: its thrusting motors' exit areas as the base drag
+    /// credits them at a simulation time and ambient pressure, summed in motor order, or 0 when the map would leave it
+    /// out.
+    pub fn assembly_nozzle_area(&self, assembly: u32, simulation_time: f64, pressure: f64) -> f64 {
         let mut area = 0.0;
         let mut any = false;
         for i in 0..self.model.motors.len() {
             if self.has_thrusting_nozzle(i) && self.model.motors[i].assembly == assembly {
-                area = if any {
-                    area + self.nozzle_area(i)
-                } else {
-                    self.nozzle_area(i)
-                };
+                let credited = self.credited_area(i, simulation_time, pressure, true);
+                area = if any { area + credited } else { credited };
                 any = true;
             }
         }
@@ -275,7 +322,7 @@ impl<'a> MotorSet<'a> {
         let mut thrust = self.thrust(simulation_time);
         let mut correction = 0.0;
         if thrust > 0.0 {
-            let area = self.nozzle_exit_area();
+            let area = self.nozzle_exit_area(simulation_time, pressure);
             if area > 0.0 {
                 correction = area * (STANDARD_PRESSURE - pressure);
                 thrust += correction;
@@ -455,11 +502,14 @@ mod tests {
         run_timeline(&mut set, 0.3);
         let area = |count: f64, d: f64| count * PI * pow2(d / 2.0);
         let first = (area(1.0, d(0)) + area(1.0, d(1))) + area(2.0, d(3));
-        assert_eq!(set.nozzle_exit_area(), 0.0 + first + area(1.0, d(2)));
+        assert_eq!(
+            set.nozzle_exit_area(0.3, 90000.0),
+            0.0 + first + area(1.0, d(2))
+        );
         let (thrust, correction) = set.thrust_force(0.3, 90000.0);
         assert_eq!(
             correction,
-            set.nozzle_exit_area() * (STANDARD_PRESSURE - 90000.0)
+            set.nozzle_exit_area(0.3, 90000.0) * (STANDARD_PRESSURE - 90000.0)
         );
         assert_eq!(thrust, set.thrust(0.3) + correction);
         // Past burnout nothing thrusts, so nothing is corrected.

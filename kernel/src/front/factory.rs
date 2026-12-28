@@ -615,6 +615,7 @@ fn create(t: &mut Tree, node: &Node) -> Res<Id> {
             if let Some(cd) = some(dbl(node, "cd", f64::NAN)?) {
                 t.set_recovery_cd(p, cd);
             }
+            t.set_parachute_spill_hole(p, dbl(node, "spillHoleDiameter", 0.0)?);
             t.set_line_count(p, count(node, "lineCount", 6.0, MAX_LINE_COUNT, 0.0)?);
             t.set_line_length(p, dbl(node, "lineLength", 0.3)?);
             if let Some(surf) = some(dbl(node, "surfaceDensity", f64::NAN)?) {

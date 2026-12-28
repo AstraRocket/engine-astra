@@ -137,6 +137,10 @@ pub struct MotorConfig {
     pub own_nozzle_exit: f64,
     /// m: the motor's published exit, flown in place of a blank stage exit on the MMRocket model; 0 when none.
     pub published_nozzle_exit: f64,
+    /// m: the throat the MMRocket model's tail-off reads: the published one, for a motor whose exit flies; 0 otherwise.
+    pub nozzle_throat_diameter: f64,
+    /// m: the motor's published throat; 0 when none.
+    pub published_nozzle_throat: f64,
 }
 
 /// astra's own: an overridden CD that follows the airframe's drag (AeroPart.cd_body_*).

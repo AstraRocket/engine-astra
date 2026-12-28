@@ -69,6 +69,8 @@ pub struct MotorInput {
     /// `<motor><nozzleexitdiameter>`); `None` when it states none.
     pub nozzle_exit_diameter: Option<f64>,
     pub published_nozzle_exit: Option<f64>,
+    /// m: the motor's published nozzle throat, which the MMRocket model's tail-off reads (`sim::motor::tailoff`).
+    pub published_nozzle_throat: Option<f64>,
 }
 
 /// ComponentMass: keyed by the host's node id; the rocket and motor rows, which have none, get ''.
@@ -224,6 +226,7 @@ impl Design {
         let mount = self.mount(component_id)?;
         let published = motor.published_nozzle_exit;
         let own = motor.nozzle_exit_diameter;
+        let throat = motor.published_nozzle_throat;
         let curve = CurveMotor::from_spec(&MotorSpec {
             designation: &motor.designation,
             diameter: motor.diameter,
@@ -252,6 +255,11 @@ impl Design {
                 Some(p) if p.is_finite() && p > 0.0 => p,
                 _ => 0.0,
             },
+            nozzle_throat_diameter: 0.0,
+            published_nozzle_throat: match throat {
+                Some(t) if t.is_finite() && t > 0.0 => t,
+                _ => 0.0,
+            },
         };
         self.tree.set_motor_config(mount, config);
         self.resolve_nozzle(mount);
@@ -260,7 +268,8 @@ impl Design {
 
     /// The exit a motor flies: its stage's typed one, else its own (desktop's per-motor exit), else on the MMRocket model
     /// its published one, else none (a blank flies as no nozzle, as desktop does). A nozzle wider than the motor is
-    /// clamped to it, as the facade does.
+    /// clamped to it, as the facade does. A motor whose exit flies carries its published throat, which the MMRocket model's
+    /// tail-off reads.
     fn resolve_nozzle(&mut self, mount: Id) {
         let stage = self.tree.get_stage(mount);
         let typed = self.tree.stage_data(stage).nozzle_exit_diameter;
@@ -283,6 +292,13 @@ impl Design {
         };
         config.nozzle_exit_diameter = if exit > 0.0 {
             jmin(exit, diameter)
+        } else {
+            0.0
+        };
+        // mmrocket-sim's tail-off reads the throat of a motor whose exit flies; only a model that replaces
+        // Term::NozzleTailoff flies it (sim::motor::tailoff).
+        config.nozzle_throat_diameter = if config.nozzle_exit_diameter > 0.0 {
+            config.published_nozzle_throat
         } else {
             0.0
         };

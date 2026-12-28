@@ -31,6 +31,7 @@ fn motor(times: &[f64], thrusts: &[f64], masses: &[f64], diameter: f64, length: 
         ejection_delay: 5.0,
         nozzle_exit_diameter: None,
         published_nozzle_exit: None,
+        published_nozzle_throat: None,
     }
 }
 
@@ -172,6 +173,80 @@ fn drag_with_a_nozzle_burning_matches_mmrocket_sim() {
 
 /// Relative: the two OpenRocket versions' own flight code moves these flights by up to 0.55%.
 const FLIGHT_LIMIT: f64 = 0.01;
+
+/// What a throat does to a flight's apogee and top speed, as a ratio: just above the largest difference from
+/// mmrocket-sim, 2.5e-4 (3 cm on fuzz/1-19's 243 m). The time to apogee is left out: it lands on a step's time.
+const TAILOFF_LIMIT: f64 = 3e-4;
+
+/// The one-stage designs flown with a typed exit and a motor that tails off, with and without a throat: what the throat
+/// does to each figure (the tail-off, mmrocket-sim's since v0.265) matches what it does in mmrocket-sim.
+#[test]
+fn the_tailoff_moves_flights_as_in_mmrocket_sim() {
+    let recorded: Value =
+        serde_json::from_str(include_str!("mmrocket/tailoff.json")).expect("the answers");
+    let set = &recorded["flight"];
+    let options = json!({
+        "launchRodLength": set["rodLength"], "launchRodAngle": set["rodAngle"],
+        "windAverage": set["windAverage"], "windStdDeviation": set["windStdDeviation"],
+        "timeStep": set["timeStep"], "maxTime": set["maxTime"]
+    });
+    let spec = &recorded["motor"];
+    let row = |v: &Value| -> Vec<f64> {
+        let row = v.as_array().expect("a row").iter();
+        row.map(|x| x.as_f64().expect("a number")).collect()
+    };
+    let mut failed = Vec::new();
+    let mut moved = 0;
+    let flights = recorded["flights"].as_array().expect("flights");
+    for case in flights {
+        let n = &case["nozzle"];
+        let fly = |throat: bool| {
+            let mut tree = case["tree"].clone();
+            tree["components"][0]["nozzleExitDiameter"] = n["exit"].clone();
+            let mut d = build_design(&tree).expect("a design");
+            let mut m = motor(
+                &row(&spec["times"]),
+                &row(&spec["thrusts"]),
+                &row(&spec["masses"]),
+                n["diameter"].as_f64().expect("a diameter"),
+                spec["length"].as_f64().expect("a length"),
+            );
+            if throat {
+                m.published_nozzle_throat = n["throat"].as_f64();
+            }
+            d.set_motor_by_id(n["mount"].as_str().expect("a mount"), &m)
+                .expect("a motor");
+            d.set_aero_model("mmrocket").expect("the model");
+            d.flight(&options).expect("a flight").expanded()
+        };
+        let (without, with) = (fly(false), fly(true));
+        for name in ["maxAltitude", "maxVelocity"] {
+            let w = &case["withThroat"][name];
+            let w =
+                w.as_f64().expect("a number") / case["without"][name].as_f64().expect("a number");
+            let g = with["summary"][name].as_f64().unwrap_or(f64::NAN)
+                / without["summary"][name].as_f64().unwrap_or(f64::NAN);
+            if (w - 1.0).abs() > 1e-6 {
+                moved += 1;
+            }
+            let off = (g - w).abs();
+            if off.is_nan() || off > TAILOFF_LIMIT {
+                failed.push(format!(
+                    "{}: {name} moves by {g}, in mmrocket-sim {w}",
+                    case["id"]
+                ));
+            }
+        }
+    }
+    assert!(moved > 0, "the throat moved no figure");
+    assert!(
+        failed.is_empty(),
+        "{} of {} flights' tail-off differs from mmrocket-sim:\n{}",
+        failed.len(),
+        flights.len(),
+        failed.join("\n")
+    );
+}
 
 #[test]
 fn flights_match_mmrocket_sim() {
@@ -490,4 +565,98 @@ fn a_typed_roughness_flies_in_place_of_the_finish_on_both_models() {
             "{refused}"
         );
     }
+}
+
+/// OpenRocket's model never reads a throat: its nozzle terms stop in one step at burnout, as desktop's do.
+#[test]
+fn without_the_model_a_throat_changes_nothing() {
+    let recorded: Value =
+        serde_json::from_str(include_str!("mmrocket/tailoff.json")).expect("the answers");
+    let case = &recorded["flights"][0];
+    let n = &case["nozzle"];
+    let spec = &recorded["motor"];
+    let row = |v: &Value| -> Vec<f64> {
+        let row = v.as_array().expect("a row").iter();
+        row.map(|x| x.as_f64().expect("a number")).collect()
+    };
+    let fly = |model: &str, throat: bool| {
+        let mut tree = case["tree"].clone();
+        tree["components"][0]["nozzleExitDiameter"] = n["exit"].clone();
+        let mut d = build_design(&tree).expect("a design");
+        let mut m = motor(
+            &row(&spec["times"]),
+            &row(&spec["thrusts"]),
+            &row(&spec["masses"]),
+            n["diameter"].as_f64().expect("a diameter"),
+            spec["length"].as_f64().expect("a length"),
+        );
+        if throat {
+            m.published_nozzle_throat = n["throat"].as_f64();
+        }
+        d.set_motor_by_id(n["mount"].as_str().expect("a mount"), &m)
+            .expect("a motor");
+        d.set_aero_model(model).expect("the model");
+        d.flight(&json!({ "launchRodLength": 1.0 }))
+            .expect("a flight")
+            .expanded()["summary"]
+            .clone()
+    };
+    assert_eq!(fly("openrocket", true), fly("openrocket", false));
+    assert_ne!(fly("mmrocket", true), fly("mmrocket", false));
+}
+
+/// mmrocket-sim's spill hole: the MMRocket model scales a chute's Cd by 1 - (h/D)^2, the hole capped at 0.95 D, so the
+/// chute lands faster by 1 / sqrt of that; OpenRocket's model has no spill hole and lands as if there were none.
+#[test]
+fn only_the_model_flies_a_spill_hole() {
+    let fly = |model: &str, hole: Option<f64>| {
+        let mut chute = json!({
+            "type": "parachute", "id": "p", "diameter": 0.6, "cd": 0.8, "deployEvent": "apogee"
+        });
+        if let Some(h) = hole {
+            chute["spillHoleDiameter"] = json!(h);
+        }
+        let tree = json!({ "components": [{ "type": "stage", "id": "s", "children": [
+            { "type": "nosecone", "length": 0.2, "aftRadius": 0.025, "thickness": 0.002 },
+            { "type": "bodytube", "length": 0.8, "outerRadius": 0.025, "thickness": 0.001, "children": [
+                { "type": "trapezoidfinset", "finCount": 3, "rootChord": 0.1, "tipChord": 0.05,
+                  "sweep": 0.04, "height": 0.07, "thickness": 0.003 },
+                chute,
+                { "type": "innertube", "id": "m", "length": 0.2, "outerRadius": 0.0195, "thickness": 0.001,
+                  "motorMount": true, "position": { "method": "bottom", "offset": 0 } }
+            ]}
+        ]}]});
+        let mut d = build_design(&tree).expect("a design");
+        let m = motor(
+            &[0.0, 0.1, 1.0, 1.1],
+            &[0.0, 300.0, 200.0, 0.0],
+            &[0.3, 0.29, 0.2, 0.19],
+            0.038,
+            0.2,
+        );
+        d.set_motor_by_id("m", &m).expect("a motor");
+        d.set_aero_model(model).expect("the model");
+        let summary = d
+            .flight(&json!({ "launchRodLength": 1.0 }))
+            .expect("a flight")
+            .expanded()["summary"]
+            .clone();
+        summary["groundHitVelocity"]
+            .as_f64()
+            .expect("a landing speed")
+    };
+    assert_eq!(fly("openrocket", Some(0.12)), fly("openrocket", None));
+    assert_eq!(fly("mmrocket", Some(-0.1)), fly("mmrocket", None));
+    let ratio = |hole: f64| fly("mmrocket", Some(hole)) / fly("mmrocket", None);
+    // A 0.12 m hole in a 0.6 m canopy leaves 0.96 of its Cd; a 1 m one is capped at 0.57 m, leaving 0.0975.
+    assert!(
+        (ratio(0.12) - 1.0 / 0.96f64.sqrt()).abs() < 1e-3,
+        "{}",
+        ratio(0.12)
+    );
+    assert!(
+        (ratio(1.0) - 1.0 / 0.0975f64.sqrt()).abs() < 1e-2,
+        "{}",
+        ratio(1.0)
+    );
 }

@@ -560,6 +560,11 @@ public final class GoldenMain {
                 if (own != null && Double.isFinite(number(own)) && number(own) > 0) {
                     OpenRocketEngine.setMotorNozzleById(h, (String) call.get(1), number(own));
                 }
+                // And its published throat, which only the MMRocket model's tail-off reads.
+                Object throat = m.get("publishedNozzleThroat");
+                if (throat != null && Double.isFinite(number(throat)) && number(throat) > 0) {
+                    OpenRocketEngine.setMotorThroatById(h, (String) call.get(1), number(throat));
+                }
                 return;
             }
             case "setMotorIgnitionById": {

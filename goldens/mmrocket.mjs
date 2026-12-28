@@ -199,3 +199,84 @@ for (const out of [
   console.log(`${designs.length} designs, ${designs.filter((d) => d.burning).length} with nozzles, ${designs.filter((d) => d.flight).length} flown, written to ${out}`);
 }
 for (const [why, list] of Object.entries(left)) console.log(`${list.length} left out, ${why}: ${list.join(', ')}`);
+
+// The tail-off mmrocket-sim flies by default since its v0.265 ("sep-linear"): its own arithmetic for every throat and
+// exit its nozzle table publishes, from mmrocket-sim's equation probe, and flights of the one-stage designs with a typed
+// exit, with and without a throat, when both engines give the loaded rocket one mass and CG. Written to
+// kernel/tests/mmrocket/tailoff.json.
+const table = JSON.parse(readFileSync(resolve(mmrocketSim, 'packages/app/src/data/nozzles.json'), 'utf8'));
+const pairs = [
+  ...new Set(
+    table.motors
+      .filter((m) => m.throatDiameterM > 0 && m.exitDiameterM > 0)
+      .map((m) => `${m.throatDiameterM}|${m.exitDiameterM}`),
+  ),
+]
+  .sort()
+  .map((k) => k.split('|').map(Number));
+const ambients = [101325, 90000, 50000, 12000, 0];
+const probe = (throat, exit, thrust, ambient) =>
+  JSON.parse(theirs.probePressureThrustTailoff('sep-linear', throat, exit, thrust, ambient), decode);
+const probes = [];
+for (const [throat, exit] of pairs) {
+  const stand = probe(throat, exit, 1e9, 101325).sepThrustStand;
+  const scale = Number.isFinite(stand) && stand > 0 ? stand : 10;
+  for (const share of [0, 0.25, 0.5, 0.999, 1.5]) {
+    for (const ambient of ambients) {
+      const thrust = share * scale;
+      const p = probe(throat, exit, thrust, ambient);
+      probes.push([throat, exit, thrust, ambient, p.fade, p.relief]);
+    }
+  }
+}
+
+/** A motor with a gradual tail-off, so the fade has a burn's end to act on. */
+const tailoffMotor = {
+  length: 0.1,
+  times: [0, 0.05, 0.3, 1, 1.6, 2, 2.2],
+  thrusts: [0, 60, 50, 45, 20, 5, 0],
+  masses: [0.1, 0.098, 0.09, 0.07, 0.055, 0.051, 0.05],
+};
+const tailoffFlights = [];
+for (const d of designs) {
+  const list = nozzles(d.tree);
+  if (d.tree.components.length !== 1 || list.length !== 1) continue;
+  const [n] = list;
+  const throat = n.exit / 3;
+  const fly = (withThroat) => {
+    const tree = structuredClone(d.tree);
+    tree.components[0].nozzleExitDiameter = n.exit;
+    if (withThroat) {
+      const mark = (parts) =>
+        (parts ?? []).forEach((p) => {
+          if (p.id === n.mount) Object.assign(p, { nozzleCopyExitDiameter: n.exit, nozzleThroatDiameter: throat });
+          mark(p.children);
+        });
+      mark(tree.components);
+    }
+    const m = tailoffMotor;
+    theirs.reset();
+    const handle = theirs.buildRocket(JSON.stringify(tree));
+    theirs.setRogersModifiedBarrowman(handle, true);
+    theirs.setSupersonicAero(handle, true);
+    theirs.setMotorById(handle, n.mount, 'T', n.diameter, m.length, m.times, m.thrusts, m.masses, m.length / 2, 5);
+    ours.reset();
+    const oursHandle = ours.buildRocket(JSON.stringify(tree));
+    ours.setMotorById(oursHandle, n.mount, 'T', n.diameter, m.length, m.times, m.thrusts, m.masses, m.length / 2, 5);
+    const [a, b] = [JSON.parse(theirs.getStaticInfo(handle)), JSON.parse(ours.getStaticInfo(oursHandle))];
+    if (!(Math.abs(a.mass - b.mass) <= 1e-9 * b.mass && Math.abs(a.cg - b.cg) <= 1e-9)) return undefined;
+    const { summary } = JSON.parse(theirs.simulateJson(handle, JSON.stringify(flight)));
+    return Object.fromEntries(figures.map((key) => [key, summary[key]]));
+  };
+  const [without, withThroat] = [fly(false), fly(true)];
+  if (!(without?.maxAltitude > 1) || !withThroat) continue;
+  tailoffFlights.push({ id: d.id, tree: d.tree, nozzle: { ...n, throat }, without, withThroat });
+}
+const tailoffOut = resolve(root, 'kernel/tests/mmrocket/tailoff.json');
+writeFileSync(
+  tailoffOut,
+  `{"mmrocketSim":${from},"motor":${JSON.stringify(tailoffMotor)},"flight":${JSON.stringify(flight)},` +
+    `"probes":[\n${probes.map((p) => JSON.stringify(p)).join(',\n')}\n],` +
+    `"flights":[\n${tailoffFlights.map((f) => JSON.stringify(f)).join(',\n')}\n]}\n`,
+);
+console.log(`${pairs.length} throats and exits, ${probes.length} probes, ${tailoffFlights.length} flights, written to ${tailoffOut}`);

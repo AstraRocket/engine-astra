@@ -252,6 +252,10 @@ pub fn motor_input(v: &Value) -> MotorInput {
             .get("publishedNozzleExit")
             .filter(|x| !x.is_null())
             .map(|x| number(x).unwrap_or(f64::NAN)),
+        published_nozzle_throat: v
+            .get("publishedNozzleThroat")
+            .filter(|x| !x.is_null())
+            .map(|x| number(x).unwrap_or(f64::NAN)),
     }
 }
 

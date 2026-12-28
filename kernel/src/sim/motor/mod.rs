@@ -16,6 +16,7 @@
 //! | `MotorSet::for_each_ignition` | handleEvents' ignition check                                      |
 //! | `MotorSet::on_*`              | handleEvents' IGNITION, BURNOUT and EJECTION_CHARGE cases         |
 //! | `MotorSet::thrust_force`      | AbstractRKSimulationStepper.calculateThrust                       |
+//! | `tailoff::Tailoff`            | mmrocket-sim's NozzleTailoff (engine-java's shim)                 |
 //! | `MotorSet::motor_mass`        | MassCalculation.calculateMotors and calculateMountData            |
 //! | `MotorSet::rocket_mass`       | calculateStructureMass and calculateMotorMass, then RigidBody.add |
 //! | `MotorSet::jet_damping`       | AbstractSimulationStepper.computeJetDampingCoefficient            |
@@ -24,6 +25,7 @@ mod curve;
 mod model;
 mod set;
 mod state;
+mod tailoff;
 mod timeline;
 
 #[cfg(test)]
