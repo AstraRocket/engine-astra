@@ -539,7 +539,7 @@ pub fn motor_eval(bytes: &[u8], time: f64, pressure: f64, out: &mut [u8]) -> u32
             placement_count: p as u32,
             reserved: 0,
             thrust,
-            nozzle_area: set.nozzle_exit_area(),
+            nozzle_area: set.nozzle_exit_area(time, pressure),
             thrust_correction,
             thrust_force,
             motor_x: motor.cm.x,

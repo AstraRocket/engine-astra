@@ -69,6 +69,14 @@ pub enum Term {
     /// BasicEventSimulationEngine's thrust curve points queued from a motor's ignition, where upstream queues them at
     /// the motor's own times (`sim::flight::dispatch`). Not an aerodynamic calculation, but it goes with the models.
     CurvePointTime,
+    /// mmrocket-sim's tail-off: a burning motor with a published throat fades its pressure thrust and its base-drag
+    /// relief to zero by the end of its burn, where upstream stops them in one step (`sim::motor::tailoff`). Not an
+    /// aerodynamic calculation either.
+    NozzleTailoff,
+    /// mmrocket-sim's vented canopy: a parachute's spill hole scales its Cd by the canopy area left, 1 - (h/D)^2, the
+    /// hole capped at 0.95 D (`tree/canopyVent.ts`, `engineTree`), where upstream has no spill hole and flies the whole
+    /// canopy's Cd (`front::aero::compile`). Not an aerodynamic calculation of the airframe.
+    CanopySpillHole,
 
     // Slots: every other calculation, at the function named.
     /// Body normal force and CP: slender-body CNa and CP for a changing radius (`body::body_cp`).
@@ -122,7 +130,7 @@ pub enum Term {
 impl Term {
     /// Every term, in declaration order.
     #[cfg(test)]
-    pub const ALL: [Term; 45] = [
+    pub const ALL: [Term; 47] = [
         Term::FinNormalForceSupersonic,
         Term::FinBodyInterference,
         Term::FinBodyCarryover,
@@ -145,6 +153,8 @@ impl Term {
         Term::PitchYawDamping,
         Term::InlinePodBase,
         Term::CurvePointTime,
+        Term::NozzleTailoff,
+        Term::CanopySpillHole,
         Term::BodyNormalForce,
         Term::BodyLift,
         Term::BodyFriction,
@@ -197,6 +207,8 @@ impl Term {
                 | Term::PitchYawDamping
                 | Term::InlinePodBase
                 | Term::CurvePointTime
+                | Term::NozzleTailoff
+                | Term::CanopySpillHole
         )
     }
 }
@@ -227,6 +239,8 @@ pub const REGISTRY: &[ModelDef] = &[
             Term::PitchYawDamping,
             Term::InlinePodBase,
             Term::CurvePointTime,
+            Term::NozzleTailoff,
+            Term::CanopySpillHole,
         ],
     },
     ModelDef {
@@ -252,6 +266,8 @@ pub const REGISTRY: &[ModelDef] = &[
             Term::PitchYawDamping,
             Term::InlinePodBase,
             Term::CurvePointTime,
+            Term::NozzleTailoff,
+            Term::CanopySpillHole,
         ],
     },
     ModelDef {

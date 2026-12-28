@@ -26,6 +26,9 @@ pub enum MassKind {
         line_count: usize,
         line_length: f64,
         line_length_automatic: bool,
+        /// mmrocket-sim's spill hole (m), 0 for none. Upstream has none; only the MMRocket model flies it
+        /// (Term::CanopySpillHole).
+        spill_hole_diameter: f64,
     },
     Streamer {
         strip_length: f64,
@@ -165,6 +168,7 @@ impl Tree {
             line_count: 6,
             line_length: 0.3,
             line_length_automatic: true,
+            spill_hole_diameter: 0.0,
         })
     }
 
@@ -453,6 +457,42 @@ impl Tree {
         }
         *diameter = d;
         self.fire(id, BOTH_CHANGE);
+    }
+
+    /// mmrocket-sim's spill hole: a non-finite or non-positive one is no hole, as its engineTree reads it.
+    pub fn set_parachute_spill_hole(&mut self, id: Id, d: f64) {
+        let MassKind::Parachute {
+            spill_hole_diameter,
+            ..
+        } = &mut self.mass_obj_mut(id).kind
+        else {
+            panic!("not a parachute")
+        };
+        let d = if d.is_finite() && d > 0.0 { d } else { 0.0 };
+        if equals(*spill_hole_diameter, d) {
+            return;
+        }
+        *spill_hole_diameter = d;
+        self.fire(id, AERODYNAMIC_CHANGE);
+    }
+
+    /// The share of a recovery device's Cd that flies with its spill hole: mmrocket-sim's flownCanopyVent, 1 - (h/D)^2
+    /// with the hole capped at 0.95 D. 1 for a streamer, a parachute with no hole, or one with no positive diameter
+    /// (mmrocket-sim's divide guard).
+    pub fn spill_hole_cd_share(&self, id: Id) -> f64 {
+        let MassKind::Parachute {
+            diameter,
+            spill_hole_diameter,
+            ..
+        } = self.mass_obj(id).kind
+        else {
+            return 1.0;
+        };
+        if !(spill_hole_diameter > 0.0 && diameter > 0.0) {
+            return 1.0;
+        }
+        let hole = jmin(spill_hole_diameter, 0.95 * diameter);
+        1.0 - pow2(hole / diameter)
     }
 
     pub fn set_line_count(&mut self, id: Id, n: usize) {

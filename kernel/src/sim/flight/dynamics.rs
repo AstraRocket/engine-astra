@@ -132,7 +132,9 @@ impl Flight<'_> {
         self.nozzle_areas.fill(0.0);
         for (i, part) in self.model.parts.iter().enumerate() {
             if part.kind == KIND_ASSEMBLY {
-                self.nozzle_areas[i] = self.motors.assembly_nozzle_area(i as u32);
+                self.nozzle_areas[i] =
+                    self.motors
+                        .assembly_nozzle_area(i as u32, k.time, c.atmosphere.pressure);
             }
         }
         // An in-line pod's nozzles exhaust with its stage's (AeroPart.index).

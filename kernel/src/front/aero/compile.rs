@@ -608,7 +608,12 @@ pub fn compile_aero_with(
                 reserved: 0,
                 deploy_delay: r.deploy_delay,
                 deploy_altitude: r.deploy_altitude,
-                cd: t.recovery_cd(c),
+                cd: t.recovery_cd(c)
+                    * if replaced.replaces(Term::CanopySpillHole) {
+                        t.spill_hole_cd_share(c)
+                    } else {
+                        1.0
+                    },
                 area: t.recovery_area(c),
             };
             recovery.push(entry);

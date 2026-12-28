@@ -315,6 +315,7 @@ fn motor_input(v: &Value) -> MotorInput {
         ejection_delay: n("ejectionDelay"),
         nozzle_exit_diameter: v.get("nozzleExitDiameter").map(number),
         published_nozzle_exit: v.get("publishedNozzleExit").map(number),
+        published_nozzle_throat: v.get("publishedNozzleThroat").map(number),
     }
 }
 
