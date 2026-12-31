@@ -267,13 +267,16 @@ impl Design {
     }
 
     /// The exit a motor flies: its stage's typed one, else its own (desktop's per-motor exit), else on the MMRocket model
-    /// its published one, else none (a blank flies as no nozzle, as desktop does). A nozzle wider than the motor is
+    /// its published one, else none (a blank flies as no nozzle, as desktop does). On the MMRocket model a stage
+    /// marked `nozzleOff` with no typed exit flies no nozzle on its motors, as mmrocket-sim's stage exit of 0 does:
+    /// neither a motor's own exit nor its published one. No other model reads the mark. A nozzle wider than the motor is
     /// clamped to it, as the facade does. A motor whose exit flies carries its published throat, which the MMRocket model's
     /// tail-off reads.
     fn resolve_nozzle(&mut self, mount: Id) {
         let stage = self.tree.get_stage(mount);
         let typed = self.tree.stage_data(stage).nozzle_exit_diameter;
         let mmrocket = self.aero_model == "mmrocket";
+        let off = mmrocket && self.tree.stage_data(stage).nozzle_off;
         let Some(config) = self.tree.motor_config_mut(mount) else {
             return;
         };
@@ -285,6 +288,8 @@ impl Design {
         };
         let exit = if typed > 0.0 {
             typed
+        } else if off {
+            0.0
         } else if config.own_nozzle_exit > 0.0 {
             config.own_nozzle_exit
         } else {

@@ -77,6 +77,11 @@ pub enum Term {
     /// hole capped at 0.95 D (`tree/canopyVent.ts`, `engineTree`), where upstream has no spill hole and flies the whole
     /// canopy's Cd (`front::aero::compile`). Not an aerodynamic calculation of the airframe.
     CanopySpillHole,
+    /// mmrocket-sim's tumbling rule (their TUMBLE-GATE-1): the tumble detector's verdict is set aside for an airframe
+    /// whose CP stays behind its CG nearly head-on and broadside, in eight roll planes, while no motor thrusts; it
+    /// keeps flying nose first, where upstream hands it to the tumble descent (`sim::flight::checks`). A rule about
+    /// flight events, not an aerodynamic calculation.
+    TumbleGate,
 
     // Slots: every other calculation, at the function named.
     /// Body normal force and CP: slender-body CNa and CP for a changing radius (`body::body_cp`).
@@ -130,7 +135,7 @@ pub enum Term {
 impl Term {
     /// Every term, in declaration order.
     #[cfg(test)]
-    pub const ALL: [Term; 47] = [
+    pub const ALL: [Term; 48] = [
         Term::FinNormalForceSupersonic,
         Term::FinBodyInterference,
         Term::FinBodyCarryover,
@@ -155,6 +160,7 @@ impl Term {
         Term::CurvePointTime,
         Term::NozzleTailoff,
         Term::CanopySpillHole,
+        Term::TumbleGate,
         Term::BodyNormalForce,
         Term::BodyLift,
         Term::BodyFriction,
@@ -209,6 +215,7 @@ impl Term {
                 | Term::CurvePointTime
                 | Term::NozzleTailoff
                 | Term::CanopySpillHole
+                | Term::TumbleGate
         )
     }
 }
@@ -241,6 +248,7 @@ pub const REGISTRY: &[ModelDef] = &[
             Term::CurvePointTime,
             Term::NozzleTailoff,
             Term::CanopySpillHole,
+            Term::TumbleGate,
         ],
     },
     ModelDef {
@@ -268,6 +276,7 @@ pub const REGISTRY: &[ModelDef] = &[
             Term::CurvePointTime,
             Term::NozzleTailoff,
             Term::CanopySpillHole,
+            Term::TumbleGate,
         ],
     },
     ModelDef {

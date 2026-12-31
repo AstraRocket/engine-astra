@@ -1,5 +1,5 @@
 a-simple-model-rocket samples=13 statuses=0,0,0,0,0,0,0,0,0,0,0,0,0 flown_again=0 fnv=996a71160d58faab
-clustered-motors samples=13 statuses=0,0,0,0,0,0,0,0,0,0,0,0,0 flown_again=0 fnv=31507fcfb1ce2923
+clustered-motors samples=13 statuses=0,0,0,0,0,0,0,0,0,0,0,0,0 flown_again=0 fnv=472ca70c409f420d
 dual-parachute-deployment samples=13 statuses=0,0,0,0,0,0,0,0,0,0,0,0,0 flown_again=0 fnv=117222660433072a
 parallel-booster-staging samples=13 statuses=0,0,0,0,0,0,0,0,0,0,0,0,0 flown_again=0 fnv=735c573eda58f189
 pods-powered-with-recovery-deployment samples=13 statuses=0,0,0,0,0,0,0,0,0,0,0,0,0 flown_again=0 fnv=504884173860ce67

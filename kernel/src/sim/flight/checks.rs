@@ -2,7 +2,7 @@
 //! recordWarnings' window, and checkGeometry.
 use super::Flight;
 use super::dynamics::RADIANS_TO_DEGREES;
-use crate::aero::math::EPSILON;
+use crate::aero::math::{EPSILON, mmax};
 use crate::aero::non_axial_into;
 use crate::layout::{
     ABORT_ACTIVE_LENGTH_ZERO, ABORT_NO_CP, FlightEventRow, FlightWarningRow, SOURCE_NONE,
@@ -15,6 +15,14 @@ const WARNINGS_VEL: f64 = 0.2;
 
 /// A deployment within this much of now (s) silences checkGeometry's warnings.
 const RECOVERY_SOON: f64 = 0.5;
+/// mmrocket-sim's tumbling rule (BasicEventSimulationEngine.staysNoseFirst in theirs): the two angles of attack the CP
+/// is asked at, the lowest Mach number it is asked at broadside (the body lift is scaled down below it), how far
+/// behind the CG a separated stage's broadside CP must lie, in reference lengths, and the roll planes over half a turn.
+const GATE_SMALL_AOA: f64 = 1e-4;
+const GATE_BROADSIDE_AOA: f64 = core::f64::consts::PI / 2.0;
+const GATE_MIN_MACH: f64 = 0.05;
+const GATE_STAGE_BROADSIDE_ARM: f64 = 0.5;
+const GATE_ROLL_PLANES: u32 = 8;
 
 impl Flight<'_> {
     /// SimulationStatus.addWarning into the flight's WarningSet: a warning equal to one already there (same kind, same
@@ -62,6 +70,49 @@ impl Flight<'_> {
         self.branch.rod_cleared
             && !(time < self.branch.start_warnings_time)
             && !(velocity_z < self.branch.max_z_velocity * WARNINGS_VEL)
+    }
+
+    /// staysNoseFirst (`Term::TumbleGate`): an airframe the air turns nose first nearly head-on and broadside, whichever
+    /// side faces the wind. Its CP is behind its CG at a small angle of attack and at 90 degrees; a separated stage,
+    /// mostly without a nose, must pass broadside by half a reference length. False whenever a number is missing, so
+    /// the detector's verdict then stands. `mach` and `cg` are the last recorded row's.
+    pub(super) fn stays_nose_first(&mut self, mach: f64, cg: f64) -> bool {
+        let arm = if self.branch.separated {
+            GATE_STAGE_BROADSIDE_ARM
+        } else {
+            0.0
+        };
+        self.cp_behind_cg(mach, cg, GATE_SMALL_AOA, 0.0, 0.0)
+            && self.cp_behind_cg(mach, cg, GATE_BROADSIDE_AOA, GATE_MIN_MACH, arm)
+    }
+
+    /// cpBehindCG: the flight's calculator's CP, as `check_geometry` asks it, at a fresh FlightConditions with this Mach
+    /// number and angle of attack, in each roll plane. One or two fins, or finned pods, move the CP with the side that
+    /// faces the wind; lift repeats after half a turn.
+    fn cp_behind_cg(&mut self, mach: f64, cg: f64, aoa: f64, min_mach: f64, min_arm: f64) -> bool {
+        if mach.is_nan() || mach <= 0.0 || cg.is_nan() {
+            return false;
+        }
+        let mut c = self.model.conditions();
+        c.set_mach(mmax(mach, min_mach));
+        c.set_aoa(aoa);
+        let least = cg + min_arm * c.ref_length;
+        let n = self.model.parts.len();
+        for i in 0..GATE_ROLL_PLANES {
+            c.set_theta(f64::from(i) * core::f64::consts::PI / f64::from(GATE_ROLL_PLANES));
+            let (cp_x, cna) = match &self.settings.stability_table {
+                Some(t) => (t.interpolate(c.mach, c.aoa * RADIANS_TO_DEGREES, 2), 1.0),
+                None => {
+                    let cant = self.control_cant();
+                    non_axial_into(self.model, &c, &mut self.parts[..n], cant).cp()
+                }
+            };
+            if cna > 0.0 && cp_x > least {
+                continue;
+            }
+            return false;
+        }
+        true
     }
 
     /// checkGeometry: an airframe of no length aborts; no CP aborts an active sustainer and tumbles anything else;

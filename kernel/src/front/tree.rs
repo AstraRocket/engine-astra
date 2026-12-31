@@ -174,6 +174,9 @@ pub struct StageData {
     pub stage_number: i32,
     /// m: the stage's nozzle exit diameter, applied to its motors as they are set (0 when unknown).
     pub nozzle_exit_diameter: f64,
+    /// The host's `nozzleOff`: on the MMRocket model the stage's motors fly no nozzle (mmrocket-sim's "nozzle effects
+    /// off", a stage exit of 0 in its files), unless the stage has a typed exit. No other model reads it.
+    pub nozzle_off: bool,
     pub separation_event: String,
     pub separation_delay: f64,
     pub separation_altitude: f64,

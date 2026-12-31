@@ -249,6 +249,7 @@ fn stage_data() -> StageData {
     StageData {
         stage_number: 0,
         nozzle_exit_diameter: 0.0,
+        nozzle_off: false,
         separation_event: "ejection".into(),
         separation_delay: 0.0,
         separation_altitude: 200.0,
