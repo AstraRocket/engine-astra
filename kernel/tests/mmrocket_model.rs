@@ -660,3 +660,132 @@ fn only_the_model_flies_a_spill_hole() {
         ratio(1.0)
     );
 }
+
+/// mmrocket-sim's tumbling rule: on the MMRocket model a nose-heavy rocket whose recovery never opens keeps flying
+/// nose first in calm air and lands fast; OpenRocket's model hands it to the tumble descent, as desktop does.
+#[test]
+fn only_the_model_keeps_a_nose_heavy_rocket_from_tumbling() {
+    let fly = |model: &str| {
+        let tree = json!({ "components": [{ "type": "stage", "id": "s", "children": [
+            { "type": "nosecone", "length": 0.2, "aftRadius": 0.025, "thickness": 0.002 },
+            { "type": "bodytube", "length": 0.8, "outerRadius": 0.025, "thickness": 0.001, "children": [
+                { "type": "masscomponent", "mass": 0.4, "length": 0.05, "radius": 0.02,
+                  "position": { "method": "top", "offset": 0 } },
+                { "type": "trapezoidfinset", "finCount": 3, "rootChord": 0.1, "tipChord": 0.05,
+                  "sweep": 0.04, "height": 0.07, "thickness": 0.003 },
+                { "type": "parachute", "id": "p", "diameter": 0.6, "cd": 0.8, "deployEvent": "never" },
+                { "type": "innertube", "id": "m", "length": 0.2, "outerRadius": 0.0195, "thickness": 0.001,
+                  "motorMount": true, "position": { "method": "bottom", "offset": 0 } }
+            ]}
+        ]}]});
+        let mut d = build_design(&tree).expect("a design");
+        let m = motor(
+            &[0.0, 0.1, 1.0, 1.1],
+            &[0.0, 300.0, 200.0, 0.0],
+            &[0.3, 0.29, 0.2, 0.19],
+            0.038,
+            0.2,
+        );
+        d.set_motor_by_id("m", &m).expect("a motor");
+        d.set_aero_model(model).expect("the model");
+        let flown = d
+            .flight(&json!({ "launchRodLength": 1.0, "windAverage": 0.0, "windStdDeviation": 0.0 }))
+            .expect("a flight")
+            .expanded();
+        let tumbled = flown["events"]
+            .as_array()
+            .expect("events")
+            .iter()
+            .any(|e| e["type"] == "TUMBLE");
+        let landing = flown["summary"]["groundHitVelocity"]
+            .as_f64()
+            .expect("a landing speed");
+        (tumbled, landing)
+    };
+    let (classic_tumbled, classic_landing) = fly("openrocket");
+    let (model_tumbled, model_landing) = fly("mmrocket");
+    assert!(classic_tumbled, "OpenRocket's model no longer tumbles it");
+    assert!(!model_tumbled, "the MMRocket model tumbles it");
+    assert!(
+        model_landing > 2.0 * classic_landing,
+        "{model_landing} against {classic_landing}"
+    );
+}
+
+/// mmrocket-sim's "nozzle effects off" (a stage exit of 0 in its files, the host's `nozzleOff`): on the MMRocket model
+/// such a stage flies neither a motor's own exit nor its published one, unless the stage has a typed exit. OpenRocket's
+/// model does not read the mark, so the motor's own exit still flies, as desktop's does. An exit of 0 is a blank.
+#[test]
+fn only_on_the_model_a_stage_marked_off_flies_no_nozzle() {
+    let recorded: Value =
+        serde_json::from_str(include_str!("mmrocket/tailoff.json")).expect("the answers");
+    let case = &recorded["flights"][0];
+    let n = &case["nozzle"];
+    let spec = &recorded["motor"];
+    let row = |v: &Value| -> Vec<f64> {
+        let row = v.as_array().expect("a row").iter();
+        row.map(|x| x.as_f64().expect("a number")).collect()
+    };
+    #[derive(Clone, Copy, PartialEq)]
+    enum Exit {
+        None,
+        Own,
+        Published,
+    }
+    let fly_typed = |model: &str, off: bool, exit: Exit, typed: Option<f64>| {
+        let mut tree = case["tree"].clone();
+        if off {
+            tree["components"][0]["nozzleOff"] = json!(true);
+        }
+        if let Some(typed) = typed {
+            tree["components"][0]["nozzleExitDiameter"] = json!(typed);
+        }
+        let mut d = build_design(&tree).expect("a design");
+        let mut m = motor(
+            &row(&spec["times"]),
+            &row(&spec["thrusts"]),
+            &row(&spec["masses"]),
+            n["diameter"].as_f64().expect("a diameter"),
+            spec["length"].as_f64().expect("a length"),
+        );
+        match exit {
+            Exit::None => {}
+            Exit::Own => m.nozzle_exit_diameter = n["exit"].as_f64(),
+            Exit::Published => m.published_nozzle_exit = n["exit"].as_f64(),
+        }
+        d.set_motor_by_id(n["mount"].as_str().expect("a mount"), &m)
+            .expect("a motor");
+        d.set_aero_model(model).expect("the model");
+        d.flight(&json!({ "launchRodLength": 1.0 }))
+            .expect("a flight")
+            .expanded()["summary"]
+            .clone()
+    };
+    let fly = |model: &str, off: bool, exit: Exit| fly_typed(model, off, exit, None);
+    let bare = fly("mmrocket", false, Exit::None);
+    for exit in [Exit::Own, Exit::Published] {
+        assert!(
+            fly("mmrocket", false, exit) != bare,
+            "the exit does not fly"
+        );
+        assert!(
+            fly("mmrocket", true, exit) == bare,
+            "a stage marked off leaves the nozzle on"
+        );
+        // An exit of 0 is a blank, not the mark.
+        assert!(fly_typed("mmrocket", false, exit, Some(0.0)) == fly("mmrocket", false, exit));
+    }
+    // A typed stage exit flies whatever the mark says.
+    let typed = n["exit"].as_f64();
+    assert!(
+        fly_typed("mmrocket", true, Exit::None, typed)
+            == fly_typed("mmrocket", false, Exit::None, typed)
+    );
+    assert!(fly_typed("mmrocket", true, Exit::None, typed) != bare);
+    assert!(fly("mmrocket", true, Exit::None) == bare);
+    assert!(
+        fly("openrocket", true, Exit::Own) == fly("openrocket", false, Exit::Own),
+        "OpenRocket's model reads the mark"
+    );
+    assert!(fly("openrocket", true, Exit::Own) != fly("openrocket", false, Exit::None));
+}

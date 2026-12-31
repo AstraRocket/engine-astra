@@ -1173,6 +1173,9 @@ fn check_separation(t: &mut Tree, stage: Id, node: &Node) -> Res<()> {
     if !nozzle.is_nan() && nozzle > 0.0 {
         t.stage_data_mut(stage).nozzle_exit_diameter = nozzle;
     }
+    // mmrocket-sim's "nozzle effects off for this stage" (a stage exit of 0 in its files), which only the MMRocket model
+    // reads. Its own key: an exit of 0 here is a blank, as it is for desktop and engine-java.
+    t.stage_data_mut(stage).nozzle_off = bool_(node, "nozzleOff", false)?;
     let event = str_opt(node, "separationEvent")?;
     let delay = json_dbl(node, "separationDelay", f64::NAN)?;
     let altitude = json_dbl(node, "separationAltitude", f64::NAN)?;

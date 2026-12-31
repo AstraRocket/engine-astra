@@ -3,8 +3,9 @@
 //! every branch has landed or stopped.
 use super::listeners::{effective_rod_length, guide_offset};
 use super::record::{BranchRecord, Failed};
-use super::{Flight, Lap, SEED_RANDOMIZATION, Stepper};
+use super::{Flight, Lap, SEED_RANDOMIZATION, Stepper, UNDER_THRUST_CONDITION};
 use crate::aero::math::{EPSILON, mmax};
+use crate::aero::models::Term;
 use crate::layout::{
     ABORT_NO_ACTIVE_STAGES, ABORT_NO_MOTORS_DEFINED, FAIL_NAN_RESULT, FlightRow, FlightWarningRow,
     MODEL_DROGUE_WITHOUT_MAIN, MODEL_HAS_RECOVERY, NO_STAGE, WARN_DROGUE_WITHOUT_MAIN,
@@ -206,6 +207,13 @@ impl Flight<'_> {
                     last.air_density,
                     last.natural_frequency,
                 );
+                // Term::TumbleGate: an airframe that turns nose first even broadside is not handed to the tumble
+                // descent while no motor thrusts. Under thrust the detector's verdict always stands. The thrust is
+                // asked last, as theirs does.
+                let tumbling = tumbling
+                    && !(self.model.models.replaces(Term::TumbleGate)
+                        && self.stays_nose_first(last.mach_number, last.cg_location)
+                        && self.thrust_now() <= UNDER_THRUST_CONDITION);
                 if tumbling {
                     self.branch
                         .queue
