@@ -1,0 +1,89 @@
+{
+ "id": "weights/ring-stations",
+ "source": "hand-written: a coupler with a ring in it, an engine block and a ring, none with an outer radius, at the back of a nose cone",
+ "input": {
+  "tree": {
+   "name": "ring-stations",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "shape": "ogive",
+       "length": 0.3,
+       "aftRadius": 0.05,
+       "thickness": 0.002,
+       "density": 680,
+       "children": [
+        {
+         "type": "tubecoupler",
+         "id": "coupler-1",
+         "length": 0.1,
+         "thickness": 0.001,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "density": 680,
+         "children": [
+          {
+           "type": "centeringring",
+           "id": "ring-2",
+           "length": 0.003,
+           "innerRadius": 0.012,
+           "position": {
+            "method": "bottom",
+            "offset": 0
+           },
+           "density": 680
+          }
+         ]
+        },
+        {
+         "type": "engineblock",
+         "id": "block-1",
+         "length": 0.02,
+         "thickness": 0.002,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "density": 680
+        },
+        {
+         "type": "centeringring",
+         "id": "ring-1",
+         "length": 0.003,
+         "innerRadius": 0.012,
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         },
+         "density": 680
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-1",
+       "length": 0.3,
+       "outerRadius": 0.05,
+       "thickness": 0.001,
+       "density": 680
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ]
+ ]
+}

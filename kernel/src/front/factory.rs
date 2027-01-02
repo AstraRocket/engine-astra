@@ -888,8 +888,11 @@ fn create(t: &mut Tree, node: &Node) -> Res<Id> {
         t.set_mass_object_radial_position(c, dbl(node, "radialPosition", 0.0)?);
         t.set_mass_object_radial_direction(c, dbl(node, "radialDirection", 0.0)?);
     }
-    // After the explicit radii, which turn the flag off.
-    if bool_(node, "outerRadiusAuto", false)? {
+    // After the explicit radii, which turn the flag off. A ring with no outer radius is automatic as well:
+    // set_ring_inner_radius, with no parent yet, froze it at the bore.
+    let bare_ring = matches!(&t.nodes[c].k, Kind::Ring(r) if r.kind == super::rings::RingKind::CenteringRing)
+        && dbl(node, "outerRadius", f64::NAN)?.is_nan();
+    if bool_(node, "outerRadiusAuto", false)? || bare_ring {
         match &t.nodes[c].k {
             Kind::Ring(r) if !r.is_inner_tube() => t.set_ring_outer_radius_automatic(c, true),
             Kind::TubeFins(_) => t.set_tube_fin_outer_radius_automatic(c, true),
@@ -1118,6 +1121,18 @@ fn settle_flipped_shoulders(t: &mut Tree, node: &Node, ids: &Ids) -> Res<()> {
     Ok(())
 }
 
+/// Reapplied once built, parents first: until then "bottom 0" in a nose cone is its tip, and the wall clamps to 0.
+/// By place in the tree, not by id, which a node may leave out.
+fn settle_ring_walls(t: &mut Tree, parent: Id, node: &Node) -> Res<()> {
+    for (child, kid) in t.children(parent).into_iter().zip(children(node)?) {
+        if matches!(&t.nodes[child].k, Kind::Ring(_)) {
+            apply_wall_thickness(t, child, &kid)?;
+        }
+        settle_ring_walls(t, child, &kid)?;
+    }
+    Ok(())
+}
+
 /// Reapplied once built: the build clamp used a radius that may not have settled.
 fn settle_fin_tabs(t: &mut Tree, node: &Node, ids: &Ids) -> Res<()> {
     for kid in children(node)? {
@@ -1282,9 +1297,10 @@ pub fn build_rocket(tree: &Value) -> Res<(Tree, Ids)> {
 
     t.enable_events();
     settle_auto_radii(&mut t);
-    // Must follow enableEvents: only then do middle/bottom fin sets sit at their true station.
+    // Must follow enableEvents: only then do middle/bottom parts sit at their true station.
     let roots: Vec<Node> = if staged { top_level } else { vec![root] };
-    for r in &roots {
+    for (stage, r) in t.children(rocket).into_iter().zip(&roots) {
+        settle_ring_walls(&mut t, stage, r)?;
         settle_flipped_shoulders(&mut t, r, &ids)?;
         settle_fin_tabs(&mut t, r, &ids)?;
     }

@@ -546,7 +546,9 @@ impl Tree {
         let x_curr_rot = x_center + dx * super::crmath::cos(cant_angle).abs();
         let radius_rot = self.get_radius_at(parent, x_curr_rot);
         let dz = super::crmath::sin(cant_angle).abs() * dx;
-        let dy = if dz >= radius_rot {
+        // The second test is not OpenRocket's: it takes the square root of a negative number where the front of a long
+        // canted root reaches past the body (DIVERGENCE.md, "A long canted fin root keeps a mass").
+        let dy = if dz >= radius_rot || jpow(dz, 2.0) > jpow(radius_rot, 2.0) {
             0.0
         } else {
             radius_rot - f64::sqrt(jpow(radius_rot, 2.0) - jpow(dz, 2.0))

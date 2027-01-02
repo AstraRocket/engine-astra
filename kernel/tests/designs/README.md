@@ -4,7 +4,7 @@ The inputs the front end is checked on, and nothing else: no answers. `npm run g
 
 ## The designs
 
-283 in all, each one file under `cases/`:
+285 in all, each one file under `cases/`:
 
 - **53 from `.ork` files:** every flight configuration of the 19 distinct sample designs and e2e fixtures, through the host's importer;
 - **10 saved fuzz cases**, several of them trees the front end refuses on purpose;
@@ -12,6 +12,7 @@ The inputs the front end is checked on, and nothing else: no answers. `npm run g
 - **15 hand-written designs** (`warnings_*`), each raising a geometry or calculator warning no other design reaches: pods on the axis forward of the nose, across it, inside the tube, past the tail and flush at a joint; a zero-length tube; a zero-area fin set; one tube fin and overlapping tube fins; and the same small step in diameter in each length unit, which only some units print as a step.
 - **3 hand-written nozzle designs** (`nozzle_*`): one of the `.ork` designs with its own nozzle exit on each motor, as desktop OpenRocket saves it in `<motor>`, one of them wider than its motor; a motor with its own exit under a stage with a typed one, which flies instead; and the first again on the MMRocket model with each motor's published throat, so the tail-off fades its pressure thrust and base relief.
 - **2 hand-written recovery designs** (`recovery_*`), both the last nozzle design on the MMRocket model: one with a spill hole in each of its three chutes, one of them wider than the cap; and one with no chute ever opening, in calm air, in 2 m/s of wind and on RK6, where every branch stays nose first and the tumbling rule adds no TUMBLE event.
+- **2 hand-written weight designs** (`weights_*`), which fly nothing: long canted fin roots whose front reaches past the body; and a coupler with a ring in it, an engine block and a ring, none with an outer radius, at the back of a nose cone.
 
 ## One design
 
