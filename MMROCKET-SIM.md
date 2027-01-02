@@ -98,3 +98,10 @@ What astra translated from each mmrocket-sim review into its own terms. What the
 - **Translated:** in mmrocket-sim's app a stage nozzle exit of 0 turns the nozzle effects off for that stage: no relief of base drag and no pressure correction to thrust, whatever the motors publish. In astra's trees a nozzle exit of 0 is the blank, so the host sends the choice as the stage's or pod set's `nozzleOff` instead (`kernel/src/front/factory.rs`, `kernel/src/front/design.rs` `resolve_nozzle`). On the MMRocket model a stage marked off flies an exit of 0 in place of its motors' own or published exits. A typed exit above 0 still wins over the mark.
 - **MMRocket model only:** Classic ignores the mark and flies the stage as desktop does, with the typed exit or the motors' own.
 - **Held:** `kernel/tests/mmrocket_model.rs` flies a stage marked off against the same stage with no exits at all and gets the same flight, with own and with published exits; a typed exit wins; an exit of 0 without the mark stays a blank; Classic flies the same with and without the mark.
+
+## The canted fin root and ring walls (2027-01-01)
+
+- **Translated:** mmrocket-sim v0.291's guard on the front of a canted fin root (`fin_cant_y_offset` in `kernel/src/front/fins.rs`), on every model ([DIVERGENCE.md](./DIVERGENCE.md), "A long canted fin root keeps a mass").
+- **Translated:** the ring part of v0.297's SETTLE-1. `settle_ring_walls` in `kernel/src/front/factory.rs` sets a coupler's or engine block's wall again once every part has its station, and a centering ring with a bore and no outer radius stays automatic. Before, such a part at the back of a nose cone weighed 0 g. Only a tree that leaves the radius out was affected, which the host's designs do not.
+- **Held to engine-java:** it took the same changes, and two new Java goldens, `weights/canted-root` and `weights/ring-stations`, match. No other Java golden moved a figure, and neither did the flight and batch goldens.
+- **Nozzles:** 15 exits for retired AeroTech, Cesaroni and RATT motors reach astra through the host's re-synced table.

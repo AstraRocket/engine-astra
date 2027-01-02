@@ -1,0 +1,197 @@
+{
+ "id": "weights/canted-root",
+ "source": "hand-written: long canted fin roots whose front reaches past the body, where OpenRocket's mass is NaN, and one just short of it",
+ "input": {
+  "tree": {
+   "name": "canted-root",
+   "components": [
+    {
+     "type": "stage",
+     "id": "stage-1",
+     "children": [
+      {
+       "type": "nosecone",
+       "id": "nose-1",
+       "shape": "ogive",
+       "length": 0.1,
+       "aftRadius": 0.025,
+       "thickness": 0.002,
+       "density": 680
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-1",
+       "length": 0.3,
+       "outerRadius": 0.025,
+       "thickness": 0.001,
+       "density": 680,
+       "children": [
+        {
+         "type": "freeformfinset",
+         "id": "fins-1",
+         "finCount": 3,
+         "thickness": 0.003,
+         "density": 680,
+         "crossSection": "airfoil",
+         "cant": 0.25132741228718347,
+         "points": [
+          [
+           0,
+           0
+          ],
+          [
+           0.02,
+           0.04
+          ],
+          [
+           0.18,
+           0.04
+          ],
+          [
+           0.2,
+           0
+          ]
+         ],
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         }
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-2",
+       "length": 0.3,
+       "outerRadius": 0.025,
+       "thickness": 0.001,
+       "density": 680,
+       "children": [
+        {
+         "type": "freeformfinset",
+         "id": "fins-2",
+         "finCount": 3,
+         "thickness": 0.003,
+         "density": 680,
+         "crossSection": "airfoil",
+         "cant": 0.2617993877991494,
+         "points": [
+          [
+           0,
+           0
+          ],
+          [
+           0.02,
+           0.04
+          ],
+          [
+           0.18,
+           0.04
+          ],
+          [
+           0.2,
+           0
+          ]
+         ],
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         }
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-3",
+       "length": 0.3,
+       "outerRadius": 0.025,
+       "thickness": 0.001,
+       "density": 680,
+       "children": [
+        {
+         "type": "freeformfinset",
+         "id": "fins-3",
+         "finCount": 3,
+         "thickness": 0.003,
+         "density": 680,
+         "crossSection": "airfoil",
+         "cant": -0.2617993877991494,
+         "points": [
+          [
+           0,
+           0
+          ],
+          [
+           0.02,
+           0.04
+          ],
+          [
+           0.18,
+           0.04
+          ],
+          [
+           0.2,
+           0
+          ]
+         ],
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         }
+        }
+       ]
+      },
+      {
+       "type": "bodytube",
+       "id": "tube-4",
+       "length": 0.7,
+       "outerRadius": 0.025,
+       "thickness": 0.001,
+       "density": 680,
+       "children": [
+        {
+         "type": "freeformfinset",
+         "id": "fins-4",
+         "finCount": 3,
+         "thickness": 0.003,
+         "density": 680,
+         "crossSection": "airfoil",
+         "cant": 0.08726646259971647,
+         "points": [
+          [
+           0,
+           0
+          ],
+          [
+           0.02,
+           0.04
+          ],
+          [
+           0.58,
+           0.04
+          ],
+          [
+           0.6,
+           0
+          ]
+         ],
+         "position": {
+          "method": "bottom",
+          "offset": 0
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "lengthUnit": "cm"
+ },
+ "calls": [
+  [
+   "setAeroModel",
+   "openrocket"
+  ]
+ ]
+}
